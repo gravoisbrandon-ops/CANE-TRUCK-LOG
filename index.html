@@ -291,6 +291,10 @@ td.n,th.n{text-align:right}
 #view-setup .card.col[data-sk]{padding-top:12px;padding-bottom:12px}
 .wthold{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; touch-action:manipulation; }
 .fixchip{ display:inline-block; margin-left:8px; padding:4px 10px; border-radius:999px; background:#1d5fb8; color:#fff; font-weight:700; font-size:13px; }
+  .ymt{ width:100%; border-collapse:collapse; font-size:14px; margin-top:4px }
+  .ymt th{ font-size:11px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted,#5b6b60); text-align:right; padding:4px 4px; font-weight:700 }
+  .ymt td{ text-align:right; padding:6px 4px; border-top:1px solid #dde3dd; font-variant-numeric:tabular-nums }
+  .ymt th:first-child,.ymt td:first-child{ text-align:left }
 </style>
 </head>
 <body>
@@ -7373,9 +7377,155 @@ document.addEventListener('click',function(e){ var el=e.target.closest && e.targ
 var FM={ map:null, layer:null, me:null, farm:'', mode:'cut', sig:'', loading:false, fit:'' };
 var FM_MODES=[['cut','Cut'],['tpa','Tons/ac'],['trs','TRS'],['sug','Sugar/ac'],['brix','Brix'],['fiber','Fiber'],['mvm','Mill vs machine'],['wag','Wagons'],['wyld','Wagon t/ac'],['ymap','Yield map']];
 /* 2026-11-28: the Edge 101 yield map (every point of its path, sent by the cab iPad each hour) */
-var FMY={ days:1, data:{}, busy:{} };
+var FMY={ days:1, data:{}, busy:{}, live:true, files:{}, on:{}, pts:{}, up:null, ver:0, mill:true, fit:null };
 var FM_EDGE=['wag','wyld','ymap'];   /* map buttons from the Edge 101: the site owner's group only */
 var FMY_C=['#c62828','#e8590c','#f59f00','#fcc419','#c0ca33','#66bb6a','#1b8a3a'];
+/* ---------- 2026-11-29: yield map files (Farm > Yield map): a GeoJSON or a zipped shapefile from the Edge 101 (Fields / Files >
+   Download GeoJSON) or another monitor (Deere). Read here on the phone (no size limit on the way in), saved as one layer per file,
+   shown on its own or next to the live Edge 101 map, on the same color scale. ---------- */
+var YM_UNITS=[['t/ac',1],['lb/ac',1/2000],['kg/ha',0.000446090],['t/ha',0.446090]];
+async function ymFilesLoad(farm, force){ if(!farm || (!force && FMY.files[farm])) return; FMY.files[farm]=FMY.files[farm]||[];
+  try{ FMY.files[farm]=await rpc('yield_file_list',{ p_farm:farm })||[]; }catch(e){ FMY.files[farm]=[]; }
+  FMY.ver++; FM.sig=''; fmDraw(); }
+async function ymFileGet(id){ if(FMY.pts[id]) return; FMY.pts[id]={ loading:true };
+  try{ FMY.pts[id]=await rpc('yield_file_get',{ p_id:id })||{ pts:[] }; }catch(e){ FMY.pts[id]={ pts:[], err:true }; }
+  FMY.ver++; FM.sig=''; fmDraw(); }
+async function ymInflate(u8){ if(typeof DecompressionStream==='undefined') throw Error(tr('This browser cannot open a .zip: update the phone, or upload the .geojson'));
+  var st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new Uint8Array(await new Response(st).arrayBuffer()); }
+function ymUnzip(u8){ var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength), e=-1, out={};
+  for(var i=u8.length-22;i>=Math.max(0,u8.length-66000);i--){ if(dv.getUint32(i,true)===0x06054b50){ e=i; break; } }
+  if(e<0) throw Error(tr('That .zip could not be read'));
+  var n=dv.getUint16(e+10,true), off=dv.getUint32(e+16,true), td=new TextDecoder();
+  for(var k=0;k<n;k++){ if(dv.getUint32(off,true)!==0x02014b50) break;
+    var meth=dv.getUint16(off+10,true), csz=dv.getUint32(off+20,true), nl=dv.getUint16(off+28,true), xl=dv.getUint16(off+30,true), cl=dv.getUint16(off+32,true), lo=dv.getUint32(off+42,true);
+    out[td.decode(u8.subarray(off+46,off+46+nl))]={ meth:meth, csz:csz, lo:lo }; off+=46+nl+xl+cl; }
+  return { names:Object.keys(out), get:async function(nm){ var x=out[nm], l=x.lo, a=l+30+dv.getUint16(l+26,true)+dv.getUint16(l+28,true), d=u8.subarray(a,a+x.csz);
+    if(x.meth===0) return d; if(x.meth===8) return await ymInflate(d); throw Error(tr('That .zip is packed in a way this page cannot open')); } }; }
+function ymShp(u8){ var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength), o=100, pts=[];
+  while(o+8<=u8.length){ var len=dv.getInt32(o+4,false)*2, r=o+8; o=r+len; if(len<4 || o>u8.length){ pts.push(null); continue; }
+    var t=dv.getInt32(r,true), pt=null;
+    if(t===1||t===11||t===21) pt=[dv.getFloat64(r+12,true), dv.getFloat64(r+4,true)];
+    else if([3,13,23,5,15,25,8,18,28].indexOf(t)>=0){ var mp=(t===8||t===18||t===28), np=dv.getInt32(r+(mp?36:40),true), p0=mp?r+40:r+44+4*dv.getInt32(r+36,true), sx=0, sy=0, c=0;
+      for(var q=0;q<np && q<2000;q++){ sx+=dv.getFloat64(p0+16*q,true); sy+=dv.getFloat64(p0+16*q+8,true); c++; } if(c) pt=[sy/c, sx/c]; }
+    pts.push(pt); }
+  return pts; }
+function ymDbf(u8){ var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength), n=dv.getUint32(4,true), hl=dv.getUint16(8,true), rl=dv.getUint16(10,true), f=[], i=32, td=new TextDecoder('windows-1252'), rows=[];
+  while(i<hl-1 && u8[i]!==0x0D){ f.push({ n:td.decode(u8.subarray(i,i+11)).replace(/\0[\s\S]*$/,''), l:u8[i+16] }); i+=32; }
+  for(var r=0;r<n;r++){ var o=hl+r*rl; if(u8[o]===0x2A){ rows.push(null); continue; } o++; var rec={};
+    f.forEach(function(x){ rec[x.n]=td.decode(u8.subarray(o,o+x.l)).trim(); o+=x.l; }); rows.push(rec); }
+  return rows; }
+function ymCenter(g){ if(!g) return null; var c=g.coordinates;
+  if(g.type==='Point') return [c[1],c[0]];
+  var flat=[]; (function walk(a){ if(typeof a[0]==='number') flat.push(a); else a.forEach(walk); })(c||[]);
+  if(!flat.length) return null; var sx=0, sy=0; flat.forEach(function(p){ sx+=p[0]; sy+=p[1]; }); return [sy/flat.length, sx/flat.length]; }
+async function ymRead(file){ var u8=new Uint8Array(await file.arrayBuffer()), rows=[], meta={};
+  if(u8[0]===0x50 && u8[1]===0x4b){ var z=ymUnzip(u8), shp=z.names.filter(function(x){ return /\.shp$/i.test(x) && !/__MACOSX/.test(x); })[0];
+    if(!shp) throw Error(tr('No .shp file in that .zip'));
+    var base=shp.slice(0,-4), find=function(ext){ return z.names.filter(function(x){ return x.toLowerCase()===(base+ext).toLowerCase(); })[0]; };
+    if(!find('.dbf')) throw Error(tr('The .zip has no .dbf with the yield numbers'));
+    if(find('.prj')){ var prj=new TextDecoder().decode(await z.get(find('.prj'))); if(/^\s*PROJCS/i.test(prj)) throw Error(tr('This shapefile is projected. Export it in latitude/longitude (WGS 84).')); }
+    var g=ymShp(await z.get(shp)), d=ymDbf(await z.get(find('.dbf')));
+    for(var i=0;i<g.length && i<d.length;i++){ if(g[i] && d[i]) rows.push({ lat:g[i][0], lon:g[i][1], p:d[i] }); } }
+  else { var j; try{ j=JSON.parse(new TextDecoder().decode(u8)); }catch(e){ throw Error(tr('Pick a .geojson file or a zipped shapefile (.zip)')); }
+    ['unit','farm','track','field','field_id'].forEach(function(k){ if(j[k]!=null) meta[k]=j[k]; });
+    var fs=j.type==='FeatureCollection'?(j.features||[]):j.type==='Feature'?[j]:[];
+    fs.forEach(function(f){ var c=ymCenter(f.geometry); if(c) rows.push({ lat:c[0], lon:c[1], p:f.properties||{} }); }); }
+  rows=rows.filter(function(r){ return isFinite(r.lat) && isFinite(r.lon) && Math.abs(r.lat)<=90 && Math.abs(r.lon)<=180 && !(r.lat===0 && r.lon===0); });
+  if(!rows.length) throw Error(tr('No points with a position were found in that file'));
+  return { rows:rows, meta:meta }; }
+function ymNum(v){ if(typeof v==='number') return v; if(typeof v==='string' && v.trim()!=='' && isFinite(Number(v))) return Number(v); return NaN; }
+function ymPrep(file, rd){ var keys={}, sample=rd.rows.slice(0,300);
+  sample.forEach(function(r){ Object.keys(r.p).forEach(function(k){ if(isFinite(ymNum(r.p[k]))) keys[k]=(keys[k]||0)+1; }); });
+  var cols=Object.keys(keys).filter(function(k){ return keys[k]>=sample.length*0.5 && !/^(lat|lon|long|latitude|longitude|x|y|wagon|id|fid|objectid|field|field_id|fieldid)$/i.test(k); });
+  if(!cols.length) throw Error(tr('No column of numbers was found in that file'));
+  var col=cols.indexOf('yield_tpa')>=0?'yield_tpa':(cols.filter(function(k){ return /yl?d|yield/i.test(k) && /mass|wet|ton|tn|tpa/i.test(k); })[0]||cols.filter(function(k){ return /yl?d|yield/i.test(k); })[0]||cols[0]);
+  var m=rd.meta, edge=col==='yield_tpa'||!!m.unit, unit=/tpa|tn|ton|t_ac/i.test(col)?'t/ac':/lb/i.test(col)?'lb/ac':/kg/i.test(col)?'kg/ha':/t_?ha|mg_?ha/i.test(col)?'t/ha':'t/ac';
+  var dk=Object.keys(rd.rows[0].p).filter(function(k){ return /^utc$|date|time/i.test(k); })[0], dt=dk?new Date(rd.rows[0].p[dk]):null;
+  var day=(dt && isFinite(dt.getTime()))?ymd(dt):today();
+  var nm=[m.track, m.field, m.unit?('('+m.unit+')'):''].filter(Boolean).join(' ')||file.name.replace(/\.(zip|geojson|json)$/i,'');
+  return { file:file.name, rows:rd.rows, cols:cols, col:col, unit:unit, name:nm, src:edge?'Edge 101':(/vryield|yld_|wetmass|drymass/i.test(cols.join(' '))?'Deere':'Other'), day:day, edge:edge }; }
+function ymPoints(up){ var f=(YM_UNITS.filter(function(u){ return u[0]===up.unit; })[0]||YM_UNITS[0])[1], out=[];
+  up.rows.forEach(function(r){ if(r.p.map_ok===false || r.p.map_ok==='false' || r.p.bust===true) return; var v=ymNum(r.p[up.col])*f; if(!(v>0 && v<=300)) return;
+    out.push([Math.round(r.lat*1e6)/1e6, Math.round(r.lon*1e6)/1e6, Math.round(v*10)/10]); });
+  if(out.length>60000){ var k=Math.ceil(out.length/60000); out=out.filter(function(x,i){ return i%k===0; }); }
+  return out; }
+/* each field's average t/ac from each layer shown (a point counts for the field it falls in) */
+function ymFieldStats(G, YT){ var fx=[], out={};
+  G.forEach(function(o){ o.parts.forEach(function(p){ (p.g||[]).forEach(function(r){ var bb=[1e9,1e9,-1e9,-1e9]; r.forEach(function(q){ if(q[0]<bb[0]) bb[0]=q[0]; if(q[1]<bb[1]) bb[1]=q[1]; if(q[0]>bb[2]) bb[2]=q[0]; if(q[1]>bb[3]) bb[3]=q[1]; }); fx.push({ k:o.key, r:r, bb:bb }); }); }); });
+  var inR=function(lat,lon,r){ var c=false; for(var i=0,j=r.length-1;i<r.length;j=i++){ var yi=r[i][1], xi=r[i][0], yj=r[j][1], xj=r[j][0]; if(((yi>lat)!==(yj>lat)) && (lon<(xj-xi)*(lat-yi)/(yj-yi)+xi)) c=!c; } return c; };
+  var inB=function(f,lat,lon){ return lon>=f.bb[0] && lon<=f.bb[2] && lat>=f.bb[1] && lat<=f.bb[3]; };
+  YT.forEach(function(c){ var last=null; (c.pts||[]).forEach(function(p){ if(p[2]==null) return; var hit=null;
+    if(last && inB(last,p[0],p[1]) && inR(p[0],p[1],last.r)) hit=last;
+    else for(var i=0;i<fx.length;i++){ if(inB(fx[i],p[0],p[1]) && inR(p[0],p[1],fx[i].r)){ hit=fx[i]; break; } }
+    if(!hit) return; last=hit; var o=out[hit.k]||(out[hit.k]={}), st=o[c.L]||(o[c.L]={ s:0, n:0 }); st.s+=p[2]; st.n++; }); });
+  return out; }
+function ymLayerName(L){ if(L==='live') return tr('Edge 101 live'); var f=(FMY.files[S.farmId]||[]).filter(function(x){ return x.id===L; })[0]; return f?f.name:L; }
+/* the field table as a CSV: each field, the mill's numbers and each layer's t/ac (for the data analyzer) */
+function ymCsv(){ var T=FMY.table; if(!T || !T.rows.length){ toast(tr('No fields with points to save yet')); return; }
+  var q=function(v){ v=v==null?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  var head=['farm','track','field','acres','variety','stubble','mill_tons','mill_t_ac','trs','sugar_lb_ac','mill_vs_map_pct'].concat(T.layers.map(function(L){ return ymLayerName(L)+' t/ac'; })).concat(T.layers.map(function(L){ return ymLayerName(L)+' points'; }));
+  var lines=[head.map(q).join(',')].concat(T.rows.map(function(r){ return [farmName(S.farmId), r.track, r.field, r.acres, r.variety, r.stubble, r.mt, r.mtpa, r.trs, r.sug, r.dif].concat(T.layers.map(function(L){ return r.l[L]?r.l[L].avg:''; })).concat(T.layers.map(function(L){ return r.l[L]?r.l[L].n:''; })).map(q).join(','); }));
+  var blob=new Blob([lines.join('\n')+'\n'],{ type:'text/csv' }), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=(farmName(S.farmId)||'farm').replace(/\W+/g,'_')+'_yield_vs_mill_'+today()+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); }
+function ymTip(o,a,FSt){ var mt=fmVal('tpa',o,a), trs=fmVal('trs',o,a), fs=FSt&&FSt[o.key];
+  return (mt!=null?' · mill '+f1(mt)+' t/ac ('+f1(a.tw)+' t)':' · no mill tons yet')+(trs!=null?' · TRS '+Math.round(trs):'')+
+    (fs?Object.keys(fs).map(function(L){ var av=fs[L].s/fs[L].n; return ' · '+ymLayerName(L)+' '+f1(av)+' t/ac'+(mt!=null?' (mill '+(mt>=av?'+':'')+f1((mt/av-1)*100)+'%)':''); }).join(''):''); }
+/* the fields the layers shown fall in: each layer's t/ac next to the mill's, and Save as CSV */
+function ymTableHtml(G,A,FSt){ FMY.table=null; if(!FSt) return ''; var layers=[], rows=[];
+  Object.keys(FSt).forEach(function(k){ Object.keys(FSt[k]).forEach(function(L){ if(layers.indexOf(L)<0) layers.push(L); }); });
+  G.forEach(function(o){ var fs=FSt[o.key]; if(!fs) return; var a=A[o.key], l={};
+    layers.forEach(function(L){ if(fs[L] && fs[L].n>=20) l[L]={ avg:Math.round(fs[L].s/fs[L].n*10)/10, n:fs[L].n }; });
+    if(!Object.keys(l).length) return;
+    var mt=fmVal('tpa',o,a), trs=fmVal('trs',o,a), sug=fmVal('sug',o,a);
+    rows.push({ key:o.key, track:o.track, field:o.id, acres:o.acres?Math.round(o.acres*100)/100:'', variety:o.variety||'', stubble:(o.stub&&o.stub.label)||'',
+      mt:a.tw?Math.round(a.tw*10)/10:'', mtpa:mt!=null?Math.round(mt*10)/10:'', trs:trs!=null?Math.round(trs):'', sug:sug!=null?Math.round(sug):'', l:l }); });
+  rows.forEach(function(r){ var e0=null; layers.some(function(L){ if(r.l[L]){ e0=r.l[L].avg; return true; } }); r.dif=(r.mtpa!==''&&e0)?Math.round((r.mtpa/e0-1)*1000)/10:null; });   /* the first layer shown on that field */
+  rows.sort(function(x,y){ return (x.track+' '+x.field).localeCompare(y.track+' '+y.field, undefined, { numeric:true }); });
+  FMY.table={ layers:layers, rows:rows }; if(!rows.length) return '';
+  var tb='';
+  rows.forEach(function(r){ var many=Object.keys(r.l).length>1; layers.forEach(function(L){ if(!r.l[L]) return; var av=r.l[L].avg, d=r.mtpa!==''?(r.mtpa/av-1)*100:null;
+    tb+='<tr><td>'+esc(r.field+(r.track?' '+r.track:''))+(many?'<div class="small">'+esc(ymLayerName(L))+'</div>':'')+'</td><td>'+f1(av)+'</td><td>'+(r.mtpa!==''?f1(r.mtpa):'–')+'</td><td>'+(r.trs!==''?r.trs:'–')+'</td><td><b>'+(d!=null?(d>=0?'+':'')+f1(d)+'%':'–')+'</b></td></tr>'; }); });
+  return '<div class="lbl" style="margin-top:10px">'+tr('By field: yield map next to the mill')+'</div>'+
+    '<table class="ymt"><thead><tr><th>'+tr('Field')+'</th><th>'+tr('Map')+'<br>t/ac</th><th>'+tr('Mill')+'<br>t/ac</th><th>TRS</th><th>'+tr('Mill vs')+'<br>'+tr('map')+'</th></tr></thead><tbody>'+tb+'</tbody></table>'+
+    '<p class="small" style="margin:4px 0">'+tr('Mill t/ac is the field\'s mill tons over its map acres this season. Mill vs map: + means the mill came in higher than the yield map. A field needs 20 points to show.')+'</p><button type="button" class="btn ghost sm" data-ymcsv>'+tr('Save as CSV (for the data analyzer)')+'</button>'; }
+function ymStats(vals){ if(!vals.length) return null; var s=vals.slice().sort(function(a,b){ return a-b; }), sum=0; s.forEach(function(v){ sum+=v; });
+  return { n:s.length, med:s[Math.floor(s.length/2)], mean:sum/s.length }; }
+function ymFormHtml(){ var up=FMY.up; if(!up) return ''; var pts=ymPoints(up), st=ymStats(pts.map(function(x){ return x[2]; }));
+  var sel=function(id,opts,v){ return '<select id="'+id+'">'+opts.map(function(o){ return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'; }).join('')+'</select>'; };
+  return '<div class="card" style="padding:10px;margin:8px 0;background:#f4f8ff;border-color:#c9d8ee"><b>'+tr('Upload')+': '+esc(up.file)+'</b>'+
+    '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">'+
+    '<label class="f" style="min-width:200px">'+tr('Name')+'<input id="ymName" value="'+esc(up.name)+'"></label>'+
+    '<label class="f" style="max-width:140px">'+tr('From')+sel('ymSrc',['Edge 101','Deere','Other'],up.src)+'</label>'+
+    '<label class="f" style="max-width:170px">'+tr('Harvested')+'<input type="date" id="ymDay" value="'+esc(up.day)+'"></label>'+
+    '<label class="f" style="max-width:190px">'+tr('Yield column')+sel('ymCol',up.cols,up.col)+'</label>'+
+    '<label class="f" style="max-width:120px">'+tr('Units')+sel('ymUnit',YM_UNITS.map(function(u){ return u[0]; }),up.unit)+'</label></div>'+
+    '<p class="small" style="margin:6px 0">'+(st?'<b>'+st.n.toLocaleString()+'</b> '+tr('points')+' · '+tr('middle')+' <b>'+f1(st.med)+' t/ac</b> · '+tr('average')+' '+f1(st.mean)+' t/ac'+(up.edge?' · '+tr('points the recorder marked not for the map are left out'):'')+((st.med<5||st.med>120)?' · <b style="color:#b00">'+tr('check the column and units')+'</b>':''):'<b style="color:#b00">'+tr('No usable points with this column and units')+'</b>')+'</p>'+
+    (up.busy?'<p class="small"><b>'+tr('Saving…')+' '+esc(up.busy)+'</b></p>':'<button class="btn sm" type="button" data-ymsave'+(st?'':' disabled')+'>'+tr('Save as a map layer')+'</button> <button class="btn ghost sm" type="button" data-ymcancel>'+tr('Cancel')+'</button>')+'</div>'; }
+async function ymSave(){ var up=FMY.up, farm=S.farmId; if(!up || up.busy) return; var pts=ymPoints(up); if(!pts.length) return;
+  up.busy='0%'; FMY.ver++; FM.sig=''; fmDraw();
+  try{ var id=await rpc('yield_file_new',{ p_farm:farm, p_name:up.name, p_source:up.src, p_day:up.day, p_units:up.unit, p_col:up.col });
+    for(var i=0, k=0;i<pts.length;i+=4000, k++){ await rpc('yield_file_put',{ p_id:id, p_off:k, p_pts:pts.slice(i,i+4000) }); up.busy=Math.round(100*Math.min(pts.length,i+4000)/pts.length)+'%'; FMY.ver++; FM.sig=''; fmDraw(); }
+    FMY.up=null; FMY.on[id]=true; FMY.live=false; FMY.fit=id; toast(tr('Saved:')+' '+up.name+' ('+pts.length.toLocaleString()+' '+tr('points')+')');
+    await ymFilesLoad(farm, true); ymFileGet(id);
+  }catch(e){ up.busy=''; fail(e); FMY.ver++; FM.sig=''; fmDraw(); } }
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-ymlive],[data-ymf],[data-ymdel],[data-ymup],[data-ymsave],[data-ymcancel],[data-ymmill],[data-ymcsv]'); if(!b) return;
+  if(b.hasAttribute('data-ymlive')) FMY.live=!FMY.live;
+  else if(b.hasAttribute('data-ymf')){ var id=b.getAttribute('data-ymf'); FMY.on[id]=!FMY.on[id]; if(FMY.on[id]){ FMY.fit=id; ymFileGet(id); } }
+  else if(b.hasAttribute('data-ymmill')) FMY.mill=!FMY.mill;
+  else if(b.hasAttribute('data-ymcsv')){ ymCsv(); return; }
+  else if(b.hasAttribute('data-ymdel')){ var di=b.getAttribute('data-ymdel'); if(!confirmTap('ymdel:'+di)){ FMY.ver++; FM.sig=''; fmDraw(); return; }
+    rpc('yield_file_del',{ p_id:di }).then(function(){ delete FMY.on[di]; delete FMY.pts[di]; toast(tr('Layer removed.')); ymFilesLoad(S.farmId, true); }).catch(fail); return; }
+  else if(b.hasAttribute('data-ymup')){ var inp=document.getElementById('ymFile'); if(inp){ inp.value=''; inp.click(); } return; }
+  else if(b.hasAttribute('data-ymsave')){ ymSave(); return; }
+  else if(b.hasAttribute('data-ymcancel')) FMY.up=null;
+  FMY.ver++; FM.sig=''; fmDraw(); });
+document.addEventListener('change',async function(e){ var t=e.target; if(!t || !t.id) return;
+  if(t.id==='ymFile'){ var f=t.files&&t.files[0]; if(!f) return; toast(tr('Reading')+' '+f.name+'…');
+    try{ FMY.up=ymPrep(f, await ymRead(f)); }catch(er){ toast((er&&er.message)||tr('That file could not be read')); FMY.up=null; }
+    FMY.ver++; FM.sig=''; fmDraw(); return; }
+  if(!FMY.up) return;
+  if(t.id==='ymName') FMY.up.name=t.value; else if(t.id==='ymSrc') FMY.up.src=t.value; else if(t.id==='ymDay') FMY.up.day=t.value;
+  else if(t.id==='ymCol'){ FMY.up.col=t.value; FMY.ver++; FM.sig=''; fmDraw(); } else if(t.id==='ymUnit'){ FMY.up.unit=t.value; FMY.ver++; FM.sig=''; fmDraw(); } });
 async function fmLoadYield(farm){ var k=farm+'|'+FMY.days; if(FMY.busy[k]) return; FMY.busy[k]=true;
   try{ FMY.data[k]={ at:Date.now(), t:await rpc('edge_track_get',{ p_farm:farm, p_days:FMY.days })||[] }; }catch(e){ FMY.data[k]={ at:Date.now(), t:[], err:true }; }
   FMY.busy[k]=false; FM.sig=''; fmDraw(); }
@@ -7414,7 +7564,8 @@ function fmDraw(){
   var MM=mode==='mvm'?fmMachine(farm):null;
   if((mode==='wag'||mode==='wyld') && !FT.loads[farm]) ftLoadLoads(farm);
   var YK=farm+'|'+FMY.days, YD=mode==='ymap'?FMY.data[YK]:null; if(mode==='ymap' && (!YD || Date.now()-YD.at>10*60000)) fmLoadYield(farm);
-  var sig=JSON.stringify([farm, mode, YK, YD&&YD.at, G.length, (FT.loads[farm]||[]).length, MM&&Object.keys(MM.t).length, !!mp.nextSeason, FT.open, FT.selMode, Object.keys(FT.sel).join(','), HVPICK&&Object.keys(HVPICK.sel||{}).join(','), FT.pos&&[FT.pos.lat.toFixed(4),FT.pos.lon.toFixed(4)]]);
+  if(mode==='ymap') ymFilesLoad(farm);
+  var sig=JSON.stringify([farm, mode, YK, YD&&YD.at, mode==='ymap'?[FMY.ver, FMY.live]:0, G.length, (FT.loads[farm]||[]).length, MM&&Object.keys(MM.t).length, !!mp.nextSeason, FT.open, FT.selMode, Object.keys(FT.sel).join(','), HVPICK&&Object.keys(HVPICK.sel||{}).join(','), FT.pos&&[FT.pos.lat.toFixed(4),FT.pos.lon.toFixed(4)]]);
   if(sig===FM.sig && FM.map) return; FM.sig=sig;
   fmLeaflet().then(function(){
     if(!$('#ftMapBox')) return;
@@ -7424,6 +7575,13 @@ function fmDraw(){
       FM.layer=L.layerGroup().addTo(FM.map); FM.fit='';
     }
     FM.layer.clearLayers();
+    var YT=[], YL={}, FSt=null;   /* 2026-11-29: the yield layers shown: the live Edge 101 map and the files picked, one color scale for all */
+    if(mode==='ymap'){ if(FMY.live && YD && YD.t) YD.t.forEach(function(c){ YT.push({ h:c.h, pts:c.pts, L:'live' }); });
+      Object.keys(FMY.on).forEach(function(id){ var fp=FMY.pts[id]; if(FMY.on[id] && fp && fp.pts) YT.push({ h:'file', pts:fp.pts, L:id }); });
+      YT.forEach(function(c){ var a=YL[c.L]||(YL[c.L]=[]); (c.pts||[]).forEach(function(p){ if(p[2]!=null) a.push(p[2]); }); });
+      FSt=ymFieldStats(G, YT); }
+    var mv=mode==='ymap'&&FMY.mill?G.map(function(o){ return fmVal('tpa',o,A[o.key]); }).filter(function(v){ return v!=null; }).sort(function(x,y){ return x-y; }):[], mcut=[];
+    if(mv.length){ for(var qm=1;qm<5;qm++) mcut.push(mv[Math.min(mv.length-1,Math.floor(mv.length*qm/5))]); }
     /* the color of each field */
     var vals=G.map(function(o){ return fmVal(mode,o,A[o.key],MM); }).filter(function(v){ return v!=null; }).sort(function(x,y){ return x-y; });
     var cuts=[]; if(vals.length){ for(var q=1;q<5;q++) cuts.push(vals[Math.min(vals.length-1,Math.floor(vals.length*q/5))]); }
@@ -7434,6 +7592,7 @@ function fmDraw(){
       var a=A[o.key], cut=Object.keys(a.days).length>0, v=fmVal(mode,o,a,MM), notCane=o.stub.n==null;
       var fill, op;
       if(mode==='cut'){ fill=cut?'#2ecc71':(notCane?'#bdc3c7':'#f1c40f'); op=cut?0.55:0.35; }
+      else if(mode==='ymap' && FMY.mill && fmVal('tpa',o,a)!=null){ var mtv=fmVal('tpa',o,a), mi=0; while(mi<mcut.length && mtv>mcut[mi]) mi++; fill=FM_RAMP[mi]; op=0.3; }   /* 2026-11-29: the mill's t/ac under the yield points */
       else if(mode==='wag'||mode==='wyld'||mode==='ymap'){ fill='#ffffff'; op=0.06; }
       else if(v==null){ fill='#ffffff'; op=0.08; }
       else if(mode==='mvm'){ fill=FM_DIV[fmMvmCls(v)]; op=0.7; }
@@ -7443,7 +7602,7 @@ function fmDraw(){
         var ll=p.g.map(function(r){ return r.map(function(pt){ return [pt[1],pt[0]]; }); });
         ll.forEach(function(r){ r.forEach(function(x){ bounds.push(x); }); });
         var poly=L.polygon(ll,{ color:sel?'#ffffff':'#1a2a1f', weight:sel?3:1, fillColor:fill, fillOpacity:op });
-        poly.bindTooltip('Field '+o.id+(o.track?' · '+o.track:'')+(mode==='mvm'&&v!=null?' · machine '+f1(MM.t[o.key])+' t · mill '+f1(a.tw)+' t · mill '+fmFmt(mode,v):mode!=='cut'?' · '+fmFmt(mode,v):(cut?' · cut':'')),{ sticky:true });
+        poly.bindTooltip('Field '+o.id+(o.track?' · '+o.track:'')+(mode==='ymap'?ymTip(o,a,FSt):mode==='mvm'&&v!=null?' · machine '+f1(MM.t[o.key])+' t · mill '+f1(a.tw)+' t · mill '+fmFmt(mode,v):mode!=='cut'?' · '+fmFmt(mode,v):(cut?' · cut':'')),{ sticky:true });
         poly.on('click',function(){ if(HVPICK){ pkToggle(o.key); return; } if(FT.selMode){ if(FT.sel[o.key]) delete FT.sel[o.key]; else FT.sel[o.key]=1; FT.sig=''; FM.sig=''; ftRender(); return; } FT.open=o.key; FT.sect='records'; FT.q=''; FT.track=''; FT.showAll=true; FT.sig=''; ftRender();
           setTimeout(function(){ var r=document.getElementById('ftRow-'+o.key.replace(/[^a-z0-9]/gi,'_')); if(r && r.scrollIntoView) r.scrollIntoView({ block:'start', behavior:'smooth' }); },80); });
         FM.layer.addLayer(poly);
@@ -7463,11 +7622,11 @@ function fmDraw(){
     /* 2026-11-28: Yield map: the Edge 101's path, point by point, colored by its t/ac (7 colors, each holding the same share of the
        points, like the recorder's map). A break where it stopped cutting (no t/ac) or jumped more than 25 m. */
     var YS=null;
-    if(mode==='ymap' && YD && YD.t){ var all=[]; YD.t.forEach(function(c){ (c.pts||[]).forEach(function(p){ if(p[2]!=null) all.push(p[2]); }); }); all.sort(function(x,y){ return x-y; });
+    if(mode==='ymap' && YT.length){ var all=[]; YT.forEach(function(c){ (c.pts||[]).forEach(function(p){ if(p[2]!=null) all.push(p[2]); }); }); all.sort(function(x,y){ return x-y; });
       var yb=[]; for(var q4=1;q4<FMY_C.length;q4++) yb.push(all.length?all[Math.min(all.length-1,Math.floor(all.length*q4/FMY_C.length))]:q4);
       var ycl=function(v){ var i=0; while(i<yb.length && v>=yb[i]) i++; return i; }, rd=L.canvas?L.canvas({ padding:0.3 }):undefined, nseg=0;
       var put=function(seg,ci,h){ if(seg.length<2) return; nseg++; FM.layer.addLayer(L.polyline(seg,{ color:FMY_C[ci], weight:4, opacity:0.95, lineCap:'butt', renderer:rd, interactive:false })); };
-      YD.t.forEach(function(c){ var seg=[], ci=-1, prev=null;
+      YT.forEach(function(c){ var seg=[], ci=-1, prev=null;
         (c.pts||[]).forEach(function(p){ var ok=p[2]!=null, far=false;
           if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); far=Math.sqrt(dx*dx+dy*dy)>25; }
           if(!ok || far){ put(seg,ci,c.h); seg=[]; ci=-1; prev=ok?p:null; if(ok){ seg=[[p[0],p[1]]]; ci=ycl(p[2]); } return; }
@@ -7477,7 +7636,7 @@ function fmDraw(){
           else { seg.push(q); put(seg,ci,c.h); seg=[q]; ci=k2; }   /* the color changes here: the next piece starts where this one ends */
           prev=p; });
         put(seg,ci,c.h); });
-      YS={ n:all.length, b:yb, lo:all[0], hi:all[all.length-1], seg:nseg, pieces:YD.t.length }; }
+      YS={ n:all.length, b:yb, lo:all[0], hi:all[all.length-1], seg:nseg, pieces:YT.length }; }
     /* 2026-11-28: Wagon t/ac: each wagon's path colored by its tons per acre: its tons over the ground it cut (path length in the
        field x one 6 ft row). Mill tons once the mill report is in, else the Edge 101's. A path too short or too broken to judge is gray. */
     var WY=null;
@@ -7494,6 +7653,7 @@ function fmDraw(){
           (y.etpa!=null?' · Edge '+y.etpa.toFixed(1):'')+(y.mtpa!=null?' · mill '+y.mtpa.toFixed(1):'')+' · '+y.ac.toFixed(2)+' ac · '+tr('truck')+' '+(w.truck||'')+' · '+mrDay(w.day),{ sticky:true });
         FM.layer.addLayer(line); });
       FM.yldCuts=[yq, yc, WY.filter(function(y){ return y.mt; }).length, WY.length]; }
+    if(mode==='ymap' && FMY.fit && FMY.pts[FMY.fit] && FMY.pts[FMY.fit].pts && FMY.pts[FMY.fit].pts.length){ var fb=FMY.pts[FMY.fit].pts.map(function(p){ return [p[0],p[1]]; }); FMY.fit=null; setTimeout(function(){ try{ FM.map.fitBounds(fb,{ padding:[20,20] }); }catch(e){} },80); }
     if(FT.pos) FM.layer.addLayer(L.circleMarker([FT.pos.lat,FT.pos.lon],{ radius:7, color:'#fff', weight:2, fillColor:'#2e86de', fillOpacity:1 }).bindTooltip('You'));
     if(FM.fit!==farm && bounds.length){ FM.map.fitBounds(bounds,{ padding:[10,10] }); FM.fit=farm; }
     setTimeout(function(){ try{ FM.map.invalidateSize(); }catch(e){} },60);
@@ -7513,9 +7673,19 @@ function fmDraw(){
         (wq2.length?tr('Each wagon where it was cut, by its truck\'s TRS:')+' '+(wq2[0]===wq2[wq2.length-1]?'<span class="fmk" style="background:'+FM_RAMP[2]+'"></span>'+Math.round(wq2[0]):FM_RAMP.map(function(c,i){ var lo=i?wc2[i-1]:wq2[0], hi=i<wc2.length?wc2[i]:wq2[wq2.length-1]; if(i && lo===wc2[i-2]) return ''; return '<span class="fmk" style="background:'+c+'"></span>'+Math.round(lo)+(hi!==lo?'–'+Math.round(hi):''); }).join(' '))+' ':'')+
         '<span class="fmk" style="background:#bbb"></span>'+tr('no mill report yet')+'<div class="small" style="margin-top:4px">'+WG.length+' '+tr('wagons')+'. '+tr('Tap a field for its wagons, mill tons, sugar and sugar per acre.')+'</div>'; }
     else if(mode==='ymap'){ var dayB='<div style="margin:4px 0 6px">'+[[1,'Today'],[3,'3 days'],[7,'7 days'],[30,'30 days'],[400,'Season']].map(function(o){ return '<button type="button" class="fchip" data-fmyd="'+o[0]+'" aria-pressed="'+(FMY.days===o[0])+'">'+tr(o[1])+'</button>'; }).join(' ')+'</div>';
-      lg.innerHTML=dayB+(!YD?tr('Getting the yield map…'):YD.err?tr('The yield map could not load. Check your signal and try again.'):!(YS&&YS.n)?tr('No yield map sent yet for these days. The cab iPad sends it every hour (Edge 101 v0.4.7.3, Send from this iPad on).'):
+      /* 2026-11-29: the layers: the live Edge 101 map (by the days above) and each uploaded file; tap to show or hide */
+      var fl=FMY.files[farm]||[], sx=function(k){ var st=ymStats(YL[k]||[]); return st?' <span class="small">'+st.n.toLocaleString()+' '+tr('pts')+' · '+tr('middle')+' '+f1(st.med)+' · '+tr('avg')+' '+f1(st.mean)+' t/ac</span>':''; };
+      var lay='<div class="lbl" style="margin-top:6px">'+tr('Layers')+'</div><div style="display:flex;flex-direction:column;gap:4px;margin:4px 0 8px">'+
+        '<div><button type="button" class="fchip" data-ymlive aria-pressed="'+(FMY.live?'true':'false')+'">'+tr('Edge 101 live')+'</button>'+(FMY.live?sx('live'):'')+'</div>'+
+        fl.map(function(f){ var on=!!FMY.on[f.id], fp=FMY.pts[f.id];
+          return '<div><button type="button" class="fchip" data-ymf="'+esc(f.id)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(f.name)+'</button> <span class="small">'+esc(f.source||'')+(f.day?' · '+esc(mrDay(f.day)):'')+'</span>'+
+            (on?(fp&&fp.loading?' <span class="small">'+tr('loading…')+'</span>':sx(f.id)):'')+
+            (isLead()?' <button type="button" class="linkbtn small" data-ymdel="'+esc(f.id)+'">'+(confirmKey==='ymdel:'+f.id?tr('Tap again to delete'):tr('delete'))+'</button>':'')+'</div>'; }).join('')+
+        '<div><button type="button" class="fchip" data-ymmill aria-pressed="'+(FMY.mill?'true':'false')+'">'+tr('Mill t/ac on the fields')+'</button></div>'+
+        (isLead()?'<div><button type="button" class="btn ghost sm" data-ymup>'+tr('Upload a yield map (GeoJSON or zipped shapefile)')+'</button><input type="file" id="ymFile" accept=".geojson,.json,.zip,application/geo+json,application/json,application/zip" style="display:none"></div>':'')+'</div>'+ymFormHtml();
+      lg.innerHTML=dayB+lay+(!YD&&FMY.live?tr('Getting the yield map…'):YD&&YD.err&&FMY.live?tr('The yield map could not load. Check your signal and try again.'):!(YS&&YS.n)?tr('Nothing to show: turn on a layer above, or the Edge 101 has not sent a yield map for these days.'):
         FMY_C.map(function(c,i){ var lo=i?YS.b[i-1]:YS.lo, hi=i<YS.b.length?YS.b[i]:YS.hi; return '<span class="fmk" style="background:'+c+'"></span>'+(i===0?tr('under')+' '+Math.round(YS.b[0]):i===FMY_C.length-1?Math.round(lo)+'+':Math.round(lo)+'–'+Math.round(hi)); }).join(' ')+' t/ac'+
-        '<div class="small" style="margin-top:4px">'+YS.n.toLocaleString()+' '+tr('points from the Edge 101, at the cal each was cut at. Zoom in on a field to see the rows.')+'</div>'); }
+        '<div class="small" style="margin-top:4px">'+YS.n.toLocaleString()+' '+tr('points shown, one color scale for all the layers on. Zoom in on a field to see the rows.')+'</div>')+ymTableHtml(G,A,FSt); }
     else if(mode==='wyld'){ var yq2=FM.yldCuts?FM.yldCuts[0]:[], yc2=FM.yldCuts?FM.yldCuts[1]:[], nm2=FM.yldCuts?FM.yldCuts[2]:0, nw2=FM.yldCuts?FM.yldCuts[3]:0;
       lg.innerHTML=!nw2?tr('No wagons with GPS yet. They show once the Edge 101 (v0.4.6.0) sends where each wagon was cut.'):
         tr('Each wagon where it was cut, by its tons per acre:')+' '+(yq2.length?FM_RAMP.map(function(c,i){ var lo=i?yc2[i-1]:yq2[0], hi=i<yc2.length?yc2[i]:yq2[yq2.length-1]; return '<span class="fmk" style="background:'+c+'"></span>'+lo.toFixed(0)+(hi.toFixed(0)!==lo.toFixed(0)?'–'+hi.toFixed(0):''); }).join(' '):'')+
