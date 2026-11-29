@@ -5388,6 +5388,11 @@ function stubLabel(s){ if(s===''||s==null) return ''; var n=parseInt(s,10); retu
 function harvOf(id){ var f=farmById(id); return (f&&f.harvesters)||[]; }
 function hvKey(name){ return 'h_'+String(name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40); }
 function hvRaw(name){ return S.harv[hvKey(name)]||{}; }
+/* 2026-11-29: a harvester's newest wagon in the last 12 hours, from the wagon list (wid "A/F000004:41") */
+function hvLastWag(name){ var pre=String(name||'').replace(/[\/:]/g,'')+'/', best=null, since=Date.now()-12*3600000;
+  Object.keys(WTIMES.map||{}).forEach(function(w){ if(w.indexOf(pre)!==0) return; var at=Number(WTIMES.map[w])||0, k=parseInt(w.split(':').pop(),10);
+    if(at>since && isFinite(k) && (!best || at>best.at)) best={ n:k, at:at }; });
+  return best; }
 function hvState(name){ var a=S.harv[hvKey(name)]; return (a && a.session && !a.closed) ? a : null; }
 function hvOpen(){ return harvOf(S.farmId).map(function(n){ var a=hvState(n); return a ? Object.assign({ name:n }, a) : null; }).filter(Boolean); }
 function hvText(a){ var p=[]; if(a.field) p.push(a.field+((a.more||[]).length?' + '+a.more.map(function(m){ return m.field; }).join(' + '):'')); if(a.track) p.push(a.track); if(a.variety) p.push(a.variety); var st=stubLabel(a.stubble); if(st) p.push(st); return p.join(' · ')||'Field not named'; }
@@ -5409,7 +5414,8 @@ function hvStatus(n){ var a=hvState(n), r=hvRaw(n), now=Date.now();
   if(m!=null && m>=10) return { t:tr('Edge 101 not heard for')+' '+m+' min: '+tr('check the cab iPad'), red:true };
   if(S.home && edgeNoWag().indexOf(n)>=0) return { t:tr('No wagons sent')+(r.edgeWagAt?' '+tr('since')+' '+timeOf(r.edgeWagAt):'')+': '+tr('reload the recorder page on its iPad'), red:true };
   if(m!=null && r.edgeWagN!=null) return { t:tr('Loading wagon')+' #'+(Number(r.edgeWagN)+1)+(Number(r.edgeWagN)>0?' · '+tr('last')+' #'+r.edgeWagN+(r.edgeWagAt?' '+timeOf(r.edgeWagAt):''):''), ok:true };   /* 2026-11-27: the recorder's wagon number */
-  if(m!=null) return { t:tr('Cutting')+last, ok:true };
+  if(m!=null){ var lwg=hvLastWag(n); if(lwg) return { t:tr('Loading wagon')+' #'+(lwg.n+1)+' · '+tr('last')+' #'+lwg.n+' '+timeOf(lwg.at), ok:true };   /* 2026-11-29: from today's wagons when the recorder's number is not on hand */
+    return { t:tr('Cutting')+last, ok:true }; }
   return { t:tr('Cutting')+' · '+tr('opened')+' '+ago(a.openedAt) }; }
 document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-hvmore]'); if(!b) return; var n=b.getAttribute('data-hvmore'); S.hvMore=S.hvMore||{}; S.hvMore[n]=!S.hvMore[n]; last.board=''; schedule(); });
 function edgeText(n){ var r=hvRaw(n), at=r.edgeAt; if(!S.home || (!at && !r.edge)) return '';
@@ -5420,6 +5426,7 @@ function edgeText(n){ var r=hvRaw(n), at=r.edgeAt; if(!S.home || (!at && !r.edge
 /* 2026-11-27: heard, but no wagons: the cab iPad's wagon reader is stuck (reload the recorder page) */
 function edgeNoWag(){ return harvOf(S.farmId).filter(function(n){ var r=hvRaw(n), now=Date.now(); if(!r.edgeAt || now-r.edgeAt>=600000 || !hvState(n) || hvDown(n) || quotaMet()) return false;
   if(r.edgeWagAt && now-r.edgeWagAt<30*60000) return false;
+  var lwg=hvLastWag(n); if(lwg && now-lwg.at<30*60000) return false;   /* 2026-11-29: a wagon came in, even if the recorder's number did not */
   var hand=(r.queue||[]).filter(function(x){ return !x.wid; }).length;
   Object.keys(S.wag||{}).forEach(function(k){ ((S.wag[k]&&S.wag[k].d)||[]).forEach(function(x){ if(x && x.h===n && !x.wid) hand++; }); });
   return hand>=2; }); }
