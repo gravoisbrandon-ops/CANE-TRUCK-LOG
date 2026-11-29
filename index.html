@@ -2237,6 +2237,15 @@ var WT={ day:'', farm:'', loads:null, busy:false, sel:null, msg:'' };
 function wtShow(){ if(!WT.day) WT.day=today(); if(WT.farm!==S.farmId){ WT.farm=S.farmId; WT.loads=null; WT.sel=null; } if(!WT.loads && !WT.busy) wtLoad(); else wtRender(); }
 async function wtLoad(){ WT.busy=true; wtRender(); try{ WT.loads=docs(await col(loadsPath(S.farmId,WT.day)).limit(1000).get()).filter(function(l){ return l.loadedAt; }); }catch(e){ WT.loads=[]; WT.msg=tr('Could not load the trucks.'); } WT.busy=false; wtRender(); }
 function wtSlots(l){ var n=Math.max(wagN(), (l.dumps||[]).length), d=(l.dumps||[]).slice(); while(d.length<n) d.push(null); return d; }
+/* 2026-11-29: Wagon fix: one tap fills a harvester's hand-marked wagons with today's Edge wagons */
+function wfHtml(){ if(!S.canWrite || !isLead()) return ''; var hl=harvOf(S.farmId); if(!hl.length) return '';
+    /* 2026-11-29: one tap: all of a harvester's Edge wagons cut today that are not on a truck go onto its hand-marked wagons,
+       oldest first; the last few it cut stay in the line for tomorrow's first truck */
+  return '<div class="card" style="margin-top:10px;padding:12px;background:#f4f8ff;border-color:#c9d8ee"><b>'+tr('Fill the hand-marked wagons')+'</b>'+
+      '<p class="small" style="margin:4px 0 8px">'+tr('Today\'s Edge wagons not on a truck yet go on that harvester\'s hand-marked wagons, oldest first. The last ones it cut stay in the line for tomorrow.')+'</p>'+
+      '<label class="small" style="display:flex;gap:6px;align-items:center;margin-bottom:8px">'+tr('Keep for tomorrow')+' <select id="wfKeep" style="width:auto">'+[0,1,2,3,4,5,6].map(function(k){ return '<option'+(k===(S.wfKeep==null?3:S.wfKeep)?' selected':'')+'>'+k+'</option>'; }).join('')+'</select></label>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+hl.map(function(hn){ return '<button class="btn sm" type="button" data-wfh="'+esc(hn)+'" style="background:'+hvColor(hn)+';border-color:'+hvColor(hn)+';color:#fff">'+tr('Fill')+' '+esc(hvCode(hn))+'</button>'; }).join('')+'</div>'+
+      (S.wfRes?'<p class="small" style="margin:8px 0 0">'+S.wfRes+'</p>':'')+'</div>'; }
 function wtRender(){
   var r=$('#wtRoot'); if(!r) return;
   var h='<div class="card col"><div class="row" style="gap:10px;align-items:end;flex-wrap:wrap"><label class="f" style="max-width:190px">'+tr('Day')+'<input type="date" id="wtDay" value="'+esc(WT.day)+'"></label><button class="btn ghost sm" type="button" data-wt="reload">'+tr('Refresh')+'</button></div>';
@@ -2246,7 +2255,7 @@ function wtRender(){
   h+='<p class="small" style="margin-top:8px"><b>'+L.length+' '+tr('trucks')+'</b>'+Object.keys(cnt).sort().map(function(k){ return ' · <span class="fmk" style="background:'+hvColor(k)+'"></span>'+esc(k?hvCode(k):'?')+' '+cnt[k]+' '+tr('wagons')+(hand[k]?' ('+hand[k]+' '+tr('by hand')+')':''); }).join('')+'</p>';
   h+='<p style="margin:6px 0 0;font-weight:700">'+tr('Hold a wagon (or an empty box) to change it: pick the right one from each machine\'s wagons, newest on top.')+'</p>';
   if(WT.msg) h+='<p class="small" style="color:var(--warn,#b00)">'+esc(WT.msg)+'</p>';
-  h+='</div>'+wtTrucksHtml(L)+'<details class="card" style="margin-top:10px"'+(WT.more?' open':'')+' id="wtMore"><summary style="cursor:pointer;font-weight:700">'+tr('More: the Board now, not placed, wagons.csv')+'</summary>';
+  h+='</div>'+wtTrucksHtml(L)+(WT.day===today()?wfHtml():'')+'<details class="card" style="margin-top:10px"'+(WT.more?' open':'')+' id="wtMore"><summary style="cursor:pointer;font-weight:700">'+tr('More: the Board now, not placed, wagons.csv')+'</summary>';
   /* 2026-11-26: what is on the Board now (not logged yet): wagons in truck boxes and wagons waiting, with clear buttons */
   if(WT.day===today()){
     var bx=farmTrucks().filter(function(t){ var w=hvWagons(t.id); return w && w.some(Boolean); }), wl=waitList(), lateN=0;
@@ -2418,6 +2427,18 @@ document.addEventListener('click',async function(e){ var b=e.target.closest && e
   try{ var n=await rpc('wag_late_to_line',{ p_farm:S.farmId, p_harvester:b.getAttribute('data-wtline'), p_wid:b.getAttribute('data-wid') }); toast(n?tr('Back in the waiting line.'):tr('Already moved.')); poke(); setTimeout(wtRender,700); }catch(x){ fail(x); } });
 document.addEventListener('click',async function(e){ var b=e.target.closest && e.target.closest('[data-wtl]'); if(!b || !S.canWrite || needName()) return;
   try{ var n=await rpc('wag_late_fill',{ p_farm:S.farmId, p_harvester:b.getAttribute('data-wtl') }); toast((n||0)+' '+tr('hand wagons filled in.')); poke(); WT.loads=null; wtLoad(); }catch(x){ fail(x); } });
+document.addEventListener('change',function(e){ if(e.target && e.target.id==='wfKeep') S.wfKeep=Number(e.target.value)||0; });
+document.addEventListener('click',async function(e){ var b=e.target.closest && e.target.closest('[data-wfh]'); if(!b || !S.canWrite || needName() || b.disabled) return;
+  var hn=b.getAttribute('data-wfh'), k=S.wfKeep==null?3:S.wfKeep; b.disabled=true;
+  try{ var r=await rpc('wag_fill_hand',{ p_farm:S.farmId, p_harvester:hn, p_keep:k }), it=(r&&r.items)||[], c=function(x){ return it.filter(function(y){ return y.r===x; }); };
+    var f=c('filled'), kp=c('keep_hand').concat(c('keep_line')), lt=c('late'), nums=function(a){ return a.map(function(y){ return '#'+y.n; }).join(', '); };
+    S.wfRes='<b>'+esc(hvCode(hn))+':</b> '+f.length+' '+tr('filled in')+(f.length?' ('+esc(nums(f))+')':'')+
+      ' · '+kp.length+' '+tr('kept for tomorrow')+(kp.length?' ('+esc(nums(kp))+')':'')+
+      (lt.length?' · '+lt.length+' '+tr('with no hand wagon left: under Not placed')+' ('+esc(nums(lt))+')':'')+
+      (r&&r.blank?' · '+r.blank+' '+tr('hand wagons still blank (the recorder never sent them: load its wagons.csv)'):'');
+    if(!it.length) S.wfRes='<b>'+esc(hvCode(hn))+':</b> '+tr('no Edge wagons from today waiting to go on.')+(r&&r.blank?' '+r.blank+' '+tr('hand wagons still blank (the recorder never sent them: load its wagons.csv)'):'');
+    toast(f.length+' '+tr('hand wagons filled in.')); poke(); WT.loads=null; wtLoad(); setTimeout(wtRender,700);
+  }catch(x){ fail(x); } finally{ b.disabled=false; } });
 function wtLoadById(id){ return (WT.loads||[]).filter(function(l){ return l.id===id; })[0]; }
 async function wtSave(l, d){
   while(d.length && !d[d.length-1]) d.pop();
@@ -7463,28 +7484,31 @@ function ymLayerName(L){ if(L==='live') return tr('Edge 101 live'); var f=(FMY.f
 /* the field table as a CSV: each field, the mill's numbers and each layer's t/ac (for the data analyzer) */
 function ymCsv(){ var T=FMY.table; if(!T || !T.rows.length){ toast(tr('No fields with points to save yet')); return; }
   var q=function(v){ v=v==null?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  var head=['farm','track','field','acres','variety','stubble','mill_tons','mill_t_ac','trs','sugar_lb_ac','mill_vs_map_pct'].concat(T.layers.map(function(L){ return ymLayerName(L)+' t/ac'; })).concat(T.layers.map(function(L){ return ymLayerName(L)+' points'; }));
-  var lines=[head.map(q).join(',')].concat(T.rows.map(function(r){ return [farmName(S.farmId), r.track, r.field, r.acres, r.variety, r.stubble, r.mt, r.mtpa, r.trs, r.sug, r.dif].concat(T.layers.map(function(L){ return r.l[L]?r.l[L].avg:''; })).concat(T.layers.map(function(L){ return r.l[L]?r.l[L].n:''; })).map(q).join(','); }));
+  var head=['farm','track','field','acres','variety','stubble','mill_tons','mill_t_ac','trs','sugar_lb_ac','brix','fiber','loads','first_cut','last_cut','mill_vs_map_pct'].concat(T.layers.map(function(L){ return ymLayerName(L)+' t/ac'; })).concat(T.layers.map(function(L){ return ymLayerName(L)+' points'; }));
+  var lines=[head.map(q).join(',')].concat(T.rows.map(function(r){ return [farmName(S.farmId), r.track, r.field, r.acres, r.variety, r.stubble, r.mt, r.mtpa, r.trs, r.sug, r.brix, r.fiber, r.loads, r.d0, r.d1, r.dif].concat(T.layers.map(function(L){ return r.l[L]?r.l[L].avg:''; })).concat(T.layers.map(function(L){ return r.l[L]?r.l[L].n:''; })).map(q).join(','); }));
   var blob=new Blob([lines.join('\n')+'\n'],{ type:'text/csv' }), a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download=(farmName(S.farmId)||'farm').replace(/\W+/g,'_')+'_yield_vs_mill_'+today()+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); }
 function ymTip(o,a,FSt){ var mt=fmVal('tpa',o,a), trs=fmVal('trs',o,a), fs=FSt&&FSt[o.key];
   return (mt!=null?' · mill '+f1(mt)+' t/ac ('+f1(a.tw)+' t)':' · no mill tons yet')+(trs!=null?' · TRS '+Math.round(trs):'')+
     (fs?Object.keys(fs).map(function(L){ var av=fs[L].s/fs[L].n; return ' · '+ymLayerName(L)+' '+f1(av)+' t/ac'+(mt!=null?' (mill '+(mt>=av?'+':'')+f1((mt/av-1)*100)+'%)':''); }).join(''):''); }
 /* the fields the layers shown fall in: each layer's t/ac next to the mill's, and Save as CSV */
-function ymTableHtml(G,A,FSt){ FMY.table=null; if(!FSt) return ''; var layers=[], rows=[];
+function ymTableHtml(G,A,FSt){ FMY.table=null; FSt=FSt||{}; var layers=[], rows=[];
   Object.keys(FSt).forEach(function(k){ Object.keys(FSt[k]).forEach(function(L){ if(layers.indexOf(L)<0) layers.push(L); }); });
-  G.forEach(function(o){ var fs=FSt[o.key]; if(!fs) return; var a=A[o.key], l={};
+  G.forEach(function(o){ var fs=FSt[o.key]||{}, a=A[o.key]||{}, l={};
     layers.forEach(function(L){ if(fs[L] && fs[L].n>=20) l[L]={ avg:Math.round(fs[L].s/fs[L].n*10)/10, n:fs[L].n }; });
-    if(!Object.keys(l).length) return;
+    if(!Object.keys(l).length && !(a.tw>0)) return;   /* the CSV also carries every field the mill has tons for, mapped or not */
+    var dd=Object.keys(a.days||{}).sort();
     var mt=fmVal('tpa',o,a), trs=fmVal('trs',o,a), sug=fmVal('sug',o,a);
-    rows.push({ key:o.key, track:o.track, field:o.id, acres:o.acres?Math.round(o.acres*100)/100:'', variety:o.variety||'', stubble:(o.stub&&o.stub.label)||'',
-      mt:a.tw?Math.round(a.tw*10)/10:'', mtpa:mt!=null?Math.round(mt*10)/10:'', trs:trs!=null?Math.round(trs):'', sug:sug!=null?Math.round(sug):'', l:l }); });
+    rows.push({ key:o.key, track:o.track, field:o.id, acres:o.acres?Math.round(o.acres*100)/100:'', variety:o.variety||'', stubble:(o.stub&&(o.stub.text||o.stub.label))||o.stubble||'',
+      mt:a.tw?Math.round(a.tw*10)/10:'', mtpa:mt!=null?Math.round(mt*10)/10:'', trs:trs!=null?Math.round(trs):'', sug:sug!=null?Math.round(sug):'', l:l,
+      brix:a.bT?Math.round(a.brix/a.bT*100)/100:'', fiber:a.fT?Math.round(a.fiber/a.fT*100)/100:'', loads:a.n?Math.round(a.n*10)/10:'', d0:dd[0]||'', d1:dd[dd.length-1]||'' }); });
   rows.forEach(function(r){ var e0=null; layers.some(function(L){ if(r.l[L]){ e0=r.l[L].avg; return true; } }); r.dif=(r.mtpa!==''&&e0)?Math.round((r.mtpa/e0-1)*1000)/10:null; });   /* the first layer shown on that field */
   rows.sort(function(x,y){ return (x.track+' '+x.field).localeCompare(y.track+' '+y.field, undefined, { numeric:true }); });
   FMY.table={ layers:layers, rows:rows }; if(!rows.length) return '';
-  var tb='';
+  var tb='', csvB='<button type="button" class="btn ghost sm" data-ymcsv>'+tr('Save as CSV (for the data analyzer)')+'</button>';
   rows.forEach(function(r){ var many=Object.keys(r.l).length>1; layers.forEach(function(L){ if(!r.l[L]) return; var av=r.l[L].avg, d=r.mtpa!==''?(r.mtpa/av-1)*100:null;
     tb+='<tr><td>'+esc(r.field+(r.track?' '+r.track:''))+(many?'<div class="small">'+esc(ymLayerName(L))+'</div>':'')+'</td><td>'+f1(av)+'</td><td>'+(r.mtpa!==''?f1(r.mtpa):'–')+'</td><td>'+(r.trs!==''?r.trs:'–')+'</td><td><b>'+(d!=null?(d>=0?'+':'')+f1(d)+'%':'–')+'</b></td></tr>'; }); });
+  if(!tb) return '<div style="margin-top:10px">'+csvB+'</div>';
   return '<div class="lbl" style="margin-top:10px">'+tr('By field: yield map next to the mill')+'</div>'+
     '<table class="ymt"><thead><tr><th>'+tr('Field')+'</th><th>'+tr('Map')+'<br>t/ac</th><th>'+tr('Mill')+'<br>t/ac</th><th>TRS</th><th>'+tr('Mill vs')+'<br>'+tr('map')+'</th></tr></thead><tbody>'+tb+'</tbody></table>'+
     '<p class="small" style="margin:4px 0">'+tr('Mill t/ac is the field\'s mill tons over its map acres this season. Mill vs map: + means the mill came in higher than the yield map. A field needs 20 points to show.')+'</p><button type="button" class="btn ghost sm" data-ymcsv>'+tr('Save as CSV (for the data analyzer)')+'</button>'; }
