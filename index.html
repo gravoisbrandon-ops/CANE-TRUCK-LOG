@@ -4373,6 +4373,35 @@ function repMillLine(a){
   if(!a.mw) return '<div class="small" style="color:var(--ink2)">'+tr('Mill: no weights for these wagons yet')+'</div>';
   var d=(a.m/a.e-1)*100, c=Math.abs(d)<=5?'#1a7f37':'#b35900';
   return '<div class="small">'+tr('Mill')+' <b>'+f1(a.m)+' t</b> · Edge '+f1(a.e)+' t ('+a.mw+' '+tr(a.mw===1?'wagon weighed':'wagons weighed')+') · <b style="color:'+c+'">'+(d>=0?'+':'')+f1(d)+'%</b> '+(d>=0?tr('mill over Edge'):tr('mill under Edge'))+'</div>'; }
+/* 2026-11-30: cane this farm's crew cut for another farm (Belmont - Nucor: cutBy = this farm). Shown at the end of this
+   farm's report in its own section, with a crew total; never in this farm's own numbers above. */
+var RX={ c:{}, busy:false, v:0 };
+function repXFarms(){ return (S.farms||[]).filter(function(f){ return f.cutBy && f.cutBy===S.farmId && f.id!==S.farmId; }); }
+async function repXLoad(days){
+  if(RX.busy || !S.db) return; var xs=repXFarms(), todo=[];
+  xs.forEach(function(f){ days.forEach(function(d){ if(!RX.c[f.id+'|'+d] || d===S.loadsDay) todo.push([f.id,d]); }); });
+  if(!todo.length) return; RX.busy=true;
+  try{ var i=0; async function w(){ while(i<todo.length){ var j=todo[i++]; try{ RX.c[j[0]+'|'+j[1]]=docs(await col(loadsPath(j[0],j[1])).limit(1000).get()).filter(function(x){ return x.loadedAt; }); }catch(e){} } }
+    await Promise.all([w(),w(),w()]); }
+  finally{ RX.busy=false; RX.v++; renderReport(); } }
+function repXHtml(days, daily, sel, own){
+  var xs=repXFarms(); if(!xs.length) return '';
+  var scope=daily?[sel]:days, need=scope.filter(function(d){ return xs.some(function(f){ return !RX.c[f.id+'|'+d]; }); });
+  if(need.length && !RX.busy) setTimeout(function(){ repXLoad(scope); },0);
+  var h='', crew=own.slice();
+  xs.forEach(function(f){ var rows=[], byDay=[];
+    scope.forEach(function(d){ var r=RX.c[f.id+'|'+d]||[]; rows=rows.concat(r); if(r.length) byDay.push([d,dayStats(r)]); });
+    crew=crew.concat(rows); var st=dayStats(rows), owner=farmById(f.partOf);
+    h+='<div class="lbl" style="margin-top:14px">'+esc(tr('Cut for'))+' '+esc(f.name)+'</div><p class="small rnote">'+esc(farmName(S.farmId))+'\'s crew cutting '+esc(owner?owner.name+'\'s ':'')+esc(f.name.replace(/^.*-\s*/,''))+'. Kept out of '+esc(farmName(S.farmId))+'\'s numbers above.'+(need.length?' Loading…':'')+'</p>'+
+      '<div class="stats"><div class="stat"><span class="lbl">Loads</span><b>'+st.loaded+'</b></div><div class="stat"><span class="lbl">Trucks used</span><b>'+st.trucks+'</b></div>'+
+      (st.weighed?'<div class="stat"><span class="lbl">Tons</span><b>'+f1(st.tons)+'</b></div><div class="stat"><span class="lbl">Tons per load</span><b>'+tpt(st.rows)+'</b></div>':'')+
+      (st.trs?'<div class="stat"><span class="lbl">Average TRS</span><b>'+Math.round(st.trs)+'</b></div>':'')+'</div>';
+    if(!daily && byDay.length) h+=tbl(['Date','Loaded','Tons','TRS'], byDay.map(function(z){ return [esc(dayLabel(z[0])), z[1].loaded, z[1].weighed?f1(z[1].tons):'–', z[1].trs?Math.round(z[1].trs):'–']; }));
+  });
+  var ct=dayStats(crew);
+  h+='<div class="lbl" style="margin-top:14px">'+esc(farmName(S.farmId))+' crew total</div><p class="small rnote">'+esc(farmName(S.farmId))+' plus the cane it cut for '+esc(xs.map(function(f){ return f.name; }).join(' and '))+'.</p>'+
+    '<div class="stats"><div class="stat"><span class="lbl">Loads</span><b>'+ct.loaded+'</b></div>'+(ct.weighed?'<div class="stat"><span class="lbl">Tons</span><b>'+f1(ct.tons)+'</b></div>':'')+(ct.trs?'<div class="stat"><span class="lbl">Average TRS</span><b>'+Math.round(ct.trs)+'</b></div>':'')+'</div>';
+  return h; }
 function renderReport(){
   if(!S.db){ if(last.report!=='nodb'){ last.report='nodb'; $('#reportBody').innerHTML=emptyCard('No report yet','Sign in to read the logged loads.'); } return; }
   if(!S.farmId){ if(last.report!=='nofarm'){ last.report='nofarm'; $('#reportBody').innerHTML=emptyCard('No farm picked','Pick your farm in your details to see its report.','<button class="btn" type="button" data-act="goMe">Choose my farm</button>'); } return; }
@@ -4386,7 +4415,7 @@ function renderReport(){
   if(S.report.track && tracksL.indexOf(S.report.track)<0) S.report.track='';
   if(S.report.field && fieldsL.indexOf(S.report.field)<0) S.report.field='';
   var sig=JSON.stringify([S.farmId, S.report.mode, harvestStart(), mills, S.report.mill, S.report.track, S.report.field, tracksL, fieldsL, S.loads.map(function(l){ return [l.id,l.loadedAt,l.mill,l.no]; }), Object.keys(S.report.cache).map(function(k){ return k+':'+S.report.cache[k].length; }), S.report.sel, S.report.range, S.canWrite, S.report.loading, S.report.fails, !!S.dl, S.loadsDay, S.report.mode, (SG.dayTotals||[]).filter(function(e){ return e.farm===S.farmId; }).map(function(e){ return [e.id,e.day,e.track,e.field,e.mill,e.tons,e.trs,e.loads]; })]);
-  sig+='|rm'+RM.v; if(sig===last.report) return;
+  sig+='|rm'+RM.v+'|rx'+RX.v; if(sig===last.report) return;
   last.report=sig;
   var stats={}, maxLoaded=0;
   days.forEach(function(d){ stats[d]=dayStats(repLoads(d)); if(stats[d].loaded>maxLoaded) maxLoaded=stats[d].loaded; });
@@ -4466,6 +4495,7 @@ function renderReport(){
   }
   if(S.report.fails){ var fd=Object.keys(S.report.failed||{}).filter(function(d){ return days.indexOf(d)>=0; }).sort();
     if(fd.length) html+='<p class="small" style="color:#b42318"><b>'+fd.length+' day'+(fd.length>1?'s':'')+' could not be loaded and '+(fd.length>1?'are':'is')+' missing from these totals</b> ('+esc(fd.slice(0,6).map(function(d){ return d.slice(5); }).join(', '))+(fd.length>6?', …':'')+'). <button class="btn" type="button" data-act="retryReport">Try again</button></p>'; }
+  html+=repXHtml(days, daily, sel, daily?ss.rows:[].concat.apply([],days.map(function(d){ return stats[d].rows; })));   /* 2026-11-30 */
   var scopeRows=ss.rows, scopeLbl=dayLabel(sel);
   if(!daily){ scopeRows=[]; days.forEach(function(d){ scopeRows=scopeRows.concat(stats[d].rows); }); scopeLbl= season ? 'Harvest to date' : 'Last '+days.length+' days'; }
   var WS=daily?W:(weighedOf(scopeRows)>0);
