@@ -2609,6 +2609,8 @@ async function pdfSugar(){
   var vw=sgView(), fm=farmById(vw), d=sgBreakData(vw==='*'?'':vw), secs=[];
   var scope=vw==='*'?'all':vw, ck=sgCheck(scope), cl=SG.cmp[scope]&&SG.cmp[scope].label;
   if(d.rows.length) secs.push({ head:d.head, rows:d.rows, bold:d.bold }); else secs.push({ p:'No tons or acres entered yet.' });
+  (vw==='*'?S.farms.map(function(f){ return f.id; }):[vw]).forEach(function(fid){ sgGroups(fid).forEach(function(g){ var gd=sgGroupData(g.gl,g.tot,sgN(SG.share));   /* 2026-11-30 */
+    secs.push({ h:g.title }); secs.push({ p:g.note }); secs.push({ head:gd.head, rows:gd.rows, bold:gd.bold }); }); });
   secs=secs.concat(pdfWeekSecs(vw==='*'?'*':vw));
   if(ck.run.length){ secs.push({ h:(cl?cl+' · ':'')+'Results since '+ck.perRow[0]+' to '+ck.perRow[1] }); secs.push({ head:ck.perHead, rows:[ck.perRow] }); }
   var sh=sgN(SG.share); if(sh!=null) secs.push({ p:'Grower share '+sh+'%.' });
@@ -3016,14 +3018,31 @@ function sgMergeExt(o,ex,withPlan){
   e.acres=ac?String(Math.round(ac*100)/100):o.acres; if(withPlan && pl) e.plan=String(Math.round(pl*100)/100); e.rows=rows; return e;
 }
 /* groups side by side: each line its own acres, tons, TRS and sugar; the last line adds them */
-function sgGroupTable(gl,totLabel,sh){
+function sgGroupData(gl,totLabel,sh){
   var T={ ac:0, t:0, sg:0, st:0, tw:0, at:0, as:0, ast:0 }, n=function(x,d){ return x==null||!isFinite(x)?'–':d?x.toFixed(d):sgNf(x); };
-  var line=function(lb,ac,t,sg,st,tw,at,as,ast,b){ var tpa=ac>0&&at>0?at/ac:null, per=ast>0?as/ast:null; var cells=[lb,ac>0?f1(ac):'–',t>0?f1(t):'–',n(tpa,2),st>0?(tw/st).toFixed(1):'–',(tpa!=null&&per!=null)?sgNf(tpa*per):'–'].concat(sh!=null?[(tpa!=null&&per!=null)?sgNf(tpa*per*sh/100):'–']:[]).concat([st>0?sgNf(sg):'–']);
-    return '<tr'+(b?' style="font-weight:700"':'')+'>'+cells.map(function(c,i){ return '<td'+(i?' class="n"':'')+'>'+esc(c)+'</td>'; }).join('')+'</tr>'; };
-  var body=gl.map(function(g){ var ac=sgN(g[1])||0, c=g[2]; T.t+=c.tons; T.sg+=c.sugar; T.st+=c.sTons; T.tw+=c.trsW; if(ac>0&&c.tons>0){ T.ac+=ac; T.at+=c.tons; T.as+=c.sugar; T.ast+=c.sTons; } return line(g[0],ac,c.tons,c.sugar,c.sTons,c.trsW,c.tons,c.sugar,c.sTons,false); }).join('');
-  var head=['','Acres','Tons','Tons/acre','Avg TRS','Lb sugar/acre'].concat(sh!=null?['Grower lb/acre']:[]).concat(['Total lb sugar']);
-  return '<div class="tablewrap"><table><thead><tr>'+head.map(function(x,i){ return '<th'+(i?' class="n"':'')+'>'+esc(x)+'</th>'; }).join('')+'</tr></thead><tbody>'+body+line(totLabel,T.ac,T.t,T.sg,T.st,T.tw,T.at,T.as,T.ast,true)+'</tbody></table></div>';
+  var line=function(lb,ac,t,sg,st,tw,at,as,ast){ var tpa=ac>0&&at>0?at/ac:null, per=ast>0?as/ast:null; return [lb,ac>0?f1(ac):'–',t>0?f1(t):'–',n(tpa,2),st>0?(tw/st).toFixed(1):'–',(tpa!=null&&per!=null)?sgNf(tpa*per):'–'].concat(sh!=null?[(tpa!=null&&per!=null)?sgNf(tpa*per*sh/100):'–']:[]).concat([st>0?sgNf(sg):'–']); };
+  var rows=gl.map(function(g){ var ac=sgN(g[1])||0, c=g[2]; T.t+=c.tons; T.sg+=c.sugar; T.st+=c.sTons; T.tw+=c.trsW; if(ac>0&&c.tons>0){ T.ac+=ac; T.at+=c.tons; T.as+=c.sugar; T.ast+=c.sTons; } return line(g[0],ac,c.tons,c.sugar,c.sTons,c.trsW,c.tons,c.sugar,c.sTons); });
+  rows.push(line(totLabel,T.ac,T.t,T.sg,T.st,T.tw,T.at,T.as,T.ast));
+  return { head:['','Acres','Tons','Tons/acre','Avg TRS','Lb sugar/acre'].concat(sh!=null?['Grower lb/acre']:[]).concat(['Total lb sugar']), rows:rows, bold:[rows.length-1] };
 }
+function sgGroupTable(gl,totLabel,sh){ var d=sgGroupData(gl,totLabel,sh);
+  return '<div class="tablewrap"><table><thead><tr>'+d.head.map(function(x,i){ return '<th'+(i?' class="n"':'')+'>'+esc(x)+'</th>'; }).join('')+'</tr></thead><tbody>'+
+    d.rows.map(function(cells,ri){ return '<tr'+(ri===d.rows.length-1?' style="font-weight:700"':'')+'>'+cells.map(function(c,i){ return '<td'+(i?' class="n"':'')+'>'+esc(c)+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'; }
+/* 2026-11-30: the line-by-line tables of a farm, for the screen and the PDF: as the owner (its harvest group and the cane others
+   cut for it, like Belmont and Nucor) and as the crew (its own and the cane it cut for others, like Sweethome and Nucor) */
+function sgGroups(fid){
+  var f=farmById(fid); if(!f) return []; var out=[], o=sgFarm(fid), oe=sgEff(fid), c=sgCalc(oe.rows), ac=sgN(oe.acres);
+  var exIn=sgExtFor(fid), lkt=S.farms.filter(function(x){ return x.partOf===fid && x.id!==fid; });
+  if(exIn.length || lkt.length){ var hn={}; exIn.forEach(function(z){ hn[z.host.name]=1; }); lkt.forEach(function(x){ var hb=farmById(x.cutBy); hn[hb?hb.name:x.name]=1; });
+    var gl=[[f.name+' harvest group',ac,c]]; exIn.forEach(function(z){ gl.push([z.host.name+' cut for '+f.name,sgN(z.x.acres),sgCalc([{ mill:z.x.mill||'', tons:z.x.tons, trs:z.x.trs, liq:'', src:'' }])]); });
+    lkt.forEach(function(x){ var ox2=sgFarm(x.id), hb=farmById(x.cutBy); gl.push([(hb?hb.name+' cut for '+f.name+': ':'')+x.name, sgN(ox2.acres)||sgN(ox2.mapAcres), sgCalc(ox2.rows)]); });
+    out.push({ title:f.name+' total', note:f.name+'\'s harvest group and the cane '+Object.keys(hn).join(' and ')+' cut for it, each on its own line. Only the total line adds them.', gl:gl, tot:f.name+' total' }); }
+  var exOut=((o.ext)||[]).filter(function(x){ return farmById(x.to) && (sgN(x.acres)>0||sgN(x.tons)>0); }), lkb=S.farms.filter(function(x){ return x.cutBy===fid && x.id!==fid; });
+  if(exOut.length || lkb.length){ var gc=[[f.name,ac,c]];
+    exOut.forEach(function(x){ gc.push([f.name+' cut for '+farmById(x.to).name,sgN(x.acres),sgCalc([{ mill:x.mill||'', tons:x.tons, trs:x.trs, liq:'', src:'' }])]); });
+    lkb.forEach(function(x){ var ox2=sgFarm(x.id), ow=farmById(x.partOf); gc.push([f.name+' cut for '+(ow?ow.name+': ':'')+x.name, sgN(ox2.acres)||sgN(ox2.mapAcres), sgCalc(ox2.rows)]); });
+    out.push({ title:f.name+' crew total', note:f.name+'\'s own cane and what its crew cut for other farms, each on its own line. Only the total line adds them.', gl:gc, tot:f.name+' crew total' }); }
+  return out; }
 /* all farms page: each farm's own entries plus cane other farms cut for it */
 function sgEffC(id){ return sgMergeExt(sgFarm(id),sgExtFor(id),false); }
 /* the cutting farm's whole crew: its own entries plus the cane it cuts for other farms */
@@ -3120,9 +3139,8 @@ function sgOut(){
         wo.innerHTML='<h2 style="margin-top:16px">Crew total, with cane cut for '+esc(nmh)+'</h2><p class="small">'+esc(f.name)+' plus '+esc(nmh)+' together. It is kept separate from the farm numbers above.</p><div class="stats">'+sgBoxes(ch,ah,sh)+'</div>'+(rh?'<h2 style="margin-top:16px">Crew estimate and projections</h2><div class="stats">'+sgRemBoxes(rh,'est')+'</div>':''); } else wo.innerHTML='';
       var exIn=sgExtFor(f.id), lkt=S.farms.filter(function(x){ return x.partOf===f.id && x.id!==f.id; });
       if(exIn.length || lkt.length){ var hn={}; exIn.forEach(function(z){ hn[z.host.name]=1; }); lkt.forEach(function(x){ var hb=farmById(x.cutBy); hn[hb?hb.name:x.name]=1; }); var nmi=Object.keys(hn).join(' and '), oi=sgEffC(f.id), ci=sgCalc(oi.rows), ai=sgN(oi.acres), ri=sgRemain(oi,ci);
-        var gl=[[f.name+' harvest group',ac,c]]; exIn.forEach(function(z){ gl.push([z.host.name+' cut for '+f.name,sgN(z.x.acres),sgCalc([{ mill:z.x.mill||'', tons:z.x.tons, trs:z.x.trs, liq:'', src:'' }])]); });
-        lkt.forEach(function(x){ var ox2=sgFarm(x.id), hb=farmById(x.cutBy); gl.push([(hb?hb.name+' cut for '+f.name+': ':'')+x.name, sgN(ox2.acres)||sgN(ox2.mapAcres), sgCalc(ox2.rows)]); });
-        wo.innerHTML+='<h2 style="margin-top:16px">'+esc(f.name)+' total</h2><p class="small">'+esc(f.name)+'\'s harvest group and the cane '+esc(nmi)+' cut for it, each on its own line. Only the total line adds them.</p>'+sgGroupTable(gl,f.name+' total',sh); } } var xo=$('#sgX_'+f.id); if(xo) xo.innerHTML=sgExtNote(f.id); var rr=sgRemain(oe,c); var rel=$('#sgR_'+f.id); if(rel) rel.innerHTML=sgRemBoxes(rr,'est'); var cel=$('#sgC_'+f.id); if(cel){ var cs0=swChartsHtml(f.id)||''; if(cel.getAttribute('data-s')!==cs0){ cel.setAttribute('data-s',cs0); cel.innerHTML=cs0; } } var pel=$('#sgP_'+f.id); if(pel) pel.innerHTML=sgRemBoxes(rr,'proj')||'<p class="small">Enter the total acres to harvest and an estimate to see projections.</p>';
+        sgGroups(f.id).filter(function(g){ return !/crew total$/.test(g.tot); }).forEach(function(g){ wo.innerHTML+='<h2 style="margin-top:16px">'+esc(g.title)+'</h2><p class="small">'+esc(g.note)+'</p>'+sgGroupTable(g.gl,g.tot,sh); }); }
+      sgGroups(f.id).filter(function(g){ return /crew total$/.test(g.tot); }).forEach(function(g){ wo.innerHTML+='<h2 style="margin-top:16px">'+esc(g.title)+', line by line</h2><p class="small">'+esc(g.note)+'</p>'+sgGroupTable(g.gl,g.tot,sh); }); } var xo=$('#sgX_'+f.id); if(xo) xo.innerHTML=sgExtNote(f.id); var rr=sgRemain(oe,c); var rel=$('#sgR_'+f.id); if(rel) rel.innerHTML=sgRemBoxes(rr,'est'); var cel=$('#sgC_'+f.id); if(cel){ var cs0=swChartsHtml(f.id)||''; if(cel.getAttribute('data-s')!==cs0){ cel.setAttribute('data-s',cs0); cel.innerHTML=cs0; } } var pel=$('#sgP_'+f.id); if(pel) pel.innerHTML=sgRemBoxes(rr,'proj')||'<p class="small">Enter the total acres to harvest and an estimate to see projections.</p>';
     var rrOwn=sgRemain(oe,c); if(rrOwn){ rr=rrOwn; remAll.plan+=rr.plan; remAll.done+=rr.done; remAll.rem+=rr.rem; if(rr.left!=null) remAll.left+=rr.left; else remAll.noEst=true; remAll.hauled+=rr.hauled; if(rr.proj!=null&&rr.per!=null) remAll.sug+=rr.proj*rr.per; else remAll.noSug=true; remAll.rows.push([f.name,f1(rr.plan),f1(rr.done),f1(rr.rem),rr.est!=null?rr.est.toFixed(2):'–',f1(rr.hauled),rr.left!=null?sgNf(rr.left):'–',rr.proj!=null?sgNf(rr.proj):'–',sgFin(rr).finTpa!=null?rr.finTpa.toFixed(2):'–',rr.finLpa!=null?sgNf(rr.finLpa):'–']); remAll.n++; }
     all.tons+=c.tons; all.sugar+=c.sugar; all.sTons+=c.sTons; all.trsW+=c.trsW; c.miss.forEach(function(m){ all.miss.push(f.name+' / '+m); });
     if(ac && c.tons>0){ allAc+=ac; accTons+=c.tons; accSugar+=c.sugar; accSt+=c.sTons; }
@@ -3131,6 +3149,8 @@ function sgOut(){
   S.farms.forEach(function(f){ sgExtRem(f.id).forEach(function(z){ var rr=z.r; remAll.plan+=rr.plan; remAll.done+=rr.done; remAll.rem+=rr.rem; if(rr.left!=null) remAll.left+=rr.left; else remAll.noEst=true; remAll.hauled+=rr.hauled; if(rr.proj!=null&&rr.per!=null) remAll.sug+=rr.proj*rr.per; else remAll.noSug=true; remAll.rows.push([z.label,f1(rr.plan),f1(rr.done),f1(rr.rem),rr.est!=null?rr.est.toFixed(2):'–',f1(rr.hauled),rr.left!=null?sgNf(rr.left):'–',rr.proj!=null?sgNf(rr.proj):'–',sgFin(rr).finTpa!=null?rr.finTpa.toFixed(2):'–',rr.finLpa!=null?sgNf(rr.finLpa):'–']); remAll.n++; }); });
   var cal=$('#sgCAll'); if(cal){ var ca0=swChartsHtml('*'); if(cal.getAttribute('data-s')!==ca0){ cal.setAttribute('data-s',ca0); cal.innerHTML=ca0; } }
   var br=$('#sgBreak'); if(br) br.innerHTML=sgBreakHtml();
+  var ga=$('#sgGrpAll'); if(ga){ var gh=''; S.farms.forEach(function(f){ sgGroups(f.id).forEach(function(g){ gh+='<h2 style="margin-top:16px">'+esc(g.title)+'</h2><p class="small">'+esc(g.note)+'</p>'+sgGroupTable(g.gl,g.tot,sgN(SG.share)); }); });   /* 2026-11-30 */
+    ga.innerHTML=gh?gh+'<p class="small">These lines are for each group. All farms combined below counts every farm once.</p>':''; }
   var rall=$('#sgRemAll'); if(rall){
     if(!remAll.n) rall.innerHTML='<p class="small">Enter the total acres to harvest on each farm to see what is left.</p>';
     else rall.innerHTML='<div class="stats">'+sgRemBoxes({ plan:remAll.plan, done:remAll.done, rem:remAll.rem, pct:remAll.plan>0?Math.min(100,remAll.done/remAll.plan*100):0, est:(!remAll.noEst&&remAll.rem>0)?remAll.left/remAll.rem:null, estIsActual:false, left:remAll.noEst?null:remAll.left, hauled:remAll.hauled, proj:remAll.noEst?null:remAll.hauled+remAll.left, per:(!remAll.noSug&&!remAll.noEst&&remAll.hauled+remAll.left>0)?remAll.sug/(remAll.hauled+remAll.left):null })+'</div>'+tbl(['Farm','To harvest','Harvested','Remaining','Remainder est. t/acre','Tons hauled','Est. tons left','Projected total tons','Finish t/acre','Finish lb sugar/acre'],(remAll.n>1?remAll.rows.concat([['All farms combined',f1(remAll.plan),f1(remAll.done),f1(remAll.rem),(!remAll.noEst&&remAll.rem>0)?(remAll.left/remAll.rem).toFixed(2):'–',f1(remAll.hauled),remAll.noEst?'–':sgNf(remAll.left),remAll.noEst?'–':sgNf(remAll.hauled+remAll.left),(!remAll.noEst&&remAll.plan>0)?((remAll.hauled+remAll.left)/remAll.plan).toFixed(2):'–',(!remAll.noSug&&!remAll.noEst&&remAll.plan>0&&remAll.hauled+remAll.left>0)?sgNf((remAll.sug/(remAll.hauled+remAll.left))*((remAll.hauled+remAll.left)/remAll.plan)):'–']]):remAll.rows).map(function(r){ return r.map(function(x){ return esc(x); }); }));
@@ -3222,7 +3242,7 @@ function sgRender(){
       '<h2 style="margin-top:16px">Projections</h2><div class="stats" id="sgP_'+esc(f.id)+'"></div>'+
       sgSaveBox(f.id,o.date)+'<div id="sgC_'+esc(f.id)+'"></div></div>';
   });
-  if(vw==='*') h+='<div class="card"><h2>All farms, broken down</h2>'+sgDateBox('all',SG.gdate)+'<div id="sgBreak"></div><h2 style="margin-top:16px">All farms combined, harvested to date</h2><div class="stats" id="sgAll"></div>'+sgCkBox('all')+'<h2 style="margin-top:16px">Left to harvest and ship, all farms</h2><div id="sgRemAll"></div>'+sgSaveBox('all',SG.gdate)+'<div id="sgCAll"></div></div>';
+  if(vw==='*') h+='<div class="card"><h2>All farms, broken down</h2>'+sgDateBox('all',SG.gdate)+'<div id="sgBreak"></div><div id="sgGrpAll"></div><h2 style="margin-top:16px">All farms combined, harvested to date</h2><div class="stats" id="sgAll"></div>'+sgCkBox('all')+'<h2 style="margin-top:16px">Left to harvest and ship, all farms</h2><div id="sgRemAll"></div>'+sgSaveBox('all',SG.gdate)+'<div id="sgCAll"></div></div>';
   h+='<div class="card"><div class="toolbar"><button class="btn" type="button" data-pdf="sugar">Share PDF report</button><button class="btn ghost" type="button" data-pdf="sugar" data-view="1">View PDF</button></div><p class="small">A PDF of the numbers on this screen, to send by text, email or print.</p></div>';
   root.innerHTML=h; sgOut(); sgLogRender(); sgFoot(); sgModeRender(); sgMark();
 }
