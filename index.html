@@ -2255,7 +2255,7 @@ function wtRender(){
   h+='<p class="small" style="margin-top:8px"><b>'+L.length+' '+tr('trucks')+'</b>'+Object.keys(cnt).sort().map(function(k){ return ' · <span class="fmk" style="background:'+hvColor(k)+'"></span>'+esc(k?hvCode(k):'?')+' '+cnt[k]+' '+tr('wagons')+(hand[k]?' ('+hand[k]+' '+tr('by hand')+')':''); }).join('')+'</p>';
   h+='<p style="margin:6px 0 0;font-weight:700">'+tr('Hold a wagon (or an empty box) to change it: pick the right one from each machine\'s wagons, newest on top.')+'</p>';
   if(WT.msg) h+='<p class="small" style="color:var(--warn,#b00)">'+esc(WT.msg)+'</p>';
-  h+='</div>'+wtTrucksHtml(L)+(WT.day===today()?wfHtml():'')+'<details class="card" style="margin-top:10px"'+(WT.more?' open':'')+' id="wtMore"><summary style="cursor:pointer;font-weight:700">'+tr('More: the Board now, not placed, wagons.csv')+'</summary>';
+  h+='</div>'+(WT.day===today()?wfHtml():'')+wtTrucksHtml(L)+'<details class="card" style="margin-top:10px"'+(WT.more?' open':'')+' id="wtMore"><summary style="cursor:pointer;font-weight:700">'+tr('More: the Board now, not placed, wagons.csv')+'</summary>';
   /* 2026-11-26: what is on the Board now (not logged yet): wagons in truck boxes and wagons waiting, with clear buttons */
   if(WT.day===today()){
     var bx=farmTrucks().filter(function(t){ var w=hvWagons(t.id); return w && w.some(Boolean); }), wl=waitList(), lateN=0;
