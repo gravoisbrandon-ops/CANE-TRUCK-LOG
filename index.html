@@ -1035,7 +1035,7 @@ function waitList(){
   return out.sort(function(a,b){ return a.at-b.at || (a.kind<b.kind?-1:a.kind>b.kind?1:0) || a.ord-b.ord; });
 }
 function waitBlock(x){ var it=x.item, no=wgNo(it), f=wgFields(x.kind==='e'?{ h:x.h, sp:it.sp }:it), pk=S.pk && S.pk.key===x.key && Date.now()-S.pk.at<120000;
-  return '<button type="button" class="wq" data-wq="'+esc(x.key)+'" style="background:'+hvColor(x.h)+';position:relative'+(pk?';outline:4px solid #ffd43b;outline-offset:2px':'')+'">'+(x.ord?'<i style="position:absolute;top:2px;right:5px;font-style:normal;font-size:11px;opacity:.85">'+x.ord+'</i>':'')+'<b>'+esc(hvCode(x.h))+(no?' #'+esc(no):'')+'</b><span>'+(it.t?Number(it.t).toFixed(1)+' t':'&nbsp;')+(it.p?' '+tr('part'):'')+'</span><small>'+esc([wgTime(it), f].filter(Boolean).join(' · '))+'</small></button>'; }
+  return '<button type="button" class="wq" data-wq="'+esc(x.key)+'" style="background:'+hvColor(x.h)+';position:relative'+(pk?';outline:4px solid #ffd43b;outline-offset:2px':'')+'">'+(x.ord?'<i style="position:absolute;top:2px;right:5px;font-style:normal;font-size:11px;opacity:.85">'+x.ord+'</i>':'')+'<b>'+esc(hvCode(x.h))+(no?' #'+esc(no):'')+'</b><span>'+(it.t?Number(it.t).toFixed(1)+' t':it.wid?'&nbsp;':tr('by hand'))+(it.p?' '+tr('part'):'')+'</span><small>'+esc([it.wid?wgTime(it):(it.at?timeOf(it.at):''), f].filter(Boolean).join(' · '))+'</small></button>'; }   /* 2026-11-30: a wagon put in by hand says so, with the time it went in */
 function waitHtml(){
   if(!HV_WAGONS) return ''; var items=waitList(), op=hvOpen(), n=wagN();
   if(!items.length && !op.length) return '';
