@@ -2994,6 +2994,11 @@ function sgExtOut(id){ var o=SG.f[id], out=[]; ((o&&o.ext)||[]).forEach(function
 /* cane a crew cuts for another farm, as its own left-to-harvest rows (owner's estimate) */
 function sgExtRem(id){ var out=[]; sgExtOut(id).forEach(function(z){ var ow=sgFarm(z.to.id), x=z.x, t=sgN(x.tons)||0, o2={ acres:x.acres, plan:x.plan, est:ow.est, estTrs:ow.estTrs, rows:[{ mill:x.mill||'', tons:t>0?String(t):'', trs:x.trs||'', liq:'', src:'' }] }, r=sgRemain(o2,sgCalc(o2.rows)); if(r) out.push({ label:farmById(id).name+' cutting for '+z.to.name, to:z.to, r:r }); }); return out; }
 function sgExtSum(list){ var a={ acres:0, tons:0 }; list.forEach(function(z){ a.acres+=sgN(z.x.acres)||0; a.tons+=sgN(z.x.tons)||0; }); return a; }
+/* 2026-11-30: a farm that belongs to another farm (partOf) and is cut by a third farm's crew (cutBy), like Belmont - Nucor:
+   Nucor's own farm, shown on Belmont's card as its own line and in Sweethome's crew total, never in either farm's own numbers */
+function sgLinkX(f2){ var o=sgFarm(f2.id), first=true, out=[];
+  (o.rows||[]).forEach(function(r){ if(!(sgN(r.tons)>0)) return; out.push({ x:{ to:f2.partOf, mill:r.mill, tons:r.tons, trs:r.trs, acres:first?(o.acres||o.mapAcres||''):'', plan:first?(o.plan||''):'' } }); first=false; });
+  return out; }
 /* the farm as it counts in reports: its own entries plus cane other farms cut for it */
 function sgEff(id){ return sgFarm(id); }
 function sgMergeExt(o,ex,withPlan){
@@ -3109,11 +3114,14 @@ function sgOut(){
     o.rows.forEach(function(r,i){ var e=$('#sgL_'+f.id+'_'+i); if(e) e.textContent=c.rows[i]!=null ? sgNf(c.rows[i])+' lb sugar' : ''; });
     var el=$('#sgO_'+f.id); if(el) el.innerHTML=sgBoxes(c,ac,sh);
     var wo=$('#sgW_'+f.id); if(wo){ var hasX=((o.ext)||[]).some(function(x){ return sgN(x.acres)>0||sgN(x.tons)>0||sgN(x.plan)>0; });
-      if(hasX){ var oh=sgEffH(f.id), ch=sgCalc(oh.rows), ah=sgN(oh.acres), rh=sgRemain(oh,ch), nmx={}; (o.ext||[]).forEach(function(x){ var fm2=farmById(x.to); if(fm2) nmx[fm2.name]=1; }); var nmh=Object.keys(nmx).join(' and ');
+      var lkb=S.farms.filter(function(x){ return x.cutBy===f.id && x.id!==f.id; });
+      if(hasX || lkb.length){ var lx=[]; lkb.forEach(function(x){ lx=lx.concat(sgLinkX(x)); });
+        var oh=sgMergeExt(sgEffH(f.id),lx,true), ch=sgCalc(oh.rows), ah=sgN(oh.acres), rh=sgRemain(oh,ch), nmx={}; (o.ext||[]).forEach(function(x){ var fm2=farmById(x.to); if(fm2) nmx[fm2.name]=1; }); lkb.forEach(function(x){ nmx[x.name]=1; }); var nmh=Object.keys(nmx).join(' and ');
         wo.innerHTML='<h2 style="margin-top:16px">Crew total, with cane cut for '+esc(nmh)+'</h2><p class="small">'+esc(f.name)+' plus '+esc(nmh)+' together. It is kept separate from the farm numbers above.</p><div class="stats">'+sgBoxes(ch,ah,sh)+'</div>'+(rh?'<h2 style="margin-top:16px">Crew estimate and projections</h2><div class="stats">'+sgRemBoxes(rh,'est')+'</div>':''); } else wo.innerHTML='';
-      var exIn=sgExtFor(f.id);
-      if(exIn.length){ var hn={}; exIn.forEach(function(z){ hn[z.host.name]=1; }); var nmi=Object.keys(hn).join(' and '), oi=sgEffC(f.id), ci=sgCalc(oi.rows), ai=sgN(oi.acres), ri=sgRemain(oi,ci);
+      var exIn=sgExtFor(f.id), lkt=S.farms.filter(function(x){ return x.partOf===f.id && x.id!==f.id; });
+      if(exIn.length || lkt.length){ var hn={}; exIn.forEach(function(z){ hn[z.host.name]=1; }); lkt.forEach(function(x){ var hb=farmById(x.cutBy); hn[hb?hb.name:x.name]=1; }); var nmi=Object.keys(hn).join(' and '), oi=sgEffC(f.id), ci=sgCalc(oi.rows), ai=sgN(oi.acres), ri=sgRemain(oi,ci);
         var gl=[[f.name+' harvest group',ac,c]]; exIn.forEach(function(z){ gl.push([z.host.name+' cut for '+f.name,sgN(z.x.acres),sgCalc([{ mill:z.x.mill||'', tons:z.x.tons, trs:z.x.trs, liq:'', src:'' }])]); });
+        lkt.forEach(function(x){ var ox2=sgFarm(x.id), hb=farmById(x.cutBy); gl.push([(hb?hb.name+' cut for '+f.name+': ':'')+x.name, sgN(ox2.acres)||sgN(ox2.mapAcres), sgCalc(ox2.rows)]); });
         wo.innerHTML+='<h2 style="margin-top:16px">'+esc(f.name)+' total</h2><p class="small">'+esc(f.name)+'\'s harvest group and the cane '+esc(nmi)+' cut for it, each on its own line. Only the total line adds them.</p>'+sgGroupTable(gl,f.name+' total',sh); } } var xo=$('#sgX_'+f.id); if(xo) xo.innerHTML=sgExtNote(f.id); var rr=sgRemain(oe,c); var rel=$('#sgR_'+f.id); if(rel) rel.innerHTML=sgRemBoxes(rr,'est'); var cel=$('#sgC_'+f.id); if(cel){ var cs0=swChartsHtml(f.id)||''; if(cel.getAttribute('data-s')!==cs0){ cel.setAttribute('data-s',cs0); cel.innerHTML=cs0; } } var pel=$('#sgP_'+f.id); if(pel) pel.innerHTML=sgRemBoxes(rr,'proj')||'<p class="small">Enter the total acres to harvest and an estimate to see projections.</p>';
     var rrOwn=sgRemain(oe,c); if(rrOwn){ rr=rrOwn; remAll.plan+=rr.plan; remAll.done+=rr.done; remAll.rem+=rr.rem; if(rr.left!=null) remAll.left+=rr.left; else remAll.noEst=true; remAll.hauled+=rr.hauled; if(rr.proj!=null&&rr.per!=null) remAll.sug+=rr.proj*rr.per; else remAll.noSug=true; remAll.rows.push([f.name,f1(rr.plan),f1(rr.done),f1(rr.rem),rr.est!=null?rr.est.toFixed(2):'–',f1(rr.hauled),rr.left!=null?sgNf(rr.left):'–',rr.proj!=null?sgNf(rr.proj):'–',sgFin(rr).finTpa!=null?rr.finTpa.toFixed(2):'–',rr.finLpa!=null?sgNf(rr.finLpa):'–']); remAll.n++; }
     all.tons+=c.tons; all.sugar+=c.sugar; all.sTons+=c.sTons; all.trsW+=c.trsW; c.miss.forEach(function(m){ all.miss.push(f.name+' / '+m); });
