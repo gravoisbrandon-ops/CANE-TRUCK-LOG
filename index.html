@@ -141,6 +141,7 @@ input::placeholder{color:var(--ink2);opacity:.7}
 .l1{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
 .l2{font-size:13px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ago{font-size:12px;color:var(--ink2);white-space:nowrap}
+.rect{margin-left:10px;white-space:nowrap;font-weight:800;color:#1d4ed8;font-variant-numeric:tabular-nums}.rect small{font-weight:600;font-size:.7em;color:var(--ink2)}.rect.big{display:block;text-align:center;margin:0 0 2px;font-size:18px}
 .newno{display:inline-block;color:#0E1511;border-radius:6px;padding:0 8px;font-weight:700}
 .tm{display:flex;flex-direction:column;gap:14px}
 #tmRoot{display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -1593,7 +1594,7 @@ function renderBoard(){
         var bits=[]; if(l.mill) bits.push(millAbbr(l.mill)); bits=bits.concat(loadWagText(l)); if(tonsOf(l)!=null) bits.push('mill '+f1(tonsOf(l))+' t'); if(l.trs) bits.push('TRS '+Math.round(l.trs)); if(l.carried) bits.push(l.carried+(l.carried>1?' wagons':' wagon')+' cut '+dayShort(l.cutDay));
         return '<button type="button" class="lrow" data-act="editLoad" data-id="'+esc(l.id)+'" data-st="full"><span class="plate"'+((l.mill||tonsOf(l)!=null||newIds[l.truck])?' style="'+(l.mill?millStyle(l.farm||S.farmId,l.mill):'')+(newIds[l.truck]?';background:'+newColor(S.farmId):'')+(tonsOf(l)!=null?';color:'+weighedColor(S.farmId)+';text-shadow:0 0 2px rgba(0,0,0,.55)':(newIds[l.truck]?';color:#0E1511':''))+'"':'')+'>'+esc(l.no)+'</span>'+
           '<span class="info"><span class="l1">'+esc(timeOf(l.loadedAt))+(l.editedAt?'<span class="edited">edited</span>':'')+'</span><span class="l2">'+esc(bits.join(' · '))+'</span></span>'+
-          '<span class="ago">'+(nextAt[l.id]?'Trip '+esc(fmtDur(nextAt[l.id]-l.loadedAt)):esc(ago(l.loadedAt)))+(HV_WAGONS&&S.canWrite&&(l.dumps||[]).length?'<span role="button" tabindex="0" class="fixchip" data-fixload="'+esc(l.id)+'">'+tr('Fix it')+'</span>':'')+'</span></button>';
+          '<span class="ago"><span style="display:inline-block;text-align:right;vertical-align:middle">'+(recTot(l.dumps).t>0?'<b class="rect" style="margin:0;font-size:17px">'+f1(recTot(l.dumps).t)+' t</b><br>':'')+(nextAt[l.id]?'Trip '+esc(fmtDur(nextAt[l.id]-l.loadedAt)):esc(ago(l.loadedAt)))+'</span>'+(HV_WAGONS&&S.canWrite&&(l.dumps||[]).length?'<span role="button" tabindex="0" class="fixchip" data-fixload="'+esc(l.id)+'">'+tr('Fix it')+'</span>':'')+'</span></button>';
       }).join('')+'</div>';
     }
   }
@@ -2290,7 +2291,7 @@ function wtRender(){
 function wtTrucksHtml(L){
   if(!L.length) return '<p class="small" style="margin-top:8px">'+tr('No trucks logged that day.')+'</p>';
   return '<div class="grid" style="margin-top:8px">'+L.map(function(l){ var d=wtSlots(l), n=d.length;
-    return '<div class="tw" data-wtcard="'+esc(l.id)+'"><div class="num" style="min-height:70px;cursor:default"><b style="font-size:30px">'+esc(l.no||'')+'</b><span>'+esc(timeOf(l.loadedAt))+'</span></div><div class="wg">'+wgOrder(n).map(function(i){ var x=d[i];
+    return '<div class="tw" data-wtcard="'+esc(l.id)+'"><div class="num" style="min-height:70px;cursor:default"><b style="font-size:30px">'+esc(l.no||'')+'</b><span>'+esc(timeOf(l.loadedAt))+'</span>'+(recTot(d).t>0?'<span class="rect" style="margin:0;font-size:16px;color:#1d4ed8">'+f1(recTot(d).t)+' t</span>':'')+'</div><div class="wg">'+wgOrder(n).map(function(i){ var x=d[i];
       return '<button type="button" data-wtb="'+esc(l.id)+'" data-i="'+i+'" class="wthold'+(i===n-1?' top':'')+(x?' on':'')+'" style="'+(x?'background:'+wgBg(x)+';':'')+'">'+(x?'<span class="wgt">'+esc(x.h?hvCode(x.h):'?')+(wgNo(x)?' #'+esc(wgNo(x)):'')+'</span><span class="wgf">'+(x.t?Number(x.t).toFixed(1)+' t':tr('hand'))+'</span>':'<span style="color:var(--ink2)">'+(i===n-1?tr('Top'):(i+1))+'</span>')+'</button>'; }).join('')+'</div></div>'; }).join('')+'</div>';
 }
 /* hold a box (half a second): the pick list. A short tap only says to hold. */
@@ -5979,11 +5980,14 @@ async function wagFromWaiting(t, forH){
 /* 2026-11-26: a full truck sends itself after the farm's wait (Settings: When a truck is full), unless someone taps Hold.
    Any change to its wagons starts the wait again. One phone claims the send, so a load is never logged twice. */
 function wagSendLeft(t){ var c=wagCfg(t.farm), raw=S.wag[t.id]; if(c.send==='tap' || !raw || raw.hold) return null; var at=Number(raw.at)||0; return Math.max(0, at+Number(c.send)*60000-Date.now()); }
+/* 2026-11-30: the recorder's tons on a truck (its Edge wagons), and how many went in by hand */
+function recTot(d){ var t=0, hand=0, n=0; (d||[]).forEach(function(x){ if(!x || typeof x!=='object') return; n++; if(Number(x.t)>0) t+=Number(x.t); else hand++; }); return { t:t, hand:hand, n:n }; }
+function recTotHtml(d, big, bare){ var r=recTot(d); if(!(r.t>0)) return ''; return '<span class="rect'+(big?' big':'')+'">'+f1(r.t)+' t'+(r.hand&&!bare?'<small> +'+r.hand+' '+tr('hand')+'</small>':'')+'</span>'; }
 function wagSendHtml(t){
-  var c=wagCfg(t.farm), raw=S.wag[t.id]||{}, sty='text-align:center;font-weight:700;display:block';
-  if(c.send==='tap') return '<span class="small" style="'+sty+'">'+tr('All wagons in: tap')+' '+esc(t.no)+'</span>';
-  if(raw.hold) return '<span class="small" style="'+sty+';color:#9a6700">'+tr('Held')+(raw.holdBy?' ('+esc(raw.holdBy)+')':'')+'</span><button type="button" class="btn sm" data-wgsend="'+esc(t.id)+'" style="min-height:32px;padding:2px 8px">'+tr('Send')+' '+esc(t.no)+'</button>';
-  return '<span class="small" style="'+sty+'">'+tr('Sending in')+' <b data-wgcd="'+esc(t.id)+'"></b></span><button type="button" class="btn ghost sm" data-wghold="'+esc(t.id)+'" style="min-height:32px;padding:2px 8px">'+tr('Hold')+'</button>';
+  var c=wagCfg(t.farm), raw=S.wag[t.id]||{}, sty='text-align:center;font-weight:700;display:block', rt=recTotHtml(raw.d, true);
+  if(c.send==='tap') return rt+'<span class="small" style="'+sty+'">'+tr('All wagons in: tap')+' '+esc(t.no)+'</span>';
+  if(raw.hold) return rt+'<span class="small" style="'+sty+';color:#9a6700">'+tr('Held')+(raw.holdBy?' ('+esc(raw.holdBy)+')':'')+'</span><button type="button" class="btn sm" data-wgsend="'+esc(t.id)+'" style="min-height:32px;padding:2px 8px">'+tr('Send')+' '+esc(t.no)+'</button>';
+  return rt+'<span class="small" style="'+sty+'">'+tr('Sending in')+' <b data-wgcd="'+esc(t.id)+'"></b></span><button type="button" class="btn ghost sm" data-wghold="'+esc(t.id)+'" style="min-height:32px;padding:2px 8px">'+tr('Hold')+'</button>';
 }
 var WAG_SENDING={};
 function wagAutoLog(){
