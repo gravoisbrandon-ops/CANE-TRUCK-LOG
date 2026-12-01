@@ -2638,7 +2638,7 @@ async function pdfSugar(){
   var vw=sgView(), fm=farmById(vw), d=sgBreakData(vw==='*'?'':vw), secs=[];
   var scope=vw==='*'?'all':vw, ck=sgCheck(scope), cl=SG.cmp[scope]&&SG.cmp[scope].label;
   if(d.rows.length) secs.push({ head:d.head, rows:d.rows, bold:d.bold }); else secs.push({ p:'No tons or acres entered yet.' });
-  (vw==='*'?sgFarms().map(function(f){ return f.id; }):[vw]).forEach(function(fid){ sgGroups(fid).forEach(function(g){ var gd=sgGroupData(g.gl,g.tot,sgN(SG.share));   /* 2026-11-30 */
+  (vw==='*'?sgFarms().map(function(f){ return f.id; }):[vw]).forEach(function(fid){ sgGroups(fid).filter(function(g){ return vw!=='*' || /crew total$/.test(g.tot); }).forEach(function(g){   /* 2026-12-01: all farms: Belmont's total is the group total line above */ var gd=sgGroupData(g.gl,g.tot,sgN(SG.share));   /* 2026-11-30 */
     secs.push({ h:g.title }); secs.push({ p:g.note }); secs.push({ head:gd.head, rows:gd.rows, bold:gd.bold }); }); });
   secs=secs.concat(pdfWeekSecs(vw==='*'?'*':vw));
   if(ck.run.length){ secs.push({ h:(cl?cl+' · ':'')+'Results since '+ck.perRow[0]+' to '+ck.perRow[1] }); secs.push({ head:ck.perHead, rows:[ck.perRow] }); }
@@ -3178,7 +3178,7 @@ function sgOut(){
   sgFarms().forEach(function(f){ sgExtRem(f.id).forEach(function(z){ var rr=z.r; remAll.plan+=rr.plan; remAll.done+=rr.done; remAll.rem+=rr.rem; if(rr.left!=null) remAll.left+=rr.left; else remAll.noEst=true; remAll.hauled+=rr.hauled; if(rr.proj!=null&&rr.per!=null) remAll.sug+=rr.proj*rr.per; else remAll.noSug=true; remAll.rows.push([z.label,f1(rr.plan),f1(rr.done),f1(rr.rem),rr.est!=null?rr.est.toFixed(2):'–',f1(rr.hauled),rr.left!=null?sgNf(rr.left):'–',rr.proj!=null?sgNf(rr.proj):'–',sgFin(rr).finTpa!=null?rr.finTpa.toFixed(2):'–',rr.finLpa!=null?sgNf(rr.finLpa):'–']); remAll.n++; }); });
   var cal=$('#sgCAll'); if(cal){ var ca0=swChartsHtml('*'); if(cal.getAttribute('data-s')!==ca0){ cal.setAttribute('data-s',ca0); cal.innerHTML=ca0; } }
   var br=$('#sgBreak'); if(br) br.innerHTML=sgBreakHtml();
-  var ga=$('#sgGrpAll'); if(ga){ var gh=''; sgFarms().forEach(function(f){ sgGroups(f.id).forEach(function(g){ gh+='<h2 style="margin-top:16px">'+esc(g.title)+'</h2><p class="small">'+esc(g.note)+'</p>'+sgGroupTable(g.gl,g.tot,sgN(SG.share)); }); });   /* 2026-11-30 */
+  var ga=$('#sgGrpAll'); if(ga){ var gh=''; sgFarms().forEach(function(f){ sgGroups(f.id).filter(function(g){ return /crew total$/.test(g.tot); }).forEach(function(g){ gh+='<h2 style="margin-top:16px">'+esc(g.title)+'</h2><p class="small">'+esc(g.note)+'</p>'+sgGroupTable(g.gl,g.tot,sgN(SG.share)); }); });   /* 2026-11-30 */
     ga.innerHTML=gh?gh+'<p class="small">These lines are for each group. All farms combined below counts every farm once.</p>':''; }
   var rall=$('#sgRemAll'); if(rall){
     if(!remAll.n) rall.innerHTML='<p class="small">Enter the total acres to harvest on each farm to see what is left.</p>';
