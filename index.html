@@ -7110,7 +7110,7 @@ function ftWagons(farm){
         else parts.push({ key:ftKey(x.track, x.field), field:x.field||'', t:null, f:1 }); }
       var no=wgNo(x), wp=pts.filter(function(q){ return q.h===x.h && String(q.n||'')===String(no||'') && no; })[0];
       var mt=M!=null ? M*share : null;
-      out.push({ day:l.day, at:l.loadedAt, truck:l.no, mill:l.mill||'', h:x.h||'', n:no, t:Number(x.t)||null, parts:parts, pt:wp?wp.pt:null, mt:mt, trs:trs, sug:(mt!=null&&trs)?mt*trs:null, i:i });
+      out.push({ day:l.day, at:l.loadedAt, truck:l.no, mill:l.mill||'', h:x.h||'', n:no, t:Number(x.t)||null, parts:parts, pt:wp?wp.pt:null, mt:mt, trs:trs, brix:Number(l.brix)||null, fiber:Number(l.fiber)||null, sug:(mt!=null&&trs)?mt*trs:null, i:i });
     });
   });
   FT.wagCache={ L:L, out:out }; return out;
@@ -7288,6 +7288,36 @@ function vyMapHtml(farm, o, vd, days){
       if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); if(Math.sqrt(dx*dx+dy*dy)>25) flush(); }
       var vv=vOf(p); cur.push([p[0],p[1],vv]); prev=p; if(vv!=null){ all.push(vv); if(dd===vd) day.push(vv); } });
     flush(); });
+  var src='edge';
+  if(!all.length && S.home){   /* 2026-12-02: no live Edge 101 path here: the Edge 101 maps uploaded from the recorder's card (Yield map > Layers).
+       They carry t/ac only, so TRS, brix and fiber come from that day's trucks for this field. */
+    ymFilesLoad(farm); var fds=fmDayStats(o), DS={}; fds.days.forEach(function(d){ DS[d.day]=d; });
+    var fsegs=[], fall=[], fday=[], fwait=false;
+    (FMY.files[farm]||[]).forEach(function(f){ if(f.day && days.indexOf(f.day)<0) return; var fp=FMY.pts[f.id]; if(!fp){ ymFileGet(f.id); fwait=true; return; } if(fp.loading){ fwait=true; return; }
+      var dd=f.day||'', ds=DS[dd], cur=[], prev=null;
+      var vOf=function(p){ var tp=p[2]!=null&&p[2]>0?p[2]:null; if(MD==='tpa') return tp; if(!ds) return null; var tv=ds.TRS; if(MD==='sug') return tp!=null&&tv!=null?tp*tv:null; return MD==='trs'?tv:MD==='brix'?ds.BRIX:ds.FIB; };
+      var flush=function(){ if(cur.length>1) fsegs.push({ d:dd, h:'file', pts:cur }); cur=[]; };
+      (fp.pts||[]).forEach(function(p){ if(!p || p[0]==null) return; if(!inF(p)){ flush(); prev=null; return; }
+        if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); if(Math.sqrt(dx*dx+dy*dy)>25) flush(); }
+        var vv=vOf(p); cur.push([p[0],p[1],vv]); prev=p; if(vv!=null){ fall.push(vv); if(dd===vd) fday.push(vv); } });
+      flush(); });
+    if(fall.length){ segs=segs.concat(fsegs); all=fall; day=fday; src='file'; } else if(!segs.length && fsegs.length) segs=fsegs;
+    if(!all.length && fwait) return head+'<p class="small">'+tr('Getting the Edge 101 maps…')+'</p>';
+  }
+  if(!all.length){   /* 2026-12-02: no Edge 101 path with numbers: the wagons' own paths, each with its tons and its truck's mill numbers */
+    if(!FT.loads[farm]) ftLoadLoads(farm);
+    var wsegs=[], wall=[], wday=[];
+    (ftFieldWagons(farm,o)||[]).forEach(function(r){ var w=r.w; if(!w.pt || !w.pt.length) return;
+      var pcs=[], cur=[], prev=null, len=0;
+      w.pt.forEach(function(p){ if(!p || p[0]==null) return; if(!inF(p)){ if(cur.length>1) pcs.push(cur); cur=[]; prev=null; return; }
+        if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180), dd2=Math.sqrt(dx*dx+dy*dy); if(dd2>45){ if(cur.length>1) pcs.push(cur); cur=[]; } else len+=dd2; }
+        cur.push(p); prev=p; });
+      if(cur.length>1) pcs.push(cur); if(!pcs.length) return;
+      var tn=r.mt!=null?r.mt:r.t, ac=len*1.83/4046.86, tp=(tn>0 && len>=30)?tn/ac:null;
+      var v=MD==='tpa'?tp:MD==='sug'?(tp!=null&&w.trs?tp*w.trs:null):(w[MD]!=null?w[MD]:null);
+      pcs.forEach(function(pc){ wsegs.push({ d:w.day, h:w.h, pts:pc.map(function(p){ return [p[0],p[1],v]; }) }); pc.forEach(function(){ if(v!=null){ wall.push(v); if(w.day===vd) wday.push(v); } }); }); });
+    if(wall.length){ segs=wsegs; all=wall; day=wday; src='wag'; } else if(!segs.length && wsegs.length) segs=wsegs;
+  }
   var none=!all.length, noneMsg=none?'<p class="small">'+(segs.length?(mill?tr('No mill numbers on the path yet. They come with the mill report the morning after the field is cut.'):tr('The path has no tons on it.')):tr('No Edge 101 path in this field. It was cut before the recorder sent its path, or by a harvester without one.'))+'</p>':'';   /* 2026-12-01: the map always shows */
   var avg=all.reduce(function(a,b){ return a+b; },0)/all.length, dAvg=day.length?day.reduce(function(a,b){ return a+b; },0)/day.length:null;
   var BB=M.b, bv=function(b){ return M.pct?avg*(1+b/100):avg+b; }, fm=M.f;
@@ -7319,12 +7349,28 @@ function vyMapHtml(farm, o, vd, days){
   var pl='<svg viewBox="0 0 540 '+(18*Math.ceil(VY_C.length/4)+4)+'" style="display:none">'+VY_C.map(function(c0,i){ var x=(i%4)*135, y=Math.floor(i/4)*18; return '<rect x="'+x+'" y="'+(y+3)+'" width="12" height="12" rx="2" fill="'+VY_C[cidx[i]]+'"/><text x="'+(x+17)+'" y="'+(y+13)+'" font-size="11" font-family="Helvetica,Arial" fill="#333">'+esc(lab[i])+(i===VY_C.length-1?' '+esc(U):'')+'</text>'; }).join('')+'</svg>';   /* the key, for the PDF */
   var leg='<div style="display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px" class="small">'+VY_C.map(function(c0,i){ var c=VY_C[cidx[i]]; return '<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+c+';vertical-align:-2px;margin-right:4px"></span>'+lab[i]+'</span>'; }).join('')+'<span>'+U+'</span></div>'+pl;
   var svgM='<svg viewBox="0 0 '+(W+12).toFixed(0)+' '+(H+12).toFixed(0)+'" style="width:100%;max-width:'+Math.round(W+12)+'px;height:auto;display:block;background:#fff;border-radius:8px" role="img" aria-label="'+tr('Field map')+'">'+g+'</svg>';
-  if(none) return head+noneMsg+svgM;
+  if(none){   /* 2026-12-02: no path at all: the whole block in one color from its trucks, against the farm's average */
+    var G2=ftGroups(farm), A2=ftAgg(farm,G2), fv=fmVal(MD, o, A2[o.key]||{ tw:0 });
+    var fl=G2.map(function(x){ return fmVal(MD, x, A2[x.key]||{ tw:0 }); }).filter(function(v){ return v!=null; });
+    if(fv!=null && fl.length){ var favg=fl.reduce(function(a,b){ return a+b; },0)/fl.length;
+      var ci=(function(){ var pc=M.pct?(fv/favg-1)*100:fv-favg, i=0; while(i<BB.length && pc>=BB[i]) i++; return M.rev?VY_C.length-1-i:i; })();
+      var cx=0, cy=0, nn=0; rings[0].forEach(function(q){ cx+=X(q[0]); cy+=Yp(q[1]); nn++; }); cx/=nn; cy/=nn;
+      var gb=rings.map(function(r){ return '<polygon points="'+r.map(function(q){ return X(q[0]).toFixed(1)+','+Yp(q[1]).toFixed(1); }).join(' ')+'" fill="'+VY_C[ci]+'" fill-opacity="0.85" stroke="#2e8b47" stroke-width="2"/>'; }).join('')+
+        '<text x="'+cx.toFixed(1)+'" y="'+(cy+8).toFixed(1)+'" font-size="26" font-weight="800" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="0.8" font-family="Helvetica,Arial">'+esc(fm(fv))+'</text>';
+      var d2=fv-favg;
+      return head+'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px">'+
+          '<div class="vstat" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px"><div class="small">'+tr('Whole field')+' '+U+'</div><b style="font-size:18px">'+fm(fv)+' <span class="small" style="color:'+((d2>=0)!==!!M.rev?'#1e7a3a':'#b3261e')+'">'+(d2>=0?'+':'')+fm(d2)+'</span></b></div>'+
+          '<div class="vstat" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px"><div class="small">'+tr('Farm average')+' '+U+'</div><b style="font-size:18px">'+fm(favg)+'</b></div></div>'+
+        '<svg viewBox="0 0 '+(W+12).toFixed(0)+' '+(H+12).toFixed(0)+'" style="width:100%;max-width:'+Math.round(W+12)+'px;height:auto;display:block;background:#fff;border-radius:8px" role="img" aria-label="'+tr('Field map')+'">'+gb+'</svg>'+
+        '<p class="small">'+tr('No harvester or wagon path in this field, so the whole block is colored by its trucks, against the farm\'s average. The small number is the difference.')+'</p>';
+    }
+    return head+noneMsg+svgM;
+  }
   return head+'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px">'+
       '<div class="vstat" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px"><div class="small">'+tr('Whole field')+' '+U+'</div><b style="font-size:18px">'+fm(avg)+'</b></div>'+
       '<div class="vstat" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px"><div class="small">'+esc(mrDay(vd))+' '+U+'</div><b style="font-size:18px">'+(dAvg!=null?fm(dAvg)+' <span class="small" style="color:'+((dAvg>=avg)!==!!M.rev?'#1e7a3a':'#b3261e')+'">'+(dAvg>=avg?'+':'')+fm(dAvg-avg)+'</span>':'–')+'</b></div></div>'+
     '<svg viewBox="0 0 '+(W+12).toFixed(0)+' '+(H+12).toFixed(0)+'" style="width:100%;max-width:'+Math.round(W+12)+'px;height:auto;display:block;background:#fff;border-radius:8px" role="img" aria-label="'+tr('Harvester path colored by tons per acre')+'">'+g+'</svg>'+leg+
-    '<p class="small">'+tr('Colors are from the whole field\'s average. Light grey is the path from its other days.')+(mill?' '+tr('Each stretch of path gets the mill numbers of the truck its wagon went in. Dark grey: no mill numbers for it yet.'):'')+(M.rev?' '+tr('Less fiber is better, so low fiber is green.'):'')+(dAvg==null?' '+tr('No path on this day.'):'')+'</p>';
+    '<p class="small">'+(src==='wag'?tr('No Edge 101 path here, so this is drawn from each wagon\'s own path, with its tons and its truck\'s mill numbers.')+' ':src==='file'?tr('Drawn from the Edge 101 map uploaded from the recorder\'s card. TRS, brix and fiber are that day\'s truck averages for this field.')+' ':'')+tr('Colors are from the whole field\'s average. Light grey is the path from its other days.')+(mill?' '+tr('Each stretch of path gets the mill numbers of the truck its wagon went in. Dark grey: no mill numbers for it yet.'):'')+(M.rev?' '+tr('Less fiber is better, so low fiber is green.'):'')+(dAvg==null?' '+tr('No path on this day.'):'')+'</p>';
 }
 function ftToTop(){ var row=document.getElementById('ftRow-'+String(FT.open).replace(/[^a-z0-9]/gi,'_')); if(!row) return; var tp=document.querySelector('.top'), off=(tp?tp.offsetHeight:0)+8;
   window.scrollTo({ top:Math.max(0, row.getBoundingClientRect().top+window.scrollY-off), behavior:'smooth' }); }
@@ -7807,10 +7853,10 @@ var FMY_C=['#c62828','#e8590c','#f59f00','#fcc419','#c0ca33','#66bb6a','#1b8a3a'
 var YM_UNITS=[['t/ac',1],['lb/ac',1/2000],['kg/ha',0.000446090],['t/ha',0.446090]];
 async function ymFilesLoad(farm, force){ if(!farm || (!force && FMY.files[farm])) return; FMY.files[farm]=FMY.files[farm]||[];
   try{ FMY.files[farm]=await rpc('yield_file_list',{ p_farm:farm })||[]; }catch(e){ FMY.files[farm]=[]; }
-  FMY.ver++; FM.sig=''; fmDraw(); }
+  FMY.ver++; FM.sig=''; fmDraw(); if(FT.open){ FT.sig=''; ftRender(); } }
 async function ymFileGet(id){ if(FMY.pts[id]) return; FMY.pts[id]={ loading:true };
   try{ FMY.pts[id]=await rpc('yield_file_get',{ p_id:id })||{ pts:[] }; }catch(e){ FMY.pts[id]={ pts:[], err:true }; }
-  FMY.ver++; FM.sig=''; fmDraw(); }
+  FMY.ver++; FM.sig=''; fmDraw(); if(FT.open){ FT.sig=''; ftRender(); } }
 async function ymInflate(u8){ if(typeof DecompressionStream==='undefined') throw Error(tr('This browser cannot open a .zip: update the phone, or upload the .geojson'));
   var st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new Uint8Array(await new Response(st).arrayBuffer()); }
 function ymUnzip(u8){ var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength), e=-1, out={};
