@@ -368,6 +368,7 @@ table.vtbl{min-width:0;font-size:14px}
         <p class="small" id="loginErr" role="alert" style="color:var(--danger)"></p>
         <button class="btn" type="submit" id="loginBtn">Sign in</button>
         <button class="btn ghost" type="button" data-act="toggleReg" id="regToggle">New here? Create an account</button>
+        <button class="btn ghost sm" type="button" id="forgotPw" style="margin-top:6px">Forgot password?</button>
       </form>
     </section>
 
@@ -793,6 +794,41 @@ function setSession(j){
   SESS={ access_token:j.access_token, refresh_token:j.refresh_token, expires_at: j.expires_at || (Math.floor(Date.now()/1000)+(j.expires_in||3600)) };
   lsSet('cane-truck-log:session', JSON.stringify(SESS)); return true;
 }
+/* 2026-12-02: Forgot password. The email link comes back here with #...type=recovery: sign in with it and set a new password. */
+var PW_REC=null;
+(function(){ var hsh=String(location.hash||''); if(hsh.indexOf('type=recovery')<0 || hsh.indexOf('access_token=')<0) return;
+  var q={}; hsh.replace(/^#/,'').split('&').forEach(function(kv){ var i=kv.indexOf('='); if(i>0) q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1)); });
+  PW_REC={ access_token:q.access_token, refresh_token:q.refresh_token, expires_in:Number(q.expires_in)||3600 };
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} })();
+function pwRecShow(){
+  if(!PW_REC || document.getElementById('pwRec')) return;
+  var d=document.createElement('div'); d.id='pwRec';
+  d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<form class="card" id="pwRecForm" style="max-width:420px;width:100%"><h2>Set a new password</h2><p class="small">Type the new password you want to use.</p>'+
+    '<label class="f">New password<input type="password" id="pwRecA" autocomplete="new-password" minlength="6"></label>'+
+    '<label class="f">Type it again<input type="password" id="pwRecB" autocomplete="new-password" minlength="6"></label>'+
+    '<p class="small" id="pwRecErr" role="alert" style="color:var(--danger)"></p><button class="btn" type="submit" id="pwRecBtn">Save new password</button></form>';
+  document.body.appendChild(d);
+  d.querySelector('form').addEventListener('submit', function(e){ e.preventDefault(); e.stopPropagation();
+    var a=document.getElementById('pwRecA').value, b=document.getElementById('pwRecB').value, er=document.getElementById('pwRecErr');
+    if(a.length<6){ er.textContent='Use at least 6 characters.'; return; } if(a!==b){ er.textContent='The two passwords are not the same.'; return; }
+    document.getElementById('pwRecBtn').disabled=true; er.textContent='';
+    fetch(baseUrl()+'/auth/v1/user', { method:'PUT', headers:Object.assign({}, keyHeaders(), { Authorization:'Bearer '+PW_REC.access_token }), body:JSON.stringify({ password:a }) })
+      .then(function(r){ if(!r.ok) return r.json().catch(function(){ return {}; }).then(function(j){ throw new Error(j.msg||j.message||j.error_description||('HTTP '+r.status)); }); })
+      .then(function(){ setSession(PW_REC); PW_REC=null; d.innerHTML='<div class="card" style="max-width:420px;width:100%"><h2>Password saved</h2><p class="small">Signing you in…</p></div>'; setTimeout(function(){ location.reload(); }, 900); })
+      .catch(function(x){ er.textContent=(/expired|invalid|jwt/i.test(String(x&&x.message))?'That link has run out. Use Forgot password again for a new one.':'Could not save: '+((x&&x.message)||'try again')); document.getElementById('pwRecBtn').disabled=false; });
+  });
+}
+document.addEventListener('click', function(e){ var b=e.target.closest && e.target.closest('#forgotPw'); if(!b) return;
+  var em=(document.getElementById('lEmail').value||'').trim(), er=document.getElementById('loginErr');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ er.textContent='Type your email above, then tap Forgot password.'; document.getElementById('lEmail').focus(); return; }
+  b.disabled=true; er.style.color=''; er.textContent='Sending…';
+  authCall('recover?redirect_to='+encodeURIComponent(location.origin+location.pathname), { email:em })
+    .then(function(){ er.style.color='var(--ok,#1e7a3a)'; er.textContent='Check your email ('+em+') for a link to set a new password. It can take a few minutes; check spam too.'; })
+    .catch(function(x){ er.style.color=''; er.textContent=(x&&x.code==='offline')?'No signal. Try again in a moment.':'Could not send the email: '+((x&&x.message)||'try again later')+'. Ask your administrator to reset it (Setup > People > Reset password).'; })
+    .then(function(){ b.disabled=false; });
+});
+document.addEventListener('DOMContentLoaded', pwRecShow); setTimeout(pwRecShow, 300);
 function refreshSession(){
   if(!SESS || !SESS.refresh_token) return Promise.reject(Object.assign(new Error('denied'),{code:'denied'}));
   return authCall('token?grant_type=refresh_token',{ refresh_token:SESS.refresh_token }).then(function(j){ setSession(j); });
@@ -5309,7 +5345,7 @@ document.addEventListener('click', function(e){
       S.regMode=!S.regMode; $('#loginErr').textContent='';
       $('#lLangWrap').hidden=!S.regMode; $('#lNameWrap').hidden=!S.regMode; $('#lPortalWrap').hidden=!S.regMode || !!(JOIN||lsGet('cane-truck-log:join')); $('#loginTitle').textContent=S.regMode?'Create your account':'Sign in';
       $('#loginIntro').textContent=S.regMode?'Make an account with your email. Start your own portal for your farms, or use an invite link to join a farm.':'Use the email and password you signed up with.';
-      $('#loginBtn').textContent=S.regMode?'Create account':'Sign in';
+      $('#loginBtn').textContent=S.regMode?'Create account':'Sign in'; if($('#forgotPw')) $('#forgotPw').hidden=!!S.regMode;
       $('#regToggle').textContent=S.regMode?'Already have an account? Sign in':'New here? Create an account';
       $('#lPass').setAttribute('autocomplete',S.regMode?'new-password':'current-password'); break;
     case 'checkStatus': checkStatus(); break;
