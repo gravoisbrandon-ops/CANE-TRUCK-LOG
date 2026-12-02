@@ -310,6 +310,7 @@ table.vtbl{min-width:0;font-size:14px}
 .ymbarc{display:flex;flex:1;gap:3px}.ymbarc>div{flex:1;text-align:center}.ymbarc span{display:block;height:12px;border-radius:4px}.ymbarc small{display:block;font-size:10px;line-height:1.15;color:#444;white-space:normal;margin-top:2px}
 .ymlab{color:#fff;font-weight:800;font-size:13px;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none}
 @media print{ body.printmap *{visibility:hidden} body.printmap #ftMapCard, body.printmap #ftMapCard *{visibility:visible} body.printmap #ftMapCard{position:absolute;left:0;top:0;width:100%} body.printmap #ftMapCard button{display:none} body.printmap #ftMapBox{height:70vh!important} }
+.vrchips .fchip{font-size:13px;padding:4px 10px;min-height:32px}
 .wedbox{margin-top:12px;border:1px solid #ddd;border-radius:10px;padding:10px}
 </style>
 </head>
@@ -3816,7 +3817,7 @@ function svgToJpeg(svg,w,h){
     try{
       var img=new Image(), url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
       img.onload=function(){ try{ var cv=document.createElement('canvas'); cv.width=w; cv.height=h; var cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,w,h); cx.drawImage(img,0,0,w,h); var u=cv.toDataURL('image/jpeg',0.92); URL.revokeObjectURL(url); fin(u.indexOf('data:image/jpeg;base64,')===0?{ bin:atob(u.slice(23)), w:w, h:h }:null); }catch(e){ fin(null); } };
-      img.onerror=function(){ fin(null); }; img.src=url; setTimeout(function(){ fin(null); },4000);
+      img.onerror=function(){ fin(null); }; img.src=url; setTimeout(function(){ fin(null); },svg.length>200000?25000:4000);   /* a big picture (the maps page) takes longer */
     }catch(e){ fin(null); }
   });
 }
@@ -7117,7 +7118,7 @@ function ftWagons(farm){
 }
 /* the wagons of one field: its part of each wagon */
 function ftFieldWagons(farm, o){ var W=ftWagons(farm); if(!W) return null; var r=[];
-  W.forEach(function(w){ w.parts.forEach(function(p){ if(p.key!==o.key) return; r.push({ w:w, f:p.f, t:p.t!=null?p.t:(w.t!=null?w.t*p.f:null), mt:w.mt!=null?w.mt*p.f:null, sug:w.sug!=null?w.sug*p.f:null }); }); });
+  W.forEach(function(w){ w.parts.forEach(function(p){ if(o.keys ? o.keys.indexOf(p.key)<0 : p.key!==o.key) return; r.push({ w:w, f:p.f, t:p.t!=null?p.t:(w.t!=null?w.t*p.f:null), mt:w.mt!=null?w.mt*p.f:null, sug:w.sug!=null?w.sug*p.f:null }); }); });
   return r.sort(function(a,b){ return (b.w.at||0)-(a.w.at||0); }); }
 function ftWagonsHtml(farm, o){ if(!S.home) return '';   /* 2026-11-28: Edge 101 wagons: the site owner's group only */
   if(!FT.loads[farm]){ ftLoadLoads(farm); return '<p class="small">'+tr('Loading the wagons…')+'</p>'; }
@@ -7229,26 +7230,32 @@ function ftVaryStats(rows){
   return r;
 }
 function ftVaryWhen(x){ var t=Number(x.loadedAt||x.at||x.createdAt)||0; return t; }
-function ftVaryChart(rows, vd, fieldAvg){   /* 2026-12-02: one graph, every day it was cut: time of day across, a color for each day */
-  var P=rows.filter(function(q){ return ftVaryWhen(q.x) && q.x.trs!=null && q.x.trs!=='' && isSampled(q.x); }); if(P.length<2) return '';   /* core-sampled trucks only */
+var VC_K={ trs:{ n:'TRS', d:0 }, brix:{ n:'Brix', d:1 }, fiber:{ n:'Fiber', d:1 }, tons:{ n:'Tons per truck', d:0 } };
+function ftVaryChart(rows, vd, fieldAvg, key){   /* 2026-12-02: one graph, every day: time of day across, a color for each day. key: trs (default), brix, fiber, tons */
+  key=key||'trs'; var K=VC_K[key], val=function(q){ var v=q.x[key]; return v!=null&&v!==''&&isFinite(Number(v))?Number(v):null; };
+  var P=rows.filter(function(q){ return ftVaryWhen(q.x) && val(q)!=null && (key==='tons' || isSampled(q.x)); }); if(P.length<2) return '';   /* mill numbers: core-sampled trucks only */
+  if(fieldAvg==null){ var sw=0, sv=0; P.forEach(function(q){ var t=Number(q.x.tons)||1; sw+=t; sv+=t*val(q); }); fieldAvg=key==='tons'?P.reduce(function(a,q){ return a+val(q); },0)/P.length:sv/sw; }
   var hr=function(q){ var d=new Date(ftVaryWhen(q.x)); return d.getHours()+d.getMinutes()/60; };
   var days=[]; P.forEach(function(q){ if(days.indexOf(q.x.day)<0) days.push(q.x.day); }); days.sort();
   var DC=['#2563eb','#e8590c','#16a34a','#9333ea','#db2777','#0891b2','#ca8a04','#64748b'], dc=function(d){ return DC[(days.length-1-days.indexOf(d))%DC.length]; };
-  var W=360, H=180, l=34, r=8, tp=10, bt=24, xs=P.map(hr), vs=P.map(function(q){ return Number(q.x.trs); });
+  var W=360, H=180, l=34, r=8, tp=10, bt=24, xs=P.map(hr), vs=P.map(val);
   var x0=Math.floor(Math.min.apply(null,xs)), x1=Math.ceil(Math.max.apply(null,xs)); if(x1-x0<2){ x0-=1; x1+=1; }
-  var all=vs.concat(fieldAvg!=null?[fieldAvg]:[]), y0=Math.floor((Math.min.apply(null,all)-5)/10)*10, y1=Math.ceil((Math.max.apply(null,all)+5)/10)*10;
+  var lo=Math.min.apply(null,vs.concat([fieldAvg])), hi=Math.max.apply(null,vs.concat([fieldAvg])), rg=(hi-lo)||Math.abs(hi)*0.05||1;
+  var st0=Math.pow(10,Math.floor(Math.log10(rg/4))), stp=[1,2,5,10].map(function(m){ return m*st0; }).filter(function(x){ return rg/x<=5; })[0]||st0*10;
+  var y0=Math.floor((lo-rg*0.05)/stp)*stp, y1=Math.ceil((hi+rg*0.05)/stp)*stp; if(y1===y0) y1=y0+stp;
   var X=function(x){ return l+(W-l-r)*(x-x0)/(x1-x0); }, Y=function(v){ return tp+(H-tp-bt)*(1-(v-y0)/(y1-y0)); }, g='';
-  for(var v=y0; v<=y1; v+=(y1-y0>60?20:10)) g+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e3e3e3"/><text x="'+(l-4)+'" y="'+(Y(v)+4)+'" font-size="10" text-anchor="end" fill="#888">'+v+'</text>';
+  for(var v=y0; v<=y1+stp/2; v+=stp) g+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e3e3e3"/><text x="'+(l-4)+'" y="'+(Y(v)+4)+'" font-size="10" text-anchor="end" fill="#888">'+(stp<1?v.toFixed(1):Math.round(v))+'</text>';
   var st=(x1-x0)>8?2:1; for(var h=x0; h<=x1; h+=st){ var hh=((h+11)%12)+1; g+='<text x="'+X(h)+'" y="'+(H-8)+'" font-size="10" text-anchor="middle" fill="#888">'+hh+(h<12||h===24?' AM':' PM')+'</text>'; }
-  if(fieldAvg!=null) g+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+Y(fieldAvg)+'" y2="'+Y(fieldAvg)+'" stroke="#1e7a3a" stroke-width="2" stroke-dasharray="6 4"/>';
+  g+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+Y(fieldAvg)+'" y2="'+Y(fieldAvg)+'" stroke="#1e7a3a" stroke-width="2" stroke-dasharray="6 4"/>';
   days.forEach(function(d){ var Q=P.filter(function(q){ return q.x.day===d; }).sort(function(a,b){ return ftVaryWhen(a.x)-ftVaryWhen(b.x); }), c=dc(d), on=d===vd;
-    g+='<polyline fill="none" stroke="'+c+'" stroke-opacity="'+(on?0.95:0.6)+'" stroke-width="'+(on?2.4:1.4)+'" points="'+Q.map(function(q){ return X(hr(q)).toFixed(1)+','+Y(Number(q.x.trs)).toFixed(1); }).join(' ')+'"/>';
-    Q.forEach(function(q){ g+='<circle cx="'+X(hr(q)).toFixed(1)+'" cy="'+Y(Number(q.x.trs)).toFixed(1)+'" r="'+(on?4.2:3.2)+'" fill="'+(q.sh<0.99?'#fff':c)+'" stroke="'+c+'" stroke-width="1.6"/>'; }); });
-  var key=days.slice().reverse().map(function(d){ return '<span style="white-space:nowrap;'+(d===vd?'font-weight:700':'')+'"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:'+dc(d)+';margin-right:4px;vertical-align:-1px"></span>'+esc(mrDay(d).replace(/^[A-Za-z]+,\s*/,''))+'</span>'; }).join(' &nbsp; ');
-  return '<p style="margin:12px 0 4px"><b>'+tr('TRS through the day')+'</b> <span class="small">'+tr('every day it was cut, core-sampled trucks')+'</span></p>'+
-    '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:640px;height:auto;display:block" role="img" aria-label="TRS of each sampled truck by time of day, one color per day">'+g+'</svg>'+
-    '<div class="small" style="line-height:1.9">'+key+'</div>'+
-    '<p class="small" style="margin-top:2px"><span style="color:#1e7a3a;font-weight:700">'+tr('Dashed green: whole field average')+'</span> · '+tr('the day picked is bold · hollow dot: only part of the truck from this field')+'</p>';
+    g+='<polyline fill="none" stroke="'+c+'" stroke-opacity="'+(on?0.95:0.6)+'" stroke-width="'+(on?2.4:1.4)+'" points="'+Q.map(function(q){ return X(hr(q)).toFixed(1)+','+Y(val(q)).toFixed(1); }).join(' ')+'"/>';
+    Q.forEach(function(q){ g+='<circle cx="'+X(hr(q)).toFixed(1)+'" cy="'+Y(val(q)).toFixed(1)+'" r="'+(on?4.2:3.2)+'" fill="'+(q.sh<0.99?'#fff':c)+'" stroke="'+c+'" stroke-width="1.6"/>'; }); });
+  /* the day key inside the picture too, so it prints */
+  var kx=l, ky=H+14, key2=''; days.slice().reverse().forEach(function(d){ var lb=mrDay(d).replace(/^[A-Za-z]+,\s*/,''); key2+='<circle cx="'+(kx+5)+'" cy="'+(ky-4)+'" r="4.5" fill="'+dc(d)+'"/><text x="'+(kx+13)+'" y="'+ky+'" font-size="10.5" fill="#555">'+esc(lb)+'</text>'; kx+=24+lb.length*6; if(kx>W-60){ kx=l; ky+=16; } });
+  var H2=ky+6;
+  return '<p style="margin:12px 0 4px"><b>'+esc(K.n)+' '+tr('through the day')+'</b> <span class="small">'+(key==='tons'?tr('every truck'):tr('core-sampled trucks'))+' · '+tr('average')+' '+fieldAvg.toFixed(K.d)+'</span></p>'+
+    '<svg viewBox="0 0 '+W+' '+H2+'" style="width:100%;max-width:640px;height:auto;display:block" role="img" aria-label="'+esc(K.n)+' of each truck by time of day, one color per day">'+g+key2+'</svg>'+
+    '<p class="small" style="margin-top:2px"><span style="color:#1e7a3a;font-weight:700">'+tr('Dashed green: average')+'</span> · '+tr('the day picked is bold · hollow dot: only part of the truck from here')+'</p>';
 }
 /* 2026-12-01: the Edge 101's path in one field, colored by t/ac against the whole field's average (like the recorder's own map).
    The day picked is in color; the field's other days are grey. Points come from edge_track_get, kept a few minutes. */
@@ -7268,7 +7275,7 @@ function vyMapHtml(farm, o, vd, days, forceMD){
   var nd=Math.min(400, dayDiff(days[days.length-1], today())+2), k=farm+'|'+nd, Y=VY.data[k];
   if(!Y || Date.now()-Y.at>5*60000) vyLoad(farm, nd);
   var MD=forceMD||(VY_M[FT.vymode]?FT.vymode:'tpa'), M=VY_M[MD], U=M.u, mill=MD!=='tpa';
-  var head='<p style="margin:12px 0 6px"><b>'+tr('Field map')+'</b> <span class="small">'+tr('from the Edge 101 path')+'</span></p>'+
+  var head=VY_PRINT?'':'<p style="margin:12px 0 6px"><b>'+tr('Field map')+'</b> <span class="small">'+tr('from the Edge 101 path')+'</span></p>'+
     '<div class="fchips" role="group" aria-label="Color by" style="margin-bottom:6px">'+Object.keys(VY_M).map(function(k2){ return '<button type="button" class="fchip" data-ft="vymode" data-v="'+k2+'" aria-pressed="'+((VY_M[FT.vymode]?FT.vymode:'tpa')===k2)+'">'+tr(VY_M[k2].n)+'</button>'; }).join('')+
     '<span style="flex-basis:100%;height:0"></span><button type="button" class="fchip" data-ft="vysmooth" data-v="1" aria-pressed="'+(FT.vysmooth!==false)+'">'+tr('Smooth')+'</button><button type="button" class="fchip" data-ft="vysmooth" data-v="0" aria-pressed="'+(FT.vysmooth===false)+'">'+tr('Detail')+'</button></div>';
   if(!Y) return head+'<p class="small">'+tr('Getting the harvester path…')+'</p>';
@@ -7395,6 +7402,73 @@ async function ftSecPdf(){
   var nm={ vary:'Variability', harvest:'Harvest', burn:'Burn', records:'Records' }[FT.sect]||'';
   PDF_VIEW=view; pdfShare('Field '+o.id+(o.track?' · '+o.track:''), farmName(S.farmId)+(nm?' · '+nm:''), out);
 }
+/* 2026-12-02: several fields as one (Select > Variability): their outlines, loads and wagons together */
+function vyGroup(farm, L){
+  var A=ftAgg(farm, ftGroups(farm)), a={ n:0, tons:0, tw:0, cT:0, trs:0, bT:0, brix:0, fT:0, fiber:0, days:{}, rows:[], blend:{} };
+  L.forEach(function(o){ var x=A[o.key]; if(!x) return; ['n','tons','tw','cT','trs','bT','brix','fT','fiber'].forEach(function(k){ a[k]+=x[k]; }); Object.assign(a.days, x.days);
+    x.rows.forEach(function(r){ a.rows.push(Object.assign({ fid:o.id+(o.track?' '+o.track:'') }, r)); }); });
+  return { key:'grp:'+L.map(function(o){ return o.key; }).join(','), keys:L.map(function(o){ return o.key; }), grp:true, id:L.map(function(o){ return o.id; }).join(', '), track:'',
+    parts:[].concat.apply([], L.map(function(o){ return o.parts; })), acres:L.reduce(function(t,o){ return t+(o.acres||0); },0), c:L[0].c, list:L, agg:a };
+}
+/* 2026-12-02: what goes in the Variability PDF, picked with toggles and remembered on this phone */
+var VR_K=[['sum','Numbers'],['day','By day'],['m_tpa','Map: Tons/acre'],['m_trs','Map: TRS'],['m_sug','Map: Lb sugar/acre'],['m_brix','Map: Brix'],['m_fiber','Map: Fiber'],
+  ['g_trs','Graph: TRS'],['g_brix','Graph: Brix'],['g_fiber','Graph: Fiber'],['g_tons','Graph: Tons/truck'],['trucks','Every truck']];
+function vrOn(k){ var o=null; try{ o=JSON.parse(lsGet('cane-truck-log:vrep')||'null'); }catch(e){} return !o || o[k]!==false; }
+function vrSet(k){ var o=null; try{ o=JSON.parse(lsGet('cane-truck-log:vrep')||'null'); }catch(e){} o=o||{}; o[k]=!vrOn(k); lsSet('cane-truck-log:vrep', JSON.stringify(o)); }
+function vrChips(){ return '<div class="small" style="margin:6px 0 2px"><b>'+tr('In the PDF')+'</b> · '+tr('tap to turn on or off')+'</div><div class="fchips vrchips">'+VR_K.map(function(k){ return '<button type="button" class="fchip" data-vr="'+k[0]+'" aria-pressed="'+vrOn(k[0])+'">'+tr(k[1])+'</button>'; }).join('')+'</div>'; }
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-vr]'); if(!b) return; vrSet(b.getAttribute('data-vr')); b.setAttribute('aria-pressed', String(vrOn(b.getAttribute('data-vr')))); });
+var VY_PRINT=false;
+/* the whole report as a PDF: numbers, a map for each value, a graph for each value, every truck */
+async function vyReport(farm, o, a){
+  var view=PDF_VIEW; PDF_VIEW=false; toast(tr('Making the report…'));
+  var rows=(a.rows||[]).filter(function(q){ return !q.blend; }), F=ftVaryStats(rows), days=Object.keys(a.days).sort().reverse(), ac=o.acres||0;
+  if(!days.length){ toast(tr('Not cut this harvest yet.')); return; }
+  if(S.home){ var nd=Math.min(400, dayDiff(days[days.length-1], today())+2), k=farm+'|'+nd; for(var i=0;i<60 && !VY.data[k]; i++){ if(!VY.busy[k]) vyLoad(farm, nd); await new Promise(function(r){ setTimeout(r,250); }); } }
+  var cell=function(lbl,val){ return '<div class="vstat"><div class="small">'+lbl+'</div><b>'+val+'</b></div>'; };
+  var h=''; if(vrOn('sum')) h+='<h3>'+(o.grp?tr('These fields together'):tr('Whole field'))+' ('+ftN(F.n)+' '+tr('loads')+', '+days.length+' '+tr(days.length===1?'day':'days')+', '+f1(ac)+' ac)</h3><div>'+
+    cell('Avg TRS', F.TRS!=null?F.TRS.toFixed(1):'–')+cell('Tons/acre', F.t&&ac?f1(F.t/ac):'–')+cell('Tons/load', F.TPL?f1(F.TPL):'–')+
+    cell('Lb sugar/ac', F.TRS!=null&&ac?Math.round(F.t*F.TRS/ac).toLocaleString():'–')+cell('Brix', F.BRIX!=null?F.BRIX.toFixed(1):'–')+cell('Fiber', F.FIB!=null?F.FIB.toFixed(1):'–')+'</div>';
+  if(o.grp && vrOn('sum')){ var A=ftAgg(farm, ftGroups(farm));
+    h+='<h3>'+tr('Field by field')+'</h3>'+ftVaryTable(['Field','Acres','Days','Loads','T/ac','TRS','Lb/ac','Brix','Fiber'], o.list.map(function(f){ var x=A[f.key]||{ tw:0, n:0, days:{} }, fa=f.acres||0, tr2=x.cT?x.trs/x.cT:null;
+      return [esc(f.id+(f.track?' '+f.track:'')), fa?f1(fa):'–', String(Object.keys(x.days||{}).length), ftN(x.n||0), x.tw&&fa?f1(x.tw/fa):'–', tr2!=null?tr2.toFixed(1):'–', tr2!=null&&x.tw&&fa?Math.round(x.tw*tr2/fa).toLocaleString():'–', x.bT?(x.brix/x.bT).toFixed(1):'–', x.fT?(x.fiber/x.fT).toFixed(1):'–']; })); }
+  if(vrOn('day')) h+='<h3>'+tr('By day')+'</h3>'+ftVaryTable(['Day','Loads','Tons','TRS','Brix','Fiber'], days.map(function(d){ var D=ftVaryStats(rows.filter(function(q){ return q.x.day===d; }));
+    return [esc(mrDay(d)), ftN(D.n), D.t?f1(D.t):'–', D.TRS!=null?D.TRS.toFixed(1):'–', D.BRIX!=null?D.BRIX.toFixed(1):'–', D.FIB!=null?D.FIB.toFixed(1):'–']; }));
+  if(S.home){ var keep=[FT.vymode, FT.vysmooth]; FT.vysmooth=true; VY_PRINT=true;
+    /* 2026-12-02: the five maps on one page, two across: each with its name, average and color key */
+    var cells=[];
+    try{ Object.keys(VY_M).filter(function(m){ return vrOn('m_'+m); }).forEach(function(m){ FT.vymode=m; var d0=document.createElement('div'); d0.innerHTML=vyMapHtml(farm, o, 'all', days);
+      var mp=d0.querySelector('svg[role="img"]'), lg=d0.querySelector('svg[style*="display:none"]'), av=d0.querySelector('.vstat b'), fb=/No mill report/.test(d0.textContent);
+      cells.push({ n:tr(VY_M[m].n)+(fb?' ('+tr('machine t/ac, no mill report')+')':''), avg:av?av.textContent:'', mp:mp, lg:lg }); }); }
+    finally{ FT.vymode=keep[0]; FT.vysmooth=keep[1]; VY_PRINT=false; }
+    var CW=270, CH=290, MW=262, MH=190, g='';
+    cells.forEach(function(c, i){ var x=(i%2)*CW, y=Math.floor(i/2)*CH;
+      g+='<text x="'+(x+4)+'" y="'+(y+15)+'" font-size="13" font-weight="700" fill="#222" font-family="Helvetica,Arial">'+esc(c.n)+'</text>'+
+        '<text x="'+(x+4)+'" y="'+(y+31)+'" font-size="11" fill="#555" font-family="Helvetica,Arial">'+tr('Average')+' '+esc(c.avg)+'</text>';
+      if(c.mp){ var vb=c.mp.getAttribute('viewBox'); g+='<svg x="'+(x+4)+'" y="'+(y+38)+'" width="'+MW+'" height="'+MH+'" viewBox="'+vb+'" preserveAspectRatio="xMidYMid meet">'+c.mp.innerHTML+'</svg>'; }
+      if(c.lg){ var rs=c.lg.querySelectorAll('rect'), ts=c.lg.querySelectorAll('text');   /* the color key, two across, readable */
+        [].forEach.call(rs, function(r, k){ var lx=x+4+(k%2)*132, ly=y+38+MH+6+Math.floor(k/2)*13;
+          g+='<rect x="'+lx+'" y="'+ly+'" width="10" height="10" rx="2" fill="'+r.getAttribute('fill')+'"/><text x="'+(lx+14)+'" y="'+(ly+9)+'" font-size="10" fill="#333" font-family="Helvetica,Arial">'+esc(ts[k]?ts[k].textContent:'')+'</text>'; }); } });
+    var GH=Math.ceil(cells.length/2)*CH;
+    if(cells.length) h+='<svg data-full="1" width="'+(CW*2)+'" height="'+GH+'" viewBox="0 0 '+(CW*2)+' '+GH+'" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#fff"/>'+g+'</svg>'; }
+  ['trs','brix','fiber','tons'].filter(function(k2){ return vrOn('g_'+k2); }).forEach(function(k2){ h+=ftVaryChart(rows, 'all', null, k2).replace(/<p style="margin:12px 0 4px"><b>([^<]*)<\/b>/,'<h3>$1</h3><p><b></b>'); });
+  var R=rows.slice().sort(function(p,q){ return ftVaryWhen(p.x)-ftVaryWhen(q.x); });
+  if(vrOn('trucks')) h+='<h3>'+tr('Every truck')+'</h3>'+ftVaryTable(['Day','Time','Truck'].concat(o.grp?['Field']:[]).concat(['Tons','TRS','Brix','Fiber']), R.map(function(q){ var x=q.x, w=ftVaryWhen(x), t=Number(x.tons)||0, nv=function(v,dd){ return v!=null&&v!==''?Number(v).toFixed(dd):'–'; };
+    return [esc(mrDay(x.day).replace(/^[A-Za-z]+,\s*/,'')), w?new Date(w).toLocaleTimeString([],{ hour:'numeric', minute:'2-digit' }):'–', esc(x.no||'–')].concat(o.grp?[esc(q.fid||'')]:[]).concat([t?f1(t*q.sh)+(q.sh<0.99?' ('+Math.round(q.sh*100)+'%)':''):'–', isSampled(x)?nv(x.trs,1):(x.trs!=null&&x.trs!==''?nv(x.trs,1)+' (tract)':'–'), nv(x.brix,1), nv(x.fiber,1)]); }));
+  if(!h){ toast(tr('Turn on at least one part for the PDF.')); return; }
+  var div=document.createElement('div'); div.innerHTML=h; var secs=pdfSections(div), out=[];
+  for(var j=0;j<secs.length;j++){ var sc=secs[j];
+    if(sc.svg){ var sv=sc.svg; if(sv.indexOf('xmlns=')<0) sv=sv.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+      var vb=(sv.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/)||[]), W=Number(vb[1])||360, H=Number(vb[2])||200, pw=Math.min(500, W>H?500:Math.round(340*W/H)), ph=Math.round(pw*H/W);
+      if(/data-full/.test(sv)){ pw=540; ph=Math.round(540*H/W); if(ph>690){ ph=690; pw=Math.round(690*W/H); } }   /* the maps page */
+      else if(ph>340){ ph=340; pw=Math.round(340*W/H); }
+      var im=await svgToJpeg(sv, Math.round(pw*2.5), Math.round(ph*2.5)); if(im) out.push({ img:im, w:pw, hh:ph }); }
+    else out.push(sc); }
+  /* keep each heading on the page with its map or graph */
+  out.forEach(function(sc, i){ if(sc.h==null) return; var k=40;
+    for(var j2=i+1;j2<out.length && out[j2].h==null;j2++){ var x=out[j2]; if(x.img) k+=x.hh+8; else if(x.stats) k+=16*Math.ceil(x.stats.length/2)+8; else if(x.p!=null) k+=15; else break; if(x.img && j2+1<out.length && out[j2+1].img){ k+=out[j2+1].hh+8; j2++; } }
+    sc.keep=Math.min(k, 640); });
+  PDF_VIEW=view; pdfShare(o.grp?(o.list.length+' '+tr('fields')+': '+o.list.map(function(f){ return f.id; }).join(', ')).slice(0,80):('Field '+o.id+(o.track?' · '+o.track:'')), farmName(farm)+' · '+tr('Variability'), out);
+}
 function ftVaryTable(head, rows){   /* like mrTable, cells are already safe HTML */
   return '<div class="tablewrap"><table class="vtbl"><thead><tr>'+head.map(function(x,i){ return '<th'+(i?' class="n"':'')+'>'+esc(x)+'</th>'; }).join('')+'</tr></thead><tbody>'+rows.map(function(r){ return '<tr>'+r.map(function(c,i){ return '<td'+(i?' class="n"':'')+'>'+c+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>';
 }
@@ -7403,7 +7477,8 @@ function ftVaryHtml(farm, o, a){
   var days=Object.keys(a.days).sort().reverse(), vd=(FT.vday&&FT.vday[o.key]); if(vd!=='all' && days.indexOf(vd)<0) vd='all';   /* 2026-12-02: All days to start */
   if(!days.length) return h+'<p class="small">Not cut this harvest yet.</p>';
   var cell=function(lbl,val){ return '<div class="vstat" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px;min-width:88px"><div class="small">'+lbl+'</div><b style="font-size:18px">'+val+'</b></div>'; };
-  h+='<p style="margin:0 0 6px"><b>Whole field so far</b> <span class="small">('+ftN(F.n)+' loads, '+days.length+' day'+(days.length===1?'':'s')+')</span></p>'+
+  h+=vrChips();
+  h+='<p style="margin:10px 0 6px"><b>'+(o.grp?'These '+o.list.length+' fields together':'Whole field so far')+'</b> <span class="small">('+ftN(F.n)+' loads, '+days.length+' day'+(days.length===1?'':'s')+')</span></p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px">'+
       cell('Avg TRS', F.TRS!=null?F.TRS.toFixed(1):'–')+cell('Tons/acre', F.t&&ac?f1(F.t/ac):'–')+cell('Tons/load', F.TPL?f1(F.TPL):'–')+
       cell('Lb sugar/ac', F.TRS!=null&&ac?Math.round(F.t*F.TRS/ac).toLocaleString():'–')+cell('Brix', F.BRIX!=null?F.BRIX.toFixed(1):'–')+cell('Fiber', F.FIB!=null?F.FIB.toFixed(1):'–')+
@@ -7417,7 +7492,7 @@ function ftVaryHtml(farm, o, a){
     (D.sd!=null?'<p class="small">TRS this day ran '+Math.round(D.lo)+' to '+Math.round(D.hi)+'. The small number is the difference from the whole field.</p>':'');
   if(S.home) h+=vyMapHtml(farm, o, vd, days);   /* the Edge 101's path in this field, like the recorder's own map */
   if(!D.cT && vd!=='all') h+='<p class="small">No mill TRS for this day yet. It comes with the mill report the next morning.</p>';
-  h+=ftVaryChart(rows, vd, F.TRS);
+  var ck={ trs:'trs', brix:'brix', fiber:'fiber' }[FT.vymode]||'trs'; h+=ftVaryChart(rows, vd, ck==='trs'?F.TRS:null, ck);   /* the graph follows the map's button */
   h+=ftVaryTable(['Time','Truck','Tons','TRS','± avg'], R.map(function(q){ var x=q.x, w=ftVaryWhen(x), t=Number(x.tons)||0, tr=x.trs!=null&&x.trs!==''?Number(x.trs):null;
     return ['<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:'+(x.harvester?hvColor(x.harvester):'#999')+'"></span>'+(w?new Date(w).toLocaleTimeString([],{ hour:'numeric', minute:'2-digit' }).replace(/\s?AM$/i,'a').replace(/\s?PM$/i,'p'):'–'), esc(x.no||x.truckNo||'–'),
       t?f1(t*q.sh)+(q.sh<0.99?' <span class="small">('+Math.round(q.sh*100)+'%)</span>':''):'–', tr!=null?tr.toFixed(1):'–',
@@ -7594,7 +7669,7 @@ document.addEventListener('click',function(e){
   else if(a==='back'){ FT.open=''; FT.sect=''; FR.form=null; FT.smoke=''; FT.sig=''; ftRender(); ftBack(); }
   else if(a==='fexp'){ var fo3=ftGroups(farm).filter(function(x){ return x.key===FT.open; })[0]; var vk=Object.keys(VY.data).filter(function(k){ return k.indexOf(farm+'|')===0; }).sort(function(x,y){ return Number(y.split('|')[1])-Number(x.split('|')[1]); })[0];
     if(!fo3 || !vk){ toast(tr('Open Variability on the field first.')); return; } ymExport(farm, VY.data[vk].t, fo3.key, farmName(farm)+'_field_'+fo3.id+(fo3.track?'_'+fo3.track:'')); }
-  else if(a==='secpdf'){ PDF_VIEW=!!el.getAttribute('data-view'); ftSecPdf(); }
+  else if(a==='secpdf'){ PDF_VIEW=!!el.getAttribute('data-view'); if(FT.sect==='vary'){ var vo=ftGroups(farm).filter(function(x){ return x.key===FT.open; })[0]; if(vo) vyReport(farm, vo, ftAgg(farm, ftGroups(farm))[vo.key]); else PDF_VIEW=false; } else ftSecPdf(); }
   else if(a==='vysmooth'){ FT.vysmooth=el.getAttribute('data-v')==='1'; FT.sig=''; ftRender(); }
   else if(a==='vymode'){ FT.vymode=el.getAttribute('data-v'); FT.sig=''; ftRender(); }
   else if(a==='vday'){ FT.vday=FT.vday||{}; FT.vday[FT.open]=el.getAttribute('data-v'); FT.sig=''; ftRender(); }
@@ -8260,7 +8335,7 @@ function ftSelList(farm){ return ftGroups(farm).filter(function(o){ return FT.se
    (the map's layer: TRS, brix or fiber; TRS when the map shows something else), so the days can be told apart.
    Tap the next field for its box. Compare puts fields side by side under the map. */
 function fmDayStats(o){
-  var G=ftGroups(S.farmId), a=ftAgg(S.farmId,G)[o.key], D={};
+  var a=o.agg||ftAgg(S.farmId,ftGroups(S.farmId))[o.key], D={};
   (a&&a.rows||[]).forEach(function(q){ var x=q.x, sh=q.sh, t=Number(x.tons)||0, d=D[x.day]||(D[x.day]={ day:x.day, n:0, t:0, cT:0, trs:0, bT:0, brix:0, fT:0, fiber:0 }); d.n+=sh;
     if(t>0){ d.t+=t*sh; if(x.trs!=null&&x.trs!==''){ d.cT+=t*sh; d.trs+=t*sh*Number(x.trs); } if(x.brix!=null&&x.brix!==''){ d.bT+=t*sh; d.brix+=t*sh*Number(x.brix); } if(x.fiber!=null&&x.fiber!==''){ d.fT+=t*sh; d.fiber+=t*sh*Number(x.fiber); } } });
   var days=Object.keys(D).sort().map(function(k){ var d=D[k]; d.TRS=d.cT?d.trs/d.cT:null; d.BRIX=d.bT?d.brix/d.bT:null; d.FIB=d.fT?d.fiber/d.fT:null; return d; });
@@ -8312,10 +8387,12 @@ function ftSelPanel(farm){
   L.forEach(function(o){ var a=A[o.key]; ac+=o.acres||0; n2+=a.n; tons+=a.tw; cT+=a.cT; trsT+=a.trs; bT+=a.bT; bx+=a.brix; fT+=a.fT; fb+=a.fiber; });
   var trs=cT?trsT/cT:null;
   h+='<p class="small"><b>'+n+' field'+(n===1?'':'s')+' · '+f1(ac)+' ac</b>: '+esc(L.map(function(o){ return o.id+(o.track?' '+o.track:''); }).join(', '))+'</p>';
-  h+='<div class="fchips">'+[['compare','Compare'],['harvest','Harvest'],['burn','Burn'],['records','Records']].map(function(b){ return '<button type="button" class="fchip" data-fs="sect" data-v="'+b[0]+'" aria-pressed="'+(FT.msect===b[0])+'">'+b[1]+'</button>'; }).join('')+(FT.selMode?'':'<button type="button" class="btn ghost sm" data-fs="start">'+tr('Add or take off fields')+'</button>')+'<button type="button" class="btn ghost sm" data-fs="clear">'+tr('Clear')+'</button></div>';
+  h+='<div class="fchips">'+[['vary','Variability'],['compare','Compare'],['harvest','Harvest'],['burn','Burn'],['records','Records']].map(function(b){ return '<button type="button" class="fchip" data-fs="sect" data-v="'+b[0]+'" aria-pressed="'+(FT.msect===b[0])+'">'+b[1]+'</button>'; }).join('')+(FT.selMode?'':'<button type="button" class="btn ghost sm" data-fs="start">'+tr('Add or take off fields')+'</button>')+'<button type="button" class="btn ghost sm" data-fs="clear">'+tr('Clear')+'</button></div>';
   var c=L[0].c; if(c && FT.msect) h+='<p class="small" data-wxnow="'+c[0]+','+c[1]+'">Getting the weather…</p>';
   var sum=ftN(n2)+' loads · '+(tons?f1(tons)+' tons · '+f1(tons/(ac||1))+' t/ac':'no mill tons yet')+(trs!=null?' · TRS '+Math.round(trs)+' · '+Math.round(tons*trs/(ac||1)).toLocaleString()+' lb sugar/ac':'')+(bT?' · brix '+(bx/bT).toFixed(1):'')+(fT?' · fiber '+(fb/fT).toFixed(1):'');
-  if(FT.msect==='compare') h+=ftCmpHtml(farm, L);
+  if(FT.msect==='vary'){ var vg=vyGroup(farm, L);
+    h+='<div class="addrow"><button class="btn ghost sm" type="button" data-fs="vpdf">'+tr('Share PDF')+'</button><button class="btn ghost sm" type="button" data-fs="vpdf" data-view="1">'+tr('Print PDF')+'</button></div>'+ftVaryHtml(farm, vg, vg.agg); }
+  else if(FT.msect==='compare') h+=ftCmpHtml(farm, L);
   else if(FT.msect==='harvest'){
     if(S.canWrite) h+='<div class="addrow"><button class="btn sm" type="button" data-ft="cutNow">Cutting these now: set on the Board</button></div>';
     h+='<p class="small"><b>Together this harvest:</b> '+esc(sum)+'</p>';
@@ -8355,6 +8432,7 @@ document.addEventListener('click',function(e){
   else if(a==='sect'){ var v=el.getAttribute('data-v'); FT.msect=FT.msect===v?'':v; FT.smoke=''; if(FR.form&&FR.form.multi) FR.form=null; }
   else if(a==='smoke'){ FT.smoke='multi'; }
   else if(a==='smokeHide'){ FT.smoke=''; }
+  else if(a==='vpdf'){ var VL=ftSelList(farm); if(!VL.length) return; PDF_VIEW=!!el.getAttribute('data-view'); var vg2=vyGroup(farm, VL); vyReport(farm, vg2, vg2.agg); }
   else if(a==='newRec'){ var L=ftSelList(farm); if(!L.length) return; var also={}; L.slice(1).forEach(function(o){ also[o.key]=1; });
     FR.form={ key:L[0].key, multi:true, type:'Spray', date:today(), time:ftNowHM(), products:[{ name:'', rate:'' }], who:(S.profile&&S.profile.name)||'', notes:'', also:also };
     if(isLead() && !TM.loaded){ try{ tmLoad().then(function(){ FT.sig=''; ftRender(); }); }catch(x){} } }
