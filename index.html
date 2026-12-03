@@ -312,6 +312,7 @@ table.vtbl{min-width:0;font-size:14px}
 @media print{ body.printmap *{visibility:hidden} body.printmap #ftMapCard, body.printmap #ftMapCard *{visibility:visible} body.printmap #ftMapCard{position:absolute;left:0;top:0;width:100%} body.printmap #ftMapCard button{display:none} body.printmap #ftMapBox{height:70vh!important} }
 .vrchips .fchip{font-size:13px;padding:4px 10px;min-height:32px}
 .wedbox{margin-top:12px;border:1px solid #ddd;border-radius:10px;padding:10px}
+.tonly{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:2px 0}.tonly button{font-size:12px;padding:2px 9px;min-height:28px;border-radius:14px;border:2px solid #555;background:#fff;color:#172536;font-weight:700}.rsrow{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:3px 0}.rsrow>.small{width:38px}.rsc{display:inline-block;padding:2px 7px;border-radius:6px;color:#fff;font-size:13px;font-weight:700}.rsc.rse{background:#ccd3da;color:#555}
 </style>
 </head>
 <body>
@@ -1095,7 +1096,7 @@ function waitList(){
 function waitBlock(x){ var it=x.item, no=wgNo(it), f=wgFields(x.kind==='e'?{ h:x.h, sp:it.sp }:it), pk=S.pk && S.pk.key===x.key && Date.now()-S.pk.at<120000;
   return '<button type="button" class="wq" data-wq="'+esc(x.key)+'" style="background:'+hvColor(x.h)+';position:relative'+(pk?';outline:4px solid #ffd43b;outline-offset:2px':'')+'">'+(x.ord?'<i style="position:absolute;top:2px;right:5px;font-style:normal;font-size:11px;opacity:.85">'+x.ord+'</i>':'')+'<b>'+esc(hvCode(x.h))+(no?' #'+esc(no):'')+'</b><span>'+(it.t?Number(it.t).toFixed(1)+' t':it.wid?'&nbsp;':tr('by hand'))+(it.p?' '+tr('part'):'')+'</span><small>'+esc([it.wid?wgTime(it):(it.at?timeOf(it.at):''), f].filter(Boolean).join(' · '))+'</small></button>'; }   /* 2026-11-30: a wagon put in by hand says so, with the time it went in */
 function hvFromChips(){   /* the A / B / Both buttons (auto mode, 2 or more machines) */
-  var src=hvSources(); if(!HV_WAGONS || src.length<2 || wagCfg(S.farmId).mode!=='auto') return ''; var cA=hvPick();
+  var src=hvSources(); if(!HV_WAGONS || src.length<2 || wagCfg(S.farmId).mode!=='auto') return ''; return '';   /* 2026-12-03: no more A / B / Both chips */ var cA=hvPick();
   return '<div class="hvchips">'+src.map(function(n){ var a=hvState(n);
       return '<button type="button" class="hvchip" data-hvfrom="'+esc(n)+'" aria-pressed="'+(n===cA?'true':'false')+'" style="background:'+hvColor(n)+'">'+esc(hvCode(n))+(a?' · '+esc(hvFields(a)):'')+'</button>'; }).join('')+
     '<button type="button" class="hvchip" data-hvfrom="*" aria-pressed="'+(cA==='*'?'true':'false')+'" style="background:#555">'+(src.length===2?tr('Both'):tr('All')+' '+src.length)+' · '+esc(src.map(hvFields).filter(Boolean).join(' / '))+'</button></div>';
@@ -1131,6 +1132,8 @@ function waitHtml(sepT, tileF){
   var olde=items.filter(function(x){ return x.kind==='e' && x.at && Date.now()-x.at>15*60000; }).length;
   if(isLead()){ var eh={}; items.forEach(function(x){ if(x.kind==='e' && x.at && Date.now()-x.at>15*60000) eh[x.h]=(eh[x.h]||0)+1; });   /* only wagons that look late, not one just cut */
     Object.keys(eh).forEach(function(hn){ h+='<div class="addrow" style="margin-top:8px"><button class="btn ghost sm" type="button" data-wqfill="'+esc(hn)+'" style="border-left:6px solid '+hvColor(hn)+'">'+tr('Fill')+' '+esc(hvCode(hn))+tr('\'s hand wagons with these, in order')+' ('+eh[hn]+')</button></div>'; }); }
+  if(isLead() && S.canWrite){ var lw=rsLate(items); if(lw) h+='<div class="card" style="margin:10px 0 0;border:2px solid #b00;background:#fff5f5;padding:8px 10px"><b style="color:#b00">'+esc(hvCode(lw.x.h))+' #'+esc(wgNo(lw.x.item)||'')+'</b> <span class="small">('+esc(timeOf(lw.x.at))+') '+tr('has waited')+' '+Math.round((Date.now()-lw.x.at)/60000)+' min '+tr('while')+' '+lw.n+' '+tr(lw.n>1?'trucks went out':'truck went out')+' ('+esc(lw.nos.join(', '))+'). '+tr('The trucks may have the wrong wagons.')+'</span><br><button class="btn sm" type="button" data-act="rsOpen" style="margin-top:6px">'+tr('Re-sync wagons')+'</button></div>';
+    h+='<div class="addrow" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="rsOpen">'+tr('Re-sync wagons')+'…</button></div>'; }
   if(olde && isLead()) h+='<div class="addrow" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="wqSettle">'+tr('Already went in trucks? Put the late Edge wagons on the trucks loaded after them')+' ('+olde+')</button></div>';
   h+='<p class="small" style="margin-top:6px">'+(isLead()?tr('Hold a wagon and drag it: to another place in line, into a truck box, or from a truck back into line. Tap one to see it or delete it.'):tr('Wrong place? Hold the wagon and drag it to where it really is.'))+'</p>';
   /* (2026-11-27: this harvester line is in the Harvesters card now) */
@@ -1318,6 +1321,7 @@ async function logLoad(t){
   if(rec.dumps) rec.dumps=rec.dumps.map(function(x){ if(!x || !x.pt) return x; var y=Object.assign({}, x); delete y.pt; return y; });
   if(PTS_BUF && PTS_BUF.length) rec.wpts=PTS_BUF.map(function(x){ return { h:x.h, n:x.n, t:x.t, pt:x.pt }; }); PTS_BUF=null;
   if(!rec.split){ var ms=multiSplit(rec.track, rec.field); if(ms){ rec.split=ms; rec.splitBlend=true; rec.mixed=true; var mt=ms[0]; rec.track=mt.track; rec.field=mt.field; rec.variety=mt.variety; if(mt.stubble!=='') rec.stubble=mt.stubble; } }   /* 2026-11-26: several fields set on the Board: the load is shared between them */
+  { var lbo=S.loadingBy&&S.loadingBy[t.id]; if(lbo && lbo.length===1 && lbo[0]!=='*') rec.only=lbo[0]; }   /* 2026-12-03: a one-machine truck */
   try{
     await ref.set(rec);
     markUsed(t,wd);
@@ -1336,7 +1340,7 @@ function openEdit(id){
   renderEdit(true);
   var s=document.querySelector('#sheet .close'); if(s) s.focus();
 }
-function closeEdit(){ S.trkS=null; S.edit=null; S.hv=null; S.wgEdit=null; S.wq=null; S.wgPick=null; S.wtPick=null; $('#sheetWrap').hidden=true; $('#sheet').innerHTML=''; }
+function closeEdit(){ S.rs=null; S.trkS=null; S.edit=null; S.hv=null; S.wgEdit=null; S.wq=null; S.wgPick=null; S.wtPick=null; $('#sheetWrap').hidden=true; $('#sheet').innerHTML=''; }
 function renderEdit(force){
   if(!S.edit) return;
   var exists=S.loads.some(function(l){ return l.id===S.edit.id; });
@@ -5302,6 +5306,8 @@ document.addEventListener('click', function(e){
     case 'scaleCopyKey': copyText(S.newKey[el.getAttribute('data-farm')]||'', 'Key copied.'); break;
     case 'quickAdd': openQuick(''); break;
     case 'quotaOpen': quotaSheet(); break;
+    case 'rsOpen': rsOpen(); break;
+    case 'rsApply': rsApply(); break;
     case 'wqSettle': if(!S.canWrite || needName()) break; rpc('wag_wait_settle',{ p_farm:S.farmId }).then(function(n){ poke(); FT.wagCache=null; last.board=''; schedule(); toast((n||0)+' '+tr('wagons put on the trucks they went in.')); }).catch(fail); break;
     case 'quotaSave': quotaSave(); break;
     case 'carryHold': carrySet(dayAdd(today(),1)); break;
@@ -5692,7 +5698,8 @@ function hvMixText(l){
 function hvQ(n){ return (hvRaw(n).queue)||[]; }
 /* harvesters a tap can take a wagon from: a field open now, or full wagons waiting (the evening round, or an Edge 101's) */
 function hvSources(){ return harvOf(S.farmId).filter(function(n){ return hvState(n) || (HV_WAGONS && hvQ(n).length); }); }
-function hvPick(){ var src=hvSources(); if(S.hvFrom==='*' && src.length>1 && (!HV_WAGONS || wagCfg(S.farmId).mode==='auto')) return '*'; return src.indexOf(S.hvFrom)>=0 ? S.hvFrom : (src[0]||''); }
+function hvPick(){ var src=hvSources(); if(HV_WAGONS && src.length>1 && wagCfg(S.farmId).mode==='auto') return '*';   /* 2026-12-03: every truck takes both machines' wagons, oldest first; one machine only is set on the truck itself */
+  if(S.hvFrom==='*' && src.length>1 && (!HV_WAGONS || wagCfg(S.farmId).mode==='auto')) return '*'; return src.indexOf(S.hvFrom)>=0 ? S.hvFrom : (src[0]||''); }
 function hvBoardHtml(){
   var hs=harvOf(S.farmId), addB=S.canWrite?'<button class="btn ghost sm" type="button" data-act="addHarvOpen">+ Add harvester</button>':'';
   if(!hs.length) return addB?'<div class="card"><div class="lbl">Harvesters</div><p class="small">Add your harvesters to open fields on them, log trucks by harvester and compare the monitor with the mill.</p><div>'+addB+'</div></div>':'';
@@ -5720,8 +5727,7 @@ function hvBoardHtml(){
     } else if(src.length===1){ var a1=hvState(src[0]); from='<p class="small">Every truck tapped is logged to '+esc(a1.field||a1.track||'')+' ('+esc(src[0])+').</p>'; }
   } else if(src.length>1 && wagCfg(S.farmId).mode==='auto'){
     var cA=hvPick();
-    from='<div class="lbl" style="margin-top:10px">'+tr('Next truck tapped is for')+'</div>'+hvFromChips()+
-      '<p class="small">'+tr(cA==='*'?'Both harvesters load the same truck: tap it once.':'Two crews in two field groups: pick a harvester, then tap the truck it is loading. Each harvester\'s wagons drop into its own truck.')+'</p>';
+    from='<p class="small" style="margin-top:8px">'+tr('Every truck takes the oldest wagons from both machines. A truck for one machine only: while it loads, tap that machine\'s "only" button on the truck.')+'</p>';
   } else if(src.length>1){
     var cur=hvPick();
     from='<div class="lbl" style="margin-top:10px">Wagons coming from</div><div class="hvchips">'+src.map(function(n){ var a=hvState(n), q=hvQ(n);
@@ -6138,7 +6144,8 @@ function hvTile(t,recent,btn){
   var pkOn=isLead() && S.pk && Date.now()-S.pk.at<120000;   /* 2026-11-29: a wagon is picked: every truck shows its boxes to tap */
   if((!w.some(Boolean) && !ld && !pkOn) || !S.canWrite) return btn;   /* 2026-11-26: wagons wait until a truck shows up; only a truck that is here gets boxes */
   var full=w.every(Boolean), nt=full && S.wag[t.id] && (S.wag[t.id].needTap || S.wag[t.id].full), stale=!ld && !full && w.some(Boolean);
-  return '<div class="tw"'+(ld?' style="outline:3px solid #2e86de;outline-offset:2px;border-radius:12px"':'')+'>'+btn+(ld&&!full?'<span class="small" style="text-align:center;font-weight:700;color:#2e86de">'+tr('Loading now')+' · '+esc((lb.indexOf('*')<0?lb:hvOpen().map(function(o){ return o.name; })).map(function(h){ var f=hvFields(h); return hvCode(h)+(f?' '+f:''); }).join(' / '))+'</span>':'')+(full?wagSendHtml(t):'')+(stale?'<button type="button" class="btn ghost sm" data-park="'+esc(t.id)+'" style="min-height:30px;padding:2px 6px;font-size:12px">'+tr('Not here: back to waiting')+'</button>':'')+'<div class="wg">'+wgOrder(n).map(function(i){ var d=w[i], cls=(i===n-1?'top':'')+(d?' on':'');
+  return '<div class="tw"'+(ld?' style="outline:3px solid #2e86de;outline-offset:2px;border-radius:12px"':'')+'>'+btn+(ld&&!full?'<span class="small" style="text-align:center;font-weight:700;color:#2e86de">'+tr('Loading now')+' · '+esc((lb.indexOf('*')<0?lb:hvOpen().map(function(o){ return o.name; })).map(function(h){ var f=hvFields(h); return hvCode(h)+(f?' '+f:''); }).join(' / '))+'</span>':'')+(ld&&!full&&isLead()&&wagCfg(t.farm).mode==='auto'&&hvSources().length>1?'<div class="tonly">'+['*'].concat(hvSources()).map(function(h){ var on=h==='*'?!(lb.length===1&&lb[0]!=='*'):(lb.length===1&&lb[0]===h);
+      return '<button type="button" data-tonly="'+esc(t.id)+'" data-h="'+esc(h)+'" aria-pressed="'+on+'" style="border-color:'+(h==='*'?'#555':hvColor(h))+(on?';background:'+(h==='*'?'#555':hvColor(h))+';color:#fff':'')+'">'+(h==='*'?tr('Both'):esc(hvCode(h))+' '+tr('only'))+'</button>'; }).join('')+'</div>':'')+(full?wagSendHtml(t):'')+(stale?'<button type="button" class="btn ghost sm" data-park="'+esc(t.id)+'" style="min-height:30px;padding:2px 6px;font-size:12px">'+tr('Not here: back to waiting')+'</button>':'')+'<div class="wg">'+wgOrder(n).map(function(i){ var d=w[i], cls=(i===n-1?'top':'')+(d?' on':'');
     return '<button type="button" data-wg="'+esc(t.id)+'" data-i="'+i+'"'+(cls.trim()?' class="'+cls.trim()+'"':'')+(d?' style="background:'+wgBg(d)+'"':'')+' aria-label="Truck '+esc(t.no)+', '+wgName(i,n)+(d?', '+esc(d.h)+' '+esc(d.field||''):', empty')+'">'+(d?'<span class="wgt">'+(d.h?esc(wgLab(d)):'&#10003;')+(wgNo(d)&&!d.h2?' #'+esc(wgNo(d)):'')+'</span>'+(d.t?'<span class="wgf">'+Number(d.t).toFixed(1)+' t'+(wgTime(d)?' · '+wgTime(d):'')+'</span>':''):'<span style="color:var(--ink2)">'+(i===n-1?tr('Top'):(i+1))+'</span>')+'</button>'; }).join('')+'</div></div>';
 }
 /* 2026-11-26: auto mode. A tap on a truck makes it the truck loading now; the Edge 101 wagons drop into its boxes as they are
@@ -6165,6 +6172,83 @@ async function wagTruckTap(t){
     toast(tr('Truck')+' '+t.no+' '+tr('loading now.')+' '+k2+' / '+n+' '+tr('wagons in.')+(k2<n?' '+tr('The next full wagons go in it.'):'')); last.board=''; schedule(); wagAutoLog();
   }catch(e){ if(S.loadingMine) delete S.loadingMine[t.id]; fail(e); }
 }
+
+/* ===== 2026-12-03: Re-sync wagons. Today's trucks, in the order they were loaded, each take the oldest wagons filled before
+   it (both machines; a truck logged for one machine only takes that machine's). A box with a hand wagon takes an Edge wagon
+   if one is left for it. Wagons on no truck go back to the line. Shown before / after; nothing changes until Apply. ===== */
+function rsFill(x, fb){ var w=x&&x.wid; return Number(w&&WTIMES.map[w])||Number(x&&x.eu)||Number(x&&x.at)||fb||0; }
+function rsLate(items){   /* the oldest Edge wagon waiting 30 min or more while trucks went out after it */
+  var old=(items||[]).filter(function(x){ return x.kind==='e' && x.at && Date.now()-x.at>=30*60000; }).sort(function(a,b){ return a.at-b.at; })[0]; if(!old) return null;
+  var after=(S.loads||[]).filter(function(l){ return l.loadedAt && l.loadedAt>old.at+10*60000 && (!l.day || l.day===today()) && Array.isArray(l.dumps); }).sort(function(a,b){ return a.loadedAt-b.loadedAt; });
+  return after.length ? { x:old, n:after.length, nos:after.slice(-4).map(function(l){ return l.no; }) } : null; }
+function rsDayLoads(){ var td=today(); return (S.loads||[]).filter(function(l){ return Array.isArray(l.dumps) && l.loadedAt && (!l.day || l.day===td); }).sort(function(a,b){ return a.loadedAt-b.loadedAt; }); }
+/* where to start: the first truck loaded after the oldest wagon that waited 30 min or more for its truck (or is still waiting) */
+function rsDefaultFrom(){ var L=rsDayLoads(), now=Date.now(), f=Infinity;
+  L.forEach(function(l){ l.dumps.forEach(function(x){ if(x && x.wid){ var a=rsFill(x, l.loadedAt); if(l.loadedAt-a>=30*60000 && a<f) f=a; } }); });
+  Object.keys(S.wag||{}).forEach(function(tid){ (hvWagons(tid)||[]).forEach(function(x){ if(x && x.wid){ var a=rsFill(x, now); if(now-a>=30*60000 && a<f) f=a; } }); });
+  waitList().forEach(function(x){ if(x.kind==='e' && x.at && now-x.at>=30*60000 && x.at<f) f=x.at; });
+  var first=L.filter(function(l){ return l.loadedAt>f; })[0]; return first ? first.loadedAt : (L.length ? L[L.length-1].loadedAt+1 : 0); }
+function rsPlan(from){
+  var td=today(), trucks=[], pool=[], seen={};
+  rsDayLoads().filter(function(l){ return l.loadedAt>=(from||0); }).sort(function(a,b){ return a.loadedAt-b.loadedAt; }).forEach(function(l){
+    trucks.push({ kind:'load', l:l, no:l.no, at:l.loadedAt, only:l.only||'', before:l.dumps.slice() }); });
+  Object.keys(S.wag||{}).forEach(function(tid){ var w=hvWagons(tid), t=truckById(tid); if(!t || !w || !w.some(Boolean)) return; var lb=(S.loadingBy&&S.loadingBy[tid])||[];
+    trucks.push({ kind:'board', tid:tid, no:t.no, at:Date.now(), only:lb.length===1&&lb[0]!=='*'?lb[0]:'', before:w.slice() }); });
+  trucks.forEach(function(T){ T.before.forEach(function(x){ if(x && x.wid && !seen[x.wid]){ seen[x.wid]=1; pool.push({ wid:x.wid, h:x.h, box:x, at:rsFill(x, T.at), from:'truck' }); } }); });
+  waitList().forEach(function(x){ var it=x.item; if(x.kind!=='e' || !it || !it.wid || seen[it.wid]) return; seen[it.wid]=1;
+    var b=Object.assign({}, it, { h:x.h }); delete b.at; b.eu=rsFill(it, x.at); pool.push({ wid:it.wid, h:x.h, box:b, at:b.eu, from:'line' }); });
+  pool.sort(function(a,b){ return a.at-b.at; });
+  trucks.forEach(function(T){ T.after=T.before.map(function(x){
+      if(!x) return null;                                    /* an empty box stays empty (the truck went short) */
+      var p=pool.find(function(q){ return !q.used && (!T.only || q.h===T.only) && q.at<=T.at+3*60000; });
+      if(p){ p.used=true; return Object.assign({}, p.box, { eu:p.at }); }
+      return x.wid ? null : x;                              /* a hand wagon with no Edge wagon left for it stays */
+    }); T.changed=JSON.stringify(T.before.map(function(x){ return x&&x.wid||(x?'hand':''); }))!==JSON.stringify(T.after.map(function(x){ return x&&x.wid||(x?'hand':''); })); });
+  return { trucks:trucks, toLine:pool.filter(function(q){ return !q.used && q.from==='truck'; }), fromLine:pool.filter(function(q){ return q.used && q.from==='line'; }), stay:pool.filter(function(q){ return !q.used && q.from==='line'; }) };
+}
+function rsChip(x){ if(!x) return '<span class="rsc rse">—</span>'; return '<span class="rsc" style="background:'+hvColor(x.h)+'">'+esc(hvCode(x.h))+(wgNo(x)?' #'+esc(wgNo(x)):' '+tr('hand'))+'</span>'; }
+async function rsOpen(){ if(!S.canWrite || needName() || !isLead()) return; S.edit=null; S.hv=null; S.wgEdit=null; S.rs={ busy:true }; $('#sheetWrap').hidden=false; rsRender();
+  try{ var m=await rpc('wag_times',{ p_farm:S.farmId }); if(m) WTIMES.map=m; }catch(e){}
+  if(!S.rs) return; var fr=rsDefaultFrom(); S.rs={ from:fr, plan:rsPlan(fr) }; rsRender(); }
+function rsFrom(v){ if(!S.rs || S.rs.busy) return; S.rs.from=Number(v)||0; S.rs.plan=rsPlan(S.rs.from); rsRender(); }
+function rsRender(){ var r=S.rs; if(!r) return;
+  var h='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Re-sync wagons')+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>';
+  if(r.busy){ $('#sheet').innerHTML=h+'<p class="small">'+tr('Reading the wagons…')+'</p>'; return; }
+  var P=r.plan, ch=P.trucks.filter(function(T){ return T.changed; }), L=rsDayLoads();
+  h+='<label class="small" style="display:block;margin:4px 0 8px">'+tr('Re-sync from truck')+' <select onchange="rsFrom(this.value)" style="width:auto;display:inline-block;padding:4px 8px">'+L.map(function(l){ return '<option value="'+l.loadedAt+'"'+(l.loadedAt===r.from?' selected':'')+'>'+esc(l.no)+' · '+esc(timeOf(l.loadedAt))+'</option>'; }).join('')+
+    '<option value="'+(L.length?L[L.length-1].loadedAt+1:0)+'"'+(!L.some(function(l){ return l.loadedAt===r.from; })?' selected':'')+'>'+tr('the truck loading now only')+'</option></select></label>';
+  h+='<p class="small">'+tr('From that truck on, in the order they were loaded, each truck gets the oldest wagons filled before it (both machines; a truck logged for one machine only gets that machine\'s). Trucks before it are not touched. Nothing changes until Apply.')+'</p>';
+  if(!ch.length && !P.toLine.length && !P.fromLine.length){ $('#sheet').innerHTML=h+'<p><b>'+tr('Every truck already has the right wagons.')+'</b></p><button class="btn ghost" type="button" data-act="closeSheet">'+tr('Done')+'</button>'; return; }
+  h+=ch.map(function(T){ return '<div style="border-top:1px solid var(--line);padding:6px 0"><b>'+tr('Truck')+' '+esc(T.no)+'</b> <span class="small">'+(T.kind==='board'?tr('loading now'):esc(timeOf(T.at)))+(T.only?' · '+esc(hvCode(T.only))+' '+tr('only'):'')+'</span>'+
+    '<div class="rsrow"><span class="small">'+tr('now')+'</span>'+T.before.map(rsChip).join('')+'</div><div class="rsrow"><span class="small"><b>'+tr('after')+'</b></span>'+T.after.map(rsChip).join('')+'</div></div>'; }).join('');
+  if(P.toLine.length) h+='<p class="small" style="margin-top:8px"><b>'+tr('Back to the waiting line')+':</b> '+P.toLine.map(function(q){ return rsChip(q.box); }).join(' ')+'</p>';
+  if(P.stay.length) h+='<p class="small">'+tr('Still waiting')+': '+P.stay.map(function(q){ return rsChip(q.box); }).join(' ')+'</p>';
+  h+='<div class="row" style="gap:8px;margin-top:10px"><button class="btn" type="button" data-act="rsApply"'+(r.saving?' disabled':'')+'>'+tr('Apply')+' ('+ch.length+' '+tr(ch.length===1?'truck':'trucks')+')</button><button class="btn ghost" type="button" data-act="closeSheet">'+tr('Cancel')+'</button></div>';
+  $('#sheet').innerHTML=h; }
+async function rsApply(){ var r=S.rs; if(!r || !r.plan || r.saving) return; r.saving=true; rsRender();
+  var P=r.plan, plan={ loads:[], board:[], fromLine:P.fromLine.map(function(q){ return q.wid; }), toLine:P.toLine.map(function(q){ var it=Object.assign({}, q.box, { at:q.at }); return { h:q.h, item:it }; }) };
+  P.trucks.filter(function(T){ return T.changed; }).forEach(function(T){
+    if(T.kind==='board'){ plan.board.push({ tid:T.tid, d:T.after }); return; }
+    var nd=T.after.slice(); while(nd.length && !nd[nd.length-1]) nd.pop();
+    var pt={ dumps:nd }; hvFill(pt); var sp=wagSplit(nd); pt.split=sp||null; if(sp){ var tp=sp[0]; pt.track=tp.track; pt.field=tp.field; pt.variety=tp.variety; pt.stubble=tp.stubble; pt.mixed=true; }
+    var hs=[]; nd.forEach(function(x){ if(x && x.h && hs.indexOf(x.h)<0) hs.push(x.h); }); if(hs.length) pt.harvester=hs.join(' + '); delete pt.dumps;
+    plan.loads.push({ path:loadsPath(T.l.farm||S.farmId, T.l.day||today())+'/'+T.l.id, dumps:nd, patch:pt }); });
+  try{ var m=await rpc('wag_resync_apply',{ p_farm:S.farmId, p_plan:plan }); toast(String(m||tr('Done.'))); closeEdit(); }
+  catch(e){ r.saving=false; rsRender(); if(/wag_resync_apply/.test(String(e&&e.message))) toast(tr('Run wag-resync.sql in Supabase first.')); else fail(e); return; }
+  S.missSig=''; poke(); FT.wagCache=null; last.board=''; schedule(); }
+/* 2026-12-03: a truck for one machine only (or back to both): its wagons go back to the line and it takes them again */
+async function wagTruckOnly(t, h){
+  if(!S.canWrite || needName()) return; var forH=h==='*'?'':h, n=wagN(t.farm);
+  try{ await rpc('wag_park',{ p_farm:t.farm, p_truck:t.id }); delete S.wag[t.id]; if(S.loadingBy) delete S.loadingBy[t.id];
+    S.loadingBy=S.loadingBy||{}; S.loadingBy[t.id]=[forH||'*']; if(!forH) S.loadingTruck=t.id; else if(S.loadingTruck===t.id) S.loadingTruck=''; S.loadingMine=S.loadingMine||{}; S.loadingMine[t.id]=1;
+    var r=await rpc('wag_loading',{ p_farm:t.farm, p_truck:t.id, p_harvester:forH||null }); if(r && Array.isArray(r.d)) S.wag[t.id]=r;
+    await wagFromWaiting(t, forH);
+    var w2=hvWagons(t.id), k2=w2?w2.filter(Boolean).length:0;
+    toast(tr('Truck')+' '+t.no+': '+(forH?hvCode(forH)+' '+tr('only'):tr('both machines'))+' · '+k2+' / '+n+' '+tr('wagons in.')); poke(); last.board=''; schedule(); wagAutoLog();
+  }catch(e){ fail(e); }
+}
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-tonly]'); if(!b) return; e.preventDefault(); e.stopPropagation();
+  var t=truckById(b.getAttribute('data-tonly')); if(t) wagTruckOnly(t, b.getAttribute('data-h')); }, true);
 /* the hand wagons waiting (oldest first) go into a truck that just showed up, bottom box first */
 document.addEventListener('click',async function(e){ var b=e.target.closest && e.target.closest('[data-park]'); if(!b || !S.canWrite || needName()) return;
   var t=truckById(b.getAttribute('data-park')); if(!t) return;
