@@ -960,7 +960,7 @@ function subLoads(){
   if(S.unsubActive){ S.unsubActive(); S.unsubActive=null; }
   if(S.unsubQuota){ S.unsubQuota(); S.unsubQuota=null; }
   S.active={ track:'', field:'', variety:'' }; S.harv={}; S.wag={}; S.quota=null; S.pendingW=[];
-  S.hvFrom=lsGet('cane-truck-log:hvfrom:'+S.farmId)||'';
+  S.hvFrom=lsGet('cane-truck-log:hvfrom:'+S.farmId)||''; S.hvFromAt=0; S.hvFromDoc='';
   if(!key) return;
   S.unsubActive = col('farms/'+S.farmId+'/active').onSnapshot(function(snap){
     var a=docs(snap).filter(function(d){ return d.id==='now'; })[0];
@@ -971,6 +971,10 @@ function subLoads(){
     Object.keys((ldd&&ldd.byH)||{}).forEach(function(h){ var x=ldd.byH[h]; if(fresh(x)) (S.loadingBy[x.truck]=S.loadingBy[x.truck]||[]).push(h); });
     S.carry=docs(snap).filter(function(d){ return d.id==='carry'; })[0]||null;
     S.trk=docs(snap).filter(function(d){ return d.id==='trk'; })[0]||null;   /* 2026-12-01: a track set on the Board for a harvester's wagons */
+    /* 2026-12-03: Next truck tapped is for (A / B / Both) is one choice for the whole farm: every phone follows the last one picked */
+    var hvf=docs(snap).filter(function(d){ return d.id==='hvfrom'; })[0];
+    if(hvf && hvf.pick && String(hvf.at)!==String(S.hvFromDoc) && (Date.now()-(S.hvFromAt||0)>5000 || Number(hvf.at)===S.hvFromAt)){   /* a new pick (not overwritten by our own tap of the last 5 s) */
+      S.hvFromDoc=String(hvf.at); if(hvf.pick!==S.hvFrom){ S.hvFrom=hvf.pick; lsSet('cane-truck-log:hvfrom:'+S.farmId, S.hvFrom); } }
     var hv={}, wg={}; docs(snap).forEach(function(d){ if(d.id.indexOf('h_')===0) hv[d.id]=d; else if(d.id.indexOf('w_')===0 && !(S.wagBusy&&S.wagBusy[d.id.slice(2)])) wg[d.id.slice(2)]=d; }); S.harv=hv;
     Object.keys(S.wag||{}).forEach(function(k){ if(S.wagBusy&&S.wagBusy[k]) wg[k]=S.wag[k]; }); S.wag=wg;
     edgeAutoActive(); wagAutoLog();
@@ -6366,7 +6370,9 @@ document.addEventListener('click',function(e){
   var el=e.target.closest && e.target.closest('[data-wg],[data-hvfrom],[data-hvcode]'); if(!el) return;
   if(WD.swallow && Date.now()-WD.swallow<600 && el.hasAttribute('data-wg')){ WD.swallow=0; return; }
   if(el.hasAttribute('data-hvcode')){ hvSetCode(el.getAttribute('data-hvcode')); return; }
-  if(el.hasAttribute('data-hvfrom')){ S.hvFrom=el.getAttribute('data-hvfrom'); lsSet('cane-truck-log:hvfrom:'+S.farmId, S.hvFrom); edgeAutoActive(); last.board=''; schedule(); return; }
+  if(el.hasAttribute('data-hvfrom')){ S.hvFrom=el.getAttribute('data-hvfrom'); S.hvFromAt=Date.now(); lsSet('cane-truck-log:hvfrom:'+S.farmId, S.hvFrom);
+    if(S.canWrite && S.farmId) dref('farms/'+S.farmId+'/active/hvfrom').set({ pick:S.hvFrom, by:byName(), at:S.hvFromAt }).catch(function(){});   /* 2026-12-03: every phone follows */
+    edgeAutoActive(); last.board=''; schedule(); return; }
   if(!isLead()) return;   /* crew: a truck's wagon boxes are to look at */
   if(S.pk && Date.now()-S.pk.at<120000){ pkPlace(el.getAttribute('data-wg'), Number(el.getAttribute('data-i'))); return; }
   hvWagonTap(el.getAttribute('data-wg'), Number(el.getAttribute('data-i')));
