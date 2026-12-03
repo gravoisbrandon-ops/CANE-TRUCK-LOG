@@ -248,7 +248,7 @@ td.n,th.n{text-align:right}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:560px;margin:0 auto;background:var(--raise);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto;display:flex;flex-direction:column;gap:14px}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sheet-head h2{margin:0;font:700 26px/1 var(--font-display);letter-spacing:.03em;text-transform:uppercase}
-.close{border:1px solid var(--line);background:var(--surface);border-radius:50%;width:44px;height:44px;font-size:22px;line-height:1}
+.close{border:1px solid var(--line);background:var(--surface);border-radius:50%;width:44px;height:44px;font-size:22px;line-height:1;flex:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--btn-bg);color:var(--btn-ink);padding:10px 12px 10px 18px;border-radius:10px;font-weight:600;max-width:92%;display:flex;align-items:center;gap:12px}
 .toast button{border:1px solid currentColor;background:none;border-radius:8px;padding:8px 14px;min-height:40px;font-weight:700;color:inherit}
 @media (max-height:520px) and (min-width:601px){ .rep .toolbar:not(.daynav){grid-template-columns:repeat(4,1fr);align-items:end} .rep .toolbar.daynav{grid-template-columns:auto 1fr auto} .rep .stats{grid-template-columns:repeat(6,1fr)} }
@@ -313,7 +313,7 @@ table.vtbl{min-width:0;font-size:14px}
 .vrchips .fchip{font-size:13px;padding:4px 10px;min-height:32px}
 .wedbox{margin-top:12px;border:1px solid #ddd;border-radius:10px;padding:10px}
 .tonly{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:2px 0}.tonly button{font-size:12px;padding:2px 9px;min-height:28px;border-radius:14px;border:2px solid #555;background:#fff;color:#172536;font-weight:700}.rsrow{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:3px 0}.rsrow>.small{width:38px}.rsc{display:inline-block;padding:2px 7px;border-radius:6px;color:#fff;font-size:13px;font-weight:700}.rsc.rse{background:#ccd3da;color:#555}
-.sbpk{display:flex;flex-direction:column;gap:8px;margin-top:4px}.sbns{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}.sbn{min-height:46px;padding:0 2px;border-radius:10px;border:2px solid var(--line);background:var(--raise);color:var(--ink);font:700 24px/1 var(--font-display);letter-spacing:.02em;font-variant-numeric:tabular-nums;touch-action:manipulation;box-shadow:0 3px 0 rgba(0,0,0,.18)}.sbn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.18)}.sbfor.sbfors{margin:0}.sbfors button{min-height:38px;font-size:14px;border-width:2px;border-radius:10px}.sbnm{display:flex;flex-direction:column;gap:4px}.linkbtn{background:none;border:0;padding:6px 0;text-decoration:underline;color:var(--ink2);font-weight:600}.sbm{padding:6px 12px}.sbpick{width:100%;min-height:56px;font-size:18px;margin:8px 0 4px}.sbtk{margin:8px 0}.sbsendrow{margin-top:8px;text-align:center}.sbch.sbhd{background:#fff;border:3px dashed}.sbfor{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.sbfor button{flex:1;min-height:48px;border-radius:12px;border:3px solid var(--c);background:#fff;color:#172536;font-weight:700;font-size:16px}.sbfor button[aria-pressed=true]{background:var(--c);color:#fff}span.sbbx{cursor:default}.sbfix{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.sbset{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:8px 0 12px}.sbset button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:76px;border:0;border-radius:12px;color:#fff}.sbset button b{font-size:24px}.sbset button span{font-size:13px}.sbset .sbsete{background:#fff;border:2px dashed #b8c3cf;color:#44505c}.sbmc{padding:8px 12px}.sbtr{display:flex;align-items:center;gap:8px;margin:6px 0}.sbtk{margin:6px 0 4px;padding:8px;border:3px solid #2e86de;border-radius:12px;background:#f4f8ff}.sbtkh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.sbno{font-size:32px;font-weight:800;line-height:1}.sbbxs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.sbbxs>.sbbx:first-child{grid-column:1/-1}.sbbx{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:52px;border-radius:10px;border:2px solid rgba(0,0,0,.15);color:#fff;padding:4px}.sbbx b{font-size:18px}.sbbx span{font-size:12px;opacity:.95}.sbbx.sbe{background:#fff;border:2px dashed #b8c3cf;color:#6b7785}.sbch{display:inline-flex;flex-direction:column;align-items:center;min-width:86px;padding:6px 10px;border-radius:10px;border:0;color:#fff}.sbch b{font-size:17px}.sbch span{font-size:12px}.sbsent{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.sbsh{display:flex;flex-direction:column;align-items:flex-start;background:none;border:0;padding:0;text-align:left;color:inherit}.sbsh b{font-size:24px}.sbsent .sbbxs{grid-template-columns:repeat(3,minmax(0,1fr))}.sbsent .sbbxs>.sbbx:first-child{grid-column:auto}.sbsent .sbbx{min-height:42px}.sbmr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.sbmr:last-child{border-bottom:0}.sbmt{flex:1;min-width:0}.sbw{padding:12px;background:#f4f8ff;border-color:#c9d8ee}.sbwl{display:flex;flex-wrap:wrap;gap:8px}.sbwl .wq{min-width:96px}.sbmiss{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:2px solid;border-radius:10px;background:#fff5f5}.sblate{margin-top:10px;padding:8px 10px;border:2px solid #b00;border-radius:8px;background:#fff5f5;color:#5a0000}.sbbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sbpk{display:flex;flex-direction:column;gap:8px;margin-top:4px}.sbns{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}.sbn{min-height:46px;padding:0 2px;border-radius:10px;border:2px solid var(--line);background:var(--raise);color:var(--ink);font:700 24px/1 var(--font-display);letter-spacing:.02em;font-variant-numeric:tabular-nums;touch-action:manipulation;box-shadow:0 3px 0 rgba(0,0,0,.18)}.sbn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.18)}.sbfor.sbfors{margin:0}.sbfors button{min-height:38px;font-size:14px;border-width:2px;border-radius:10px}.sbnm{display:flex;flex-direction:column;gap:4px}.linkbtn{background:none;border:0;padding:6px 0;text-decoration:underline;color:var(--ink2);font-weight:600}.sbm{padding:6px 12px}.sbpick{width:100%;min-height:56px;font-size:18px;margin:8px 0 4px}.sbtk{margin:8px 0}.sbsendrow{margin-top:8px;text-align:center}.sbch.sbhd{background:#fff;border:3px dashed}.sbfor{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.sbfor button{flex:1;min-height:48px;border-radius:12px;border:3px solid var(--c);background:#fff;color:#172536;font-weight:700;font-size:16px}.sbfor button[aria-pressed=true]{background:var(--c);color:#fff}span.sbbx{cursor:default}.sbfix{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.sbset{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:8px 0 12px}.sbset button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:76px;border:0;border-radius:12px;color:#fff}.sbset button b{font-size:24px}.sbset button span{font-size:13px}.sbset .sbsete{background:#fff;border:2px dashed #b8c3cf;color:#44505c}.sbmc{padding:8px 12px}.sbtr{display:flex;align-items:center;gap:8px;margin:6px 0}.sbtk{margin:6px 0 4px;padding:8px;border:3px solid #2e86de;border-radius:12px;background:#f4f8ff}.sbtkh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.sbno{font-size:32px;font-weight:800;line-height:1}.sbbxs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.sbbxs>.sbbx:first-child{grid-column:1/-1}.sbbx{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:52px;border-radius:10px;border:2px solid rgba(0,0,0,.15);color:#fff;padding:4px}.sbbx b{font-size:18px}.sbbx span{font-size:12px;opacity:.95}.sbbx.sbe{background:#fff;border:2px dashed #b8c3cf;color:#6b7785}.sbch{display:inline-flex;flex-direction:column;align-items:center;min-width:86px;padding:6px 10px;border-radius:10px;border:0;color:#fff}.sbch b{font-size:17px}.sbch span{font-size:12px}.sbsent{display:grid;grid-template-columns:88px minmax(0,1fr) 54px;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}.sbtot{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}.sbtot small{font-size:11px;color:var(--ink2)}.sbrt{font-weight:800;color:#1d4ed8;font-size:15px;font-variant-numeric:tabular-nums}.sbwho{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.sbwho button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:96px;border:0;border-radius:14px;color:#fff;text-shadow:0 0 2px rgba(0,0,0,.5)}.sbwho button b{font-size:34px;line-height:1}.sbwho button span{font-size:13px}.sbsh{display:flex;flex-direction:column;align-items:flex-start;background:none;border:0;padding:0;text-align:left;color:inherit}.sbsh b{font-size:20px;line-height:1.1}.sbsh .small{font-size:11px;white-space:nowrap}.sbsent .sbbxs{grid-template-columns:repeat(3,minmax(0,1fr))}.sbsent .sbbxs>.sbbx:first-child{grid-column:auto}.sbsent .sbbxs{gap:4px}.sbsent .sbbx{min-height:34px;padding:2px;border-radius:8px}.sbsent .sbbx b{font-size:13px}.sbsent .sbbx span{font-size:11px}.sbmr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.sbmr:last-child{border-bottom:0}.sbmt{flex:1;min-width:0}.sbw{padding:12px;background:#f4f8ff;border-color:#c9d8ee}.sbwl{display:flex;flex-wrap:wrap;gap:8px}.sbwl .wq{min-width:96px}.sbmiss{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:2px solid;border-radius:10px;background:#fff5f5}.sblate{margin-top:10px;padding:8px 10px;border:2px solid #b00;border-radius:8px;background:#fff5f5;color:#5a0000}.sbbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
 </head>
 <body>
@@ -962,7 +962,7 @@ function subLoads(){
   if(S.unsubActive){ S.unsubActive(); S.unsubActive=null; }
   if(S.unsubQuota){ S.unsubQuota(); S.unsubQuota=null; }
   S.active={ track:'', field:'', variety:'' }; S.harv={}; S.wag={}; S.quota=null; S.pendingW=[];
-  S.hvFrom=lsGet('cane-truck-log:hvfrom:'+S.farmId)||''; S.hvFromAt=0; S.hvFromDoc='';
+  S.hvFrom=lsGet('cane-truck-log:hvfrom:'+S.farmId)||''; S.hvFromAt=0; S.hvFromDoc=''; S.loadMode=null; S.loadModeAt=0;
   if(!key) return;
   S.unsubActive = col('farms/'+S.farmId+'/active').onSnapshot(function(snap){
     var a=docs(snap).filter(function(d){ return d.id==='now'; })[0];
@@ -974,6 +974,7 @@ function subLoads(){
     S.carry=docs(snap).filter(function(d){ return d.id==='carry'; })[0]||null;
     S.trk=docs(snap).filter(function(d){ return d.id==='trk'; })[0]||null;   /* 2026-12-01: a track set on the Board for a harvester's wagons */
     /* 2026-12-03: Next truck tapped is for (A / B / Both) is one choice for the whole farm: every phone follows the last one picked */
+    if(!(S.loadModeAt && Date.now()-S.loadModeAt<5000)) S.loadMode=docs(snap).filter(function(d){ return d.id==='loadmode'; })[0]||null;   /* 2026-12-03: loading together or separately, for every phone (our own tap of the last 5 s is not overwritten) */
     var hvf=docs(snap).filter(function(d){ return d.id==='hvfrom'; })[0];
     if(hvf && hvf.pick && String(hvf.at)!==String(S.hvFromDoc) && (Date.now()-(S.hvFromAt||0)>5000 || Number(hvf.at)===S.hvFromAt)){   /* a new pick (not overwritten by our own tap of the last 5 s) */
       S.hvFromDoc=String(hvf.at); if(hvf.pick!==S.hvFrom){ S.hvFrom=hvf.pick; lsSet('cane-truck-log:hvfrom:'+S.farmId, S.hvFrom); } }
@@ -1341,7 +1342,7 @@ function openEdit(id){
   renderEdit(true);
   var s=document.querySelector('#sheet .close'); if(s) s.focus();
 }
-function closeEdit(){ S.rs=null; S.sbPick=null; S.sbW=null; S.sf=null; S.trkS=null; S.edit=null; S.hv=null; S.wgEdit=null; S.wq=null; S.wgPick=null; S.wtPick=null; $('#sheetWrap').hidden=true; $('#sheet').innerHTML=''; }
+function closeEdit(){ S.rs=null; S.sbPick=null; S.sbW=null; S.sf=null; S.sbWho=null; S.trkS=null; S.edit=null; S.hv=null; S.wgEdit=null; S.wq=null; S.wgPick=null; S.wtPick=null; $('#sheetWrap').hidden=true; $('#sheet').innerHTML=''; }
 function renderEdit(force){
   if(!S.edit) return;
   var exists=S.loads.some(function(l){ return l.id===S.edit.id; });
@@ -1700,11 +1701,11 @@ function renderBoard(){
 function sbOn(){ return !!(S.farmId && HV_WAGONS && wagCfg(S.farmId).mode==='auto' && !S.boardEdit && harvOf(S.farmId).length && lsGet('cane-truck-log:classicBoard')!=='1'); }
 function edgeQuiet(n){ var r=hvRaw(n); return !(S.home && r.edgeAt && Date.now()-r.edgeAt<15*60000); }
 function sbLab(d){ var no=wgNo(d); return (wgLab(d)||'?')+(no&&!d.h2?' #'+no:(d.wid?'':' · '+tr('hand'))); }
-function sbBox(d, i, n, key){ var lbl=i===n-1?tr('Top'):String(i+1);
-  if(!d) return '<span class="sbbx sbe"><span>'+esc(lbl)+'</span></span>';
-  var f=wgFields(d), t=d.t?Number(d.t).toFixed(1)+' t':'', tag=key?'button type="button" data-sbbox="'+esc(key)+'|'+i+'"':'span';
+function sbBox(d, i, n, key, mini){ var lbl=i===n-1?tr('Top'):String(i+1);
+  if(!d) return '<span class="sbbx sbe"><span>'+(mini?'':esc(lbl))+'</span></span>';
+  var f=mini?'':wgFields(d), t=d.t?Number(d.t).toFixed(1)+' t':'', tag=key?'button type="button" data-sbbox="'+esc(key)+'|'+i+'"':'span';
   return '<'+tag+' class="sbbx" style="background:'+wgBg(d)+'"><b>'+esc(sbLab(d))+'</b><span>'+esc([f,t].filter(Boolean).join(' · '))+'</span></'+(key?'button':'span')+'>'; }
-function sbBoxes(arr, n, key){ var a=arr||[], m=Math.max(n, a.length); return '<div class="sbbxs">'+wgOrder(m).map(function(i){ return sbBox(a[i]||null, i, m, key); }).join('')+'</div>'; }
+function sbBoxes(arr, n, key, mini){ var a=arr||[], m=Math.max(n, a.length); return '<div class="sbbxs">'+wgOrder(m).map(function(i){ return sbBox(a[i]||null, i, m, key, mini); }).join('')+'</div>'; }
 function sbReal(x){ var w=x&&x.item&&x.item.wid; return (w && S.home && Number(WTIMES.map[w]))||0; }   /* the Edge 101's own time for the wagon (the line's time is only its place in line) */
 function sbAt(x){ return sbReal(x)||Number(x.at)||0; }
 function sbLate(items){   /* an Edge wagon filled 30 min or more ago, still waiting while trucks went out after it */
@@ -1756,24 +1757,27 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
       '<button type="button" class="btn ghost sm" data-act="sfOpen">'+tr('Start fresh')+'</button></div>'; }
   /* 5. sent today: just the record */
   var L=rsDayLoads().slice().reverse(), shown=S.sbAll?L:L.slice(0,6);
-  h+='<div class="sec-head"><h2>'+tr('Sent today')+' <b>'+L.length+'</b></h2></div>';
+  h+='<div class="sec-head"><h2>'+tr('Sent today')+' <b>'+L.length+'</b></h2>'+(L.length?'<span class="small"><b class="sbrt">t</b> = '+tr('recorder total')+'</span>':'')+'</div>';
   if(!L.length) h+='<p class="small">'+tr('None yet.')+'</p>';
-  else { h+=shown.map(function(l){ return '<div class="sbsent"><button type="button" class="sbsh" data-act="editLoad" data-id="'+esc(l.id)+'"><b>'+esc(l.no)+'</b><span class="small">'+esc(timeOf(l.loadedAt))+(l.mill?' · '+esc(millAbbr(l.mill)):'')+(tonsOf(l)!=null?' · '+f1(tonsOf(l))+' t':'')+'</span></button>'+sbBoxes(l.dumps, Math.max(n,(l.dumps||[]).length), '')+'</div>'; }).join('');
+  else { h+=shown.map(function(l){ return '<div class="sbsent"><button type="button" class="sbsh" data-act="editLoad" data-id="'+esc(l.id)+'"><b>'+esc(l.no)+'</b><span class="small">'+esc(timeOf(l.loadedAt))+(l.mill?' · '+esc(millAbbr(l.mill)):'')+'</span></button>'+sbBoxes(l.dumps, Math.max(n,(l.dumps||[]).length), '', true)+
+      (function(){ var r=recTot(l.dumps), mt=tonsOf(l); return '<span class="sbtot">'+(r.t>0?'<b class="sbrt">'+f1(r.t)+' t</b>':'')+(r.hand?'<small>+'+r.hand+' '+tr('hand')+'</small>':'')+(mt!=null?'<small>'+tr('mill')+' '+f1(mt)+'</small>':'')+'</span>'; })()+'</div>'; }).join('');
     if(L.length>6) h+='<p style="text-align:center"><button type="button" class="linkbtn" data-act="sbAll">'+(S.sbAll?tr('Show fewer'):tr('Show all')+' '+L.length)+'</button></p>'; }
   return h;
 }
 /* pick the truck being loaded: for both machines, or one of them when they load separately */
 function sbOwn(skip){ var o={}, lb=S.loadingBy||{}; Object.keys(lb).forEach(function(k){ if(k!==skip) (lb[k]||[]).forEach(function(x){ if(x!=='*') o[x]=1; }); }); return o; }   /* the machines that have a truck of their own now */
-function sbForNow(){   /* who the next truck tapped is for: what was tapped on this phone in the last 90 s; or, when the machines load separately and one is left without a truck, that machine; or all of them */
-  var cut=hvOpen().map(function(o){ return o.name; }), p=S.sbFor; if(p && Date.now()-p.at<90000 && (p.f==='*' || cut.indexOf(p.f)>=0)) return p.f;
-  var own=sbOwn(), lack=cut.filter(function(hn){ return !own[hn]; }); return (cut.length>1 && lack.length===1) ? lack[0] : '*'; }
+/* 2026-12-03 (5): the machines load one truck together, or each its own truck (Separate). One choice for the whole farm, kept for the day: every phone follows the last one tapped. */
+function sbMode(){ var m=S.loadMode; return (hvOpen().length>1 && m && m.mode==='sep' && m.day===today()) ? 'sep' : '*'; }
+function sbModeSet(v){ if(!S.canWrite || needName() || !S.farmId) return; S.loadMode={ mode:v==='sep'?'sep':'both', day:today(), at:Date.now(), by:byName() }; S.loadModeAt=Date.now();
+  dref('farms/'+S.farmId+'/active/loadmode').set(S.loadMode).catch(function(){}); last.board=''; schedule(); if(S.sbPick) sbPickRender(); }
+function sbModeChips(cut){ if(cut.length<2) return ''; var m=sbMode();
+  return '<div class="sbfor sbfors"><button type="button" data-sbmode="*" aria-pressed="'+(m==='*')+'" style="--c:#444">'+tr(cut.length>2?'All machines':'Both machines')+'</button><button type="button" data-sbmode="sep" aria-pressed="'+(m==='sep')+'" style="--c:#444">'+tr('Separate')+'</button></div>'; }
 /* 2026-12-03 (4): the trucks that are here, as small numbers right on the Board: one tap picks the truck being loaded */
-function sbTiles(any, cut){ var per={}, now=Date.now(), routeMs=S.route*60000, prev=prevUseDay(S.farmId), lb=S.loadingBy||{}, f=sbForNow(), mills=millsOf(S.farmId);
+function sbTiles(any, cut){ var per={}, now=Date.now(), routeMs=S.route*60000, prev=prevUseDay(S.farmId), lb=S.loadingBy||{}, mills=millsOf(S.farmId);
   S.loads.forEach(function(l){ if(l.loadedAt) per[l.truck]=Math.max(per[l.truck]||0, l.loadedAt); });
   var all=farmTrucks().filter(function(t){ return !(lb[t.id]||[]).length && !(hvWagons(t.id)||[]).some(Boolean); }), here=all.filter(function(t){ return !(per[t.id] && now-per[t.id]<routeMs) && truckVisible(t,prev); });
   var h='<div class="sbpk"><div class="lbl">'+tr(any?'Next truck: tap its number':'Tap its number')+'</div>';
-  if(cut.length>1) h+='<div class="sbfor sbfors">'+[['*', tr(cut.length>2?'All machines':'Both machines'), '#444']].concat(cut.map(function(hn){ return [hn, hvCode(hn)+' '+tr('only'), hvColor(hn)]; })).map(function(o){
-      return '<button type="button" data-sbfor2="'+esc(o[0])+'" aria-pressed="'+(f===o[0])+'" style="--c:'+o[2]+'">'+esc(o[1])+'</button>'; }).join('')+'</div>';
+  h+=sbModeChips(cut);
   var btn=function(t){ return '<button type="button" class="sbn" data-sbtap="'+esc(t.id)+'">'+esc(t.no)+'</button>'; };
   if(!here.length) h+='<p class="small" style="margin:0">'+tr('No trucks waiting.')+'</p>';
   else if(mills.length>1) mills.concat(['']).forEach(function(m){ var list=here.filter(function(t){ var a=allowedMills(t), one=isRestricted(t) && a.length===1; return m ? (one && a[0]===m) : !one; });
@@ -1781,20 +1785,19 @@ function sbTiles(any, cut){ var per={}, now=Date.now(), routeMs=S.route*60000, p
   else h+='<div class="sbns">'+here.map(btn).join('')+'</div>';
   if(all.length>here.length) h+='<button type="button" class="linkbtn" data-sbpick="1" style="align-self:flex-start">'+tr('Other trucks')+' ('+(all.length-here.length)+')</button>';
   return h+'</div>'; }
-function sbPickOpen(){ if(!S.canWrite || needName()) return; S.edit=null; S.hv=null; S.wgEdit=null; S.sbPick={ f:sbForNow(), all:false }; $('#sheetWrap').hidden=false; sbPickRender(); }
+function sbPickOpen(){ if(!S.canWrite || needName()) return; S.edit=null; S.hv=null; S.wgEdit=null; S.sbWho=null; S.sbPick={ all:false }; $('#sheetWrap').hidden=false; sbPickRender(); }
 function sbPickRender(){ var p=S.sbPick; if(!p) return; var cut=hvOpen().map(function(o){ return o.name; }), per={}, now=Date.now(), routeMs=S.route*60000, prev=prevUseDay(S.farmId);
   S.loads.forEach(function(l){ if(l.loadedAt) per[l.truck]=Math.max(per[l.truck]||0, l.loadedAt); });
   var avail=farmTrucks().filter(function(t){ return !(per[t.id] && now-per[t.id]<routeMs); }), vis=p.all?avail:avail.filter(function(t){ return truckVisible(t,prev); }), mills=millsOf(S.farmId);
   var h='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Which truck is being loaded?')+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>';
-  if(cut.length>1) h+='<div class="lbl">'+tr('Loading from')+'</div><div class="sbfor"><button type="button" data-sbfor="*" aria-pressed="'+(p.f==='*')+'" style="--c:#444">'+tr(cut.length>2?'All machines':'Both machines')+'</button>'+
-      cut.map(function(hn){ return '<button type="button" data-sbfor="'+esc(hn)+'" aria-pressed="'+(p.f===hn)+'" style="--c:'+hvColor(hn)+'">'+esc(hvCode(hn))+' '+tr('only')+'</button>'; }).join('')+'</div>';
-  var btn=function(t){ var lb=(S.loadingBy||{})[t.id]||[]; return '<button type="button" class="num'+(lb.length?' recent':'')+'" data-sbpk="'+esc(t.id)+'"><b>'+esc(t.no)+'</b><span>'+(lb.length?tr('loading now'):(per[t.id]?'×'+S.loads.filter(function(l){ return l.truck===t.id && l.loadedAt; }).length+' '+tr('today'):''))+'</span></button>'; };
+  h+=sbModeChips(cut);
+  var btn=function(t){ var lb=(S.loadingBy||{})[t.id]||[]; return '<button type="button" class="num'+(lb.length?' recent':'')+'" data-sbtap="'+esc(t.id)+'"><b>'+esc(t.no)+'</b><span>'+(lb.length?tr('loading now'):(per[t.id]?'×'+S.loads.filter(function(l){ return l.truck===t.id && l.loadedAt; }).length+' '+tr('today'):''))+'</span></button>'; };
   if(!vis.length) h+='<p class="small">'+tr('No trucks waiting.')+'</p>';
   else if(mills.length>1){ mills.concat(['']).forEach(function(m){ var list=vis.filter(function(t){ var a=allowedMills(t), one=isRestricted(t) && a.length===1; return m ? (one && a[0]===m) : !one; });
       if(list.length) h+='<div class="lbl" style="margin-top:10px">'+(m?'<span class="sw" style="background:'+millColor(S.farmId,m)+'"></span>'+esc(m):tr('Any mill'))+'</div><div class="grid">'+list.map(btn).join('')+'</div>'; }); }
   else h+='<div class="grid">'+vis.map(btn).join('')+'</div>';
   var out=farmTrucks().filter(function(t){ return per[t.id] && now-per[t.id]<routeMs; }).sort(function(a,b){ return per[a.id]-per[b.id]; });
-  if(out.length) h+='<div class="lbl" style="margin-top:14px">'+tr('Out now (back already? tap it)')+'</div><div class="grid">'+out.map(function(t){ return '<button type="button" class="num route" data-sbpk="'+esc(t.id)+'" style="opacity:.75"><b>'+esc(t.no)+'</b><span>'+tr('left')+' '+esc(timeOf(per[t.id]))+'</span></button>'; }).join('')+'</div>';
+  if(out.length) h+='<div class="lbl" style="margin-top:14px">'+tr('Out now (back already? tap it)')+'</div><div class="grid">'+out.map(function(t){ return '<button type="button" class="num route" data-sbtap="'+esc(t.id)+'" style="opacity:.75"><b>'+esc(t.no)+'</b><span>'+tr('left')+' '+esc(timeOf(per[t.id]))+'</span></button>'; }).join('')+'</div>';
   if(avail.length>vis.length) h+='<p style="text-align:center;margin-top:10px"><button type="button" class="linkbtn" data-sbfor="all">'+tr('Show all trucks')+' ('+(avail.length-vis.length)+')</button></p>';
   $('#sheet').innerHTML=h; }
 function sbEnds(tid, forH){   /* the trucks that stop loading when truck tid is picked for forH ('' = every machine) */
@@ -1812,11 +1815,20 @@ async function sbPickDo(tid, f){ var p=S.sbPick, t=truckById(tid), f0=f||(p&&p.f
   try{
     for(var i=0;i<ends.length;i++){ await rpc('wag_loading_done',{ p_farm:t.farm, p_truck:ends[i] }); delete S.loadingBy[ends[i]]; if(S.loadingTruck===ends[i]) S.loadingTruck='';
       if(part.indexOf(ends[i])>=0){ await rpc('wag_park',{ p_farm:t.farm, p_truck:ends[i] }); delete S.wag[ends[i]]; } }
-    S.sbFor=null;
     await wagTruckOnly(t, forH||'*');
   }catch(e){ fail(e); }
   poke(); last.board=''; schedule(); }
-function sbTapTruck(tid){ if(!S.canWrite || needName()) return; sbPickDo(tid, sbForNow()); }
+function sbTapTruck(tid){ if(!S.canWrite || needName()) return; var cut=hvOpen().map(function(o){ return o.name; });
+  if(sbMode()!=='sep' || cut.length<2){ sbPickDo(tid, '*'); return; }
+  var own=sbOwn(tid), lack=cut.filter(function(hn){ return !own[hn]; });   /* the machines with no truck of their own (not counting this one) */
+  if(lack.length===1){ sbPickDo(tid, lack[0]); return; }
+  sbWhoOpen(tid, lack.length?lack:cut); }
+/* separate, and it could be more than one machine's truck: which machine is loading it? */
+function sbWhoOpen(tid, hs){ var t=truckById(tid); if(!t) return; S.edit=null; S.hv=null; S.wgEdit=null; S.sbPick=null; S.sbWho={ tid:tid }; var lb=S.loadingBy||{};
+  $('#sheet').innerHTML='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Truck')+' '+esc(t.no)+': '+tr('which machine?')+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>'+
+    '<div class="sbwho">'+hs.map(function(hn){ var a=hvState(hn), cur=Object.keys(lb).filter(function(k){ return (lb[k]||[]).indexOf(hn)>=0; }).map(truckById).filter(Boolean)[0];
+      return '<button type="button" data-sbwho="'+esc(hn)+'" style="background:'+hvColor(hn)+'"><b>'+esc(hvCode(hn))+'</b><span>'+esc(a?hvFields(a):'')+(cur?' · '+tr('now truck')+' '+esc(cur.no):'')+'</span></button>'; }).join('')+'</div>';
+  $('#sheetWrap').hidden=false; }
 async function sbSend(tid){ var t=truckById(tid); if(!t) return; var w=hvWagons(tid)||[], k=w.filter(Boolean).length, n=wagN();
   if(!confirmTap('sbsend:'+tid)){ toast(tr('Truck')+' '+t.no+': '+k+' / '+n+' '+tr('wagons. Tap again to send it like that.')); return; }
   await logLoad(t); poke(); last.board=''; schedule(); }
@@ -1861,9 +1873,10 @@ async function sbUndo(){ var u=S.wundo; if(!u || !S.canWrite || needName() || !i
 async function undoInfo(){ if(!isLead() || !S.farmId || !HV_WAGONS) return;
   try{ var r=await rpc('wag_undo_info',{ p_farm:S.farmId }), sig=JSON.stringify(r||null); if(sig!==S.wundoSig){ S.wundoSig=sig; S.wundo=(r && typeof r==='object' && r.what)?r:null; last.board=''; schedule(); } }catch(e){} }
 setInterval(function(){ if(!document.hidden && typeof sbOn==='function' && sbOn()) undoInfo(); }, 45000); setTimeout(undoInfo, 6000);
-document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-sbbox],[data-sbpick],[data-sbpk],[data-sbsend],[data-sbfor],[data-sbwq],[data-sbheld],[data-sbw],[data-sbtap],[data-sbfor2]'); if(!b) return; e.preventDefault(); e.stopPropagation();
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-sbbox],[data-sbpick],[data-sbpk],[data-sbsend],[data-sbfor],[data-sbwq],[data-sbheld],[data-sbw],[data-sbtap],[data-sbmode],[data-sbwho]'); if(!b) return; e.preventDefault(); e.stopPropagation();
   if(b.hasAttribute('data-sbtap')){ sbTapTruck(b.getAttribute('data-sbtap')); return; }
-  if(b.hasAttribute('data-sbfor2')){ S.sbFor={ f:b.getAttribute('data-sbfor2'), at:Date.now() }; last.board=''; schedule(); return; }
+  if(b.hasAttribute('data-sbmode')){ sbModeSet(b.getAttribute('data-sbmode')); return; }
+  if(b.hasAttribute('data-sbwho')){ if(S.sbWho) sbPickDo(S.sbWho.tid, b.getAttribute('data-sbwho')); return; }
   if(b.hasAttribute('data-sbw')) sbWDo(b.getAttribute('data-sbw'));
   else if(b.hasAttribute('data-sbwq')) sbWOpen({ kind:'line', key:b.getAttribute('data-sbwq') });
   else if(b.hasAttribute('data-sbheld')) sbWOpen({ kind:'held', id:b.getAttribute('data-sbheld') });
@@ -6976,7 +6989,11 @@ var ES = {
   'Tap its number':'Toque su número',
   'Next truck: tap its number':'Siguiente camión: toque su número',
   'Other trucks':'Otros camiones',
-  'wagons, not sent yet. Tap again to switch trucks: its wagons go back to waiting.':'carretas, sin mandar. Toque otra vez para cambiar de camión: sus carretas vuelven a esperar.'
+  'wagons, not sent yet. Tap again to switch trucks: its wagons go back to waiting.':'carretas, sin mandar. Toque otra vez para cambiar de camión: sus carretas vuelven a esperar.',
+  'Separate':'Separadas',
+  'which machine?':'¿cuál cosechadora?',
+  'now truck':'ahora camión',
+  'recorder total':'total del registrador'
 };
 var ES_RULES = [
  [/^(\d+) trucks? not used on the last harvest day (?:are|is) hidden\.$/, '$1 camión(es) sin usar el último día de cosecha están ocultos.'],
