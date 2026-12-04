@@ -7146,7 +7146,19 @@ var ES = {
   'held from':'guardado desde',
   'Trucks waiting':'Camiones esperando',
   'No truck loading. Tap a truck number above.':'Ningún camión cargando. Toque un número de camión arriba.',
-  'wagons in':'carretas adentro'
+  'wagons in':'carretas adentro',
+  'Mill vs machine':'Ingenio vs máquina',
+  'Every load the mill weighed beside every wagon the harvester recorders counted, by day. No truck matching: a load nobody tapped still counts.':'Cada carga que pesó el ingenio junto a cada carreta que contaron los registradores de las cosechadoras, por día. Sin emparejar camiones: una carga que nadie tocó cuenta igual.',
+  'Run the latest schema in Supabase to turn this on.':'Corra el último esquema en Supabase para activar esto.',
+  'No harvester on this farm has a recorder sending wagons yet.':'Ninguna cosechadora de esta finca tiene un registrador mandando carretas todavía.',
+  'Last 7 days':'Últimos 7 días',
+  'recorders':'registradores',
+  'days with both':'días con los dos',
+  'Recorders':'Registradores',
+  'Mill vs':'Ingenio vs',
+  'no recorder':'sin registrador',
+  'recorders short':'registradores incompletos',
+  'Mill: the day the mill weighed it. Recorders: the day it was cut. A truck weighed after midnight lands on the next day, so the week is the firmer number.':'Ingenio: el día que lo pesó el ingenio. Registradores: el día que se cortó. Un camión pesado después de medianoche cae en el día siguiente, así que la semana es el número más firme.'
 };
 var ES_RULES = [
  [/^(\d+) trucks? not used on the last harvest day (?:are|is) hidden\.$/, '$1 camión(es) sin usar el último día de cosecha están ocultos.'],
@@ -7504,7 +7516,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-04.1', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-04.2', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -7551,6 +7563,7 @@ var WHATS_NEW=[
   '2026-12-04: Five tabs: Farm, Board, Report, Cane Track and More. All farms and the Mill reports are in the Report; Tools, Setup and Settings are under More. Nothing was taken away.',
   '2026-12-04: Farm tab: a bigger map. Tap a field to pick it, tap more to see them together, tap again to take one off. Only the fields you pick show under the map. Chips over the map zoom to a track or to the fields near you.',
   '2026-12-04: Board (Edge 101): trucks waiting on top, then the truck being loaded (with the recorder tons as each wagon goes in), then the wagons waiting.',
+  '2026-12-04: Farm tab: Mill vs machine. Each day, every load on the mill reports beside every wagon the harvester recorders counted, with the gap and a 7-day total. No truck matching, so loads nobody tapped still count.',
   '2026-12-04: Quota made? On the Board, Hold trucks for tomorrow: trucks sent from then on stay loaded, show as Held for tomorrow, and go on tomorrow\'s report and quota (marked as cut today). Send today undoes one.'
 ];
 var FT={ farm:'', map:{}, mapBusy:{}, loads:{}, loadsBusy:{}, sess:{}, wx:{}, pos:null, posAsked:false, posMsg:'', q:'', track:'', open:'', sect:'', up:null, upBusy:false, upMsg:'', showAll:false, sig:'' };
@@ -8106,6 +8119,7 @@ function ftRender(){
     h+='<div id="ftList"></div>';
   }
   h+='</div>';
+  if(!HVPICK) h+=mvmCard(farm);   /* 2026-12-04: mill vs machine */
   if(mp && !HVPICK) h+=fxCard(farm);
   if(isLead() && !HVPICK) h+=ftMapCard(farm, mp);
   if(!HVPICK) h+=mainH;
@@ -8114,6 +8128,42 @@ function ftRender(){
   ftMapBar(farm, mp);
   ftWxFill(); if(FR.form) ftRecWx();
   var mc=$('#ftMapCard'); if(mc){ mc.hidden=!mp; if(mp){ var mm=$('#ftModes'); if(!S.home && FM_EDGE.indexOf(FM.mode)>=0) FM.mode='cut'; if(mm && !mm.firstChild){ mm.innerHTML=FM_MODES.filter(function(m){ return S.home || FM_EDGE.indexOf(m[0])<0; }).map(function(m){ return '<button type="button" class="fchip" data-fm="'+m[0]+'" aria-pressed="'+(FM.mode===m[0])+'">'+m[1]+'</button>'; }).join(''); } fmDraw(); } }
+}
+var MVM={ d:{}, at:{}, busy:{}, err:{} };
+function mvmLoad(farm){
+  if(MVM.busy[farm] || (MVM.at[farm] && Date.now()-MVM.at[farm]<300000)) return;
+  MVM.busy[farm]=1;
+  rpc('mill_vs_machine',{ p_farm:farm, p_days:14 }).then(function(r){ MVM.d[farm]=r||[]; MVM.err[farm]=''; })
+    .catch(function(e){ MVM.err[farm]=String(e&&e.message||e); MVM.d[farm]=MVM.d[farm]||null; })
+    .then(function(){ MVM.busy[farm]=0; MVM.at[farm]=Date.now(); FT.sig=''; ftRender(); });
+}
+function mvmT(t){ return Math.round(t).toLocaleString()+' t'; }
+function mvmPct(m, r){ var p=(m-r)/r*100; return (p>=0?'+':'')+f1(p)+'%'; }
+/* the recorders count as short when they have under 3/4 of the mill's tons that day (a recorder off or not sending) */
+function mvmOk(x){ return x.mill>0 && x.rec>0 && x.rec>=0.75*x.mill; }
+function mvmCard(farm){
+  if(!isLead()) return '';
+  mvmLoad(farm);
+  var D=MVM.d[farm], h='<div class="card col"><h2>'+tr('Mill vs machine')+'</h2><p class="small">'+tr('Every load the mill weighed beside every wagon the harvester recorders counted, by day. No truck matching: a load nobody tapped still counts.')+'</p>';
+  if(!D){ return h+'<p class="small">'+(MVM.err[farm]?tr('Run the latest schema in Supabase to turn this on.'):tr('Reading…'))+'</p></div>'; }
+  if(!D.some(function(x){ return x.rec>0; })) return h+'<p class="small">'+tr('No harvester on this farm has a recorder sending wagons yet.')+'</p></div>';
+  var wk=D.filter(function(x){ return x.day>mrDayAdd(today(),-8) && mvmOk(x); }), wm=0, wr=0;
+  wk.forEach(function(x){ wm+=+x.mill; wr+=+x.rec; });
+  if(wk.length) h+='<div class="sbsendrow" style="margin:4px 0 10px"><b style="font-size:17px">'+tr('Last 7 days')+': '+tr('mill')+' '+mvmPct(wm,wr)+'</b><span class="small" style="display:block">'+tr('mill')+' '+mvmT(wm)+' · '+tr('recorders')+' '+mvmT(wr)+'</span><span class="small" style="display:block">'+wk.length+' '+tr('days with both')+'</span></div>';
+  /* one row a day: day, then the two tonnages, then the gap; the counts under them (fits a phone) */
+  D.forEach(function(x){
+    var hs=x.byH?Object.keys(x.byH).sort().map(function(k){ return esc(k)+' '+Math.round(x.byH[k].t); }).join(' · '):'';
+    var gap = !(x.mill>0) ? '<span class="small">'+tr('no mill report yet')+'</span>'
+      : !(x.rec>0) ? '<span class="small">'+tr('no recorder')+'</span>'
+      : mvmOk(x) ? '<b style="font-size:16px">'+mvmPct(+x.mill, +x.rec)+'</b>'
+      : '<span class="small">'+tr('recorders short')+'</span>';
+    h+='<div style="border-top:1px solid var(--line,#ddd);padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline">'+
+      '<b>'+esc(mrDay(x.day))+'</b><span style="text-align:right">'+gap+'</span>'+
+      '<span style="grid-column:1/-1">'+tr('Mill')+' '+(x.mill>0?mvmT(+x.mill):'—')+' · '+tr('Recorders')+' '+(x.rec>0?mvmT(+x.rec):'—')+'</span>'+
+      '<span class="small" style="grid-column:1/-1">'+[x.mill>0?x.loads+' '+tr('loads'):'', x.rec>0?x.wagons+' '+tr('wagons')+(hs?' ('+hs+')':''):''].filter(Boolean).join(' · ')+'</span></div>';
+  });
+  h+='<p class="small" style="margin-top:8px">'+tr('Mill: the day the mill weighed it. Recorders: the day it was cut. A truck weighed after midnight lands on the next day, so the week is the firmer number.')+'</p></div>';
+  return h;
 }
 function ftList(){
   var el=$('#ftList'), farm=S.farmId; if(!el) return;
