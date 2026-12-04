@@ -54,6 +54,14 @@ h1{font:700 30px/1 var(--font-display);letter-spacing:.03em;text-transform:upper
 .top{padding-bottom:6px}
 .tab{flex:1;background:var(--raise);border:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:10px;margin-bottom:0;min-height:46px;padding:8px 4px;font-size:16px;font-weight:700;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.2);transition:transform .08s,box-shadow .08s}
 .tabs{flex-wrap:wrap} .tab{flex:1 1 22%;min-width:0}
+/* 2026-12-04: five tabs in one row (Farm, Board, Report, Cane Track, More), a row of choices under them, and a taller Farm map */
+.tabs.t5{flex-wrap:nowrap} .tabs.t5 .tab{flex:1 1 auto;padding:8px 6px;white-space:nowrap}
+.tabs.t5 .nbadge{min-width:16px;padding:0 4px;font-size:11px;line-height:16px}
+@media (max-width:400px){ .tabs.t5 .tab{font-size:14px;padding:8px 3px} }
+#subNav{margin:8px 0 0}
+#ftMapBox{height:62vh;height:min(62vh,640px);min-height:320px}
+#ftSelBar{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#ftSelBar .toolbar{display:flex;gap:8px;margin:0}
 .fmk{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin:0 4px 0 8px;border:1px solid rgba(0,0,0,.25)}   /* 2026-11-24: Farm and Mill tabs: the row wraps instead of running off a phone */
 .tab:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
 .tab[aria-selected="true"]{background:var(--btn-bg);color:var(--btn-ink);border-color:var(--btn-bg);box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 -3px 0 #4FA36B}
@@ -335,11 +343,14 @@ table.vtbl{min-width:0;font-size:14px}
       <button class="tab" role="tab" data-act="tab" data-tab="report" id="tab-report" aria-selected="false" type="button">Report</button>
       <button class="tab" role="tab" data-act="tab" data-tab="mill" id="tab-mill" aria-selected="false" type="button" hidden>Mill</button>
       <button class="tab" role="tab" data-act="tab" data-tab="all" id="tab-all" aria-selected="false" type="button" hidden>All farms</button>
+      <button class="tab" role="tab" data-act="tab" data-tab="cane" id="tab-cane" aria-selected="false" type="button" hidden>Cane Track</button>
+      <button class="tab" role="tab" data-act="tab" data-tab="more" id="tab-more" aria-selected="false" type="button" hidden>More</button>
       <button class="tab" role="tab" data-act="tab" data-tab="tools" id="tab-tools" aria-selected="false" type="button" hidden>Tools</button>
       <button class="tab" role="tab" data-act="tab" data-tab="setup" id="tab-setup" aria-selected="false" type="button" hidden>Setup</button>
       <button class="tab" role="tab" data-act="tab" data-tab="settings" id="tab-settings" aria-selected="false" type="button" hidden>Settings</button>
     </nav>
   </header>
+  <div class="fchips" id="subNav" role="group" aria-label="In this section" hidden></div>
   <div class="banner" id="banner" hidden></div>
   <div id="adminBar" hidden style="margin-top:12px">
     <label class="f">Farm you are viewing<select id="selFarm"></select></label>
@@ -391,9 +402,12 @@ table.vtbl{min-width:0;font-size:14px}
     <section id="view-farm" hidden aria-label="Farm overview" style="display:flex;flex-direction:column;gap:16px">
       <div id="ftPickBar" hidden></div>
       <div class="card col" id="ftMapCard" hidden style="padding:10px">
-        <div class="fchips" role="group" aria-label="Color the fields by" id="ftModes"></div>
-        <div id="ftMapBox" style="height:360px;border-radius:10px;overflow:hidden;margin-top:8px;background:#dfe6df"></div>
+        <div class="fchips" role="group" aria-label="Zoom the map to" id="ftZoom"></div>
+        <div id="ftMapBox" style="border-radius:10px;overflow:hidden;margin-top:8px;background:#dfe6df"></div>
+        <div id="ftSelBar" class="small"></div>
         <div id="ftLegend" class="small" style="margin-top:6px;line-height:1.9"></div>
+        <div class="lbl" style="margin-top:10px">Color the fields by</div>
+        <div class="fchips" role="group" aria-label="Color the fields by" id="ftModes" style="margin-top:6px"></div>
       </div>
       <div id="farmBody" style="display:flex;flex-direction:column;gap:16px"></div>
     </section>
@@ -467,7 +481,7 @@ table.vtbl{min-width:0;font-size:14px}
 
     <section id="view-tools" hidden aria-label="Cane tools" style="display:flex;flex-direction:column;gap:16px">
       <div class="card">
-        <h2>Cane tools</h2>
+        <h2 id="toolsH">Cane tools</h2>
         <div class="fchips" id="toolPick" role="group" aria-label="Pick a tool">
           <button type="button" class="fchip" data-act="toolPick" data-tool="sugar" aria-pressed="true">Cane Track</button>
           <button type="button" class="fchip" data-act="toolPick" data-tool="seasons" aria-pressed="false">Seasons</button>
@@ -646,6 +660,10 @@ var last = { scale:'', board:'', farms:'', roster:'', people:'', report:'', bann
 var confirmKey = null, confirmTimer = null;
 
 /* Administrators sign in with an admin code and see every farm. Crew sign in with their farm's code. */
+/* 2026-12-04: five tabs: Farm, Board, Report, Cane Track, More. Report holds this farm, All farms and the Mill reports; Cane Track (with Seasons)
+   has its own tab; More holds Tools, Setup and Settings. The pages themselves, and who may open each, are as before. */
+var CANE_TOOLS={ sugar:1, seasons:1 };
+function navSec(){ var t=S.tab; return (t==='report'||t==='all'||t==='mill') ? 'report' : t==='tools' ? (CANE_TOOLS[S.tool||'sugar'] ? 'cane' : 'more') : (t==='setup'||t==='settings') ? 'more' : t; }
 function isOffice(){ return S.isAdmin; }
 function isMill(){ return !!S.isMill; }
 function isLead(){ return S.isAdmin || S.isMgr; }
@@ -1463,7 +1481,7 @@ function renderAll(){
   $('#meBtn').hidden=gate||wait;
   if(gate||wait){
     ['board','report','all','tools','setup','settings','me'].forEach(function(v){ $('#view-'+v).hidden=true; });
-    $('#adminBar').hidden=true; renderBanner(); return;
+    $('#adminBar').hidden=true; $('#subNav').hidden=true; renderBanner(); return;
   }
   ftStartup();
   if(resolveFarm()) onFarmChange();
@@ -1471,9 +1489,10 @@ function renderAll(){
   $('#dayLine').innerHTML = esc(dayLabel(today())) + (fn ? ' · <b>'+esc(fn)+'</b>' : '');
   $('#meLabel').textContent = S.profile && S.profile.name ? S.profile.name + ' · ' + roleLabel() : 'Set up your name';
   var ab=$('#adminBar');
-  ab.hidden = !(S.isAdmin && S.farms.length>1 && S.tab!=='me' && S.tab!=='all' && S.tab!=='setup');
-  if(!ab.hidden){ setOptions($('#selFarm'), S.farms.map(function(f){ return [f.id,f.name]; }), S.farmId);
-    var mfm=ftMain(), ml=$('#mainLine'), mh=(mfm && mfm===S.farmId) ? '★ Your main farm. The app opens on it.' : '<button class="btn ghost sm" type="button" data-act="makeMain">★ Make '+esc(farmName(S.farmId))+' my main farm</button>'+(mfm&&farmById(mfm)?' <span>Main farm: '+esc(farmName(mfm))+'</span>':'');
+  ab.hidden = !(S.isAdmin && S.farms.length>1 && S.tab!=='me' && S.tab!=='setup');
+  if(!ab.hidden){ var fo5=S.farms.map(function(f){ return [f.id,f.name]; }); if(S.tab==='report'||S.tab==='all') fo5=[['__all','All farms']].concat(fo5);   /* 2026-12-04: All farms is a choice in the Report */
+    setOptions($('#selFarm'), fo5, S.tab==='all'?'__all':S.farmId);
+    var mfm=ftMain(), ml=$('#mainLine'), mh=S.tab==='all' ? '' : (mfm && mfm===S.farmId) ? '★ Your main farm. The app opens on it.' : '<button class="btn ghost sm" type="button" data-act="makeMain">★ Make '+esc(farmName(S.farmId))+' my main farm</button>'+(mfm&&farmById(mfm)?' <span>Main farm: '+esc(farmName(mfm))+'</span>':'');
     if(ml && ml.getAttribute('data-h')!==mh){ ml.innerHTML=mh; ml.setAttribute('data-h',mh); } }
   /* 2026-11-29: crew on more than one farm: the farm he is on, one tap to switch */
   var cs=$('#crewSw'), cok=S.farmsOk||[], csOn=!S.isAdmin && !S.isMill && cok.length>1 && S.tab!=='me';
@@ -1498,6 +1517,19 @@ function renderAll(){
   if(S.tab==='all' && !(isOffice() || S.isMill)) S.tab='board';
   ['farm','board','report','mill','all','tools','setup','settings','me'].forEach(function(v){ $('#view-'+v).hidden = (S.tab!==v); });
   ['farm','board','report','mill','all','setup','settings'].forEach(function(v){ $('#tab-'+v).setAttribute('aria-selected', S.tab===v ? 'true':'false'); });
+  /* 2026-12-04: administrators and managers see five tabs. The old Mill, All farms, Tools, Setup and Settings buttons stay in the page, hidden, so every link to them still works. */
+  var lead5=isLead() && !S.isMill, sec5=navSec(); S.npend=npend; if(sec5==='more') S.moreAt=S.tab;
+  document.querySelector('.tabs').classList.toggle('t5', lead5);
+  $('#tab-cane').hidden = $('#tab-more').hidden = !lead5;
+  if(lead5){ ['mill','all','tools','setup','settings'].forEach(function(v){ $('#tab-'+v).hidden=true; }); $('#tab-report').setAttribute('aria-selected', sec5==='report'?'true':'false'); }
+  $('#tab-cane').setAttribute('aria-selected', sec5==='cane'?'true':'false'); $('#tab-more').setAttribute('aria-selected', sec5==='more'?'true':'false');
+  var tm5=$('#tab-more'), mh5='More'+(npend?' <span class="nbadge">'+npend+'</span>':''); if(tm5.getAttribute('data-h')!==mh5){ tm5.innerHTML=mh5; tm5.setAttribute('data-h',mh5); }
+  var sn5=$('#subNav'), it5=[];
+  if(lead5 && sec5==='report'){ it5=[['report','This farm']]; if(isOffice() && S.farms.length>1) it5.push(['all','All farms']); it5.push(['mill','Mill reports']); }
+  else if(lead5 && sec5==='more'){ it5=[['tools','Tools'],['setup', isOffice()?'Setup':'Trucks', npend]]; if(S.home) it5.push(['settings','Settings']); }
+  var sh5=it5.map(function(x){ return '<button type="button" class="fchip" data-act="sub" data-go="'+x[0]+'" aria-pressed="'+(S.tab===x[0])+'">'+esc(x[1])+(x[2]?' <span class="nbadge">'+x[2]+'</span>':'')+'</button>'; }).join('');
+  if(sn5.getAttribute('data-h')!==sh5){ sn5.innerHTML=sh5; sn5.setAttribute('data-h',sh5); }
+  sn5.hidden=!sh5;
   wnRender();
   renderBanner();
   if(S.tab==='board') renderBoard();
@@ -2518,6 +2550,9 @@ function dcRender(){
 function toolsShow(){
   if(S.tool==='smoke'){ S.tool='burn'; BN.smokeOn=true; }   /* 2026-11-24: the smoke map lives in the Burn log */
   var t=S.tool||'sugar';
+  var cane5=!!CANE_TOOLS[t]; if(!cane5) S.moreTool=t;   /* 2026-12-04: the Cane Track tab shows Cane Track and Seasons; More > Tools shows the rest */
+  var th5=$('#toolsH'), tt5=cane5?'Cane Track':'Tools'; if(th5){ th5.hidden=cane5; if(th5.getAttribute('data-h')!==tt5){ th5.textContent=tt5; th5.setAttribute('data-h',tt5); } }
+  Array.prototype.forEach.call(document.querySelectorAll('#toolPick .fchip'),function(c){ var ct=c.getAttribute('data-tool'); if(ct==='smoke') return; c.hidden=((!!CANE_TOOLS[ct])!==cane5) || (ct==='wagons' && !(S.home && isLead())); });
   $('#toolTank').hidden=(t!=='tank'); $('#toolSugar').hidden=(t!=='sugar'); $('#toolSeasons').hidden=(t!=='seasons'); $('#toolBurn').hidden=(t!=='burn'); $('#toolYield').hidden=(t!=='yield'); $('#toolDays').hidden=(t!=='days'); $('#toolHarvest').hidden=(t!=='harvest'); $('#toolWagons').hidden=(t!=='wagons');
   var sm=$('#smokeChip'); if(sm) sm.hidden=true; if(false){ S.tool='sugar'; t='sugar'; $('#toolSugar').hidden=false; } $('#toolSmoke').hidden=(t!=='smoke');
   if(t==='smoke'){ var ts=$('#toolSmoke'), src=S.smokeSrc||'smoke-trial.html'; if(ts.getAttribute('data-src')!==src){ ts.setAttribute('data-src',src); ts.innerHTML='<iframe id="smokeFrame" title="Smoke map trial" src="'+esc(src)+'" allow="geolocation" style="width:100%;height:calc(100vh - 230px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>'; } }
@@ -5492,9 +5527,18 @@ document.addEventListener('click', function(e){
   var a=el.getAttribute('data-act');
   switch(a){
     case 'tab':
-      S.tab=el.getAttribute('data-tab'); S.tabTouched=true; last.board=''; if(S.tab!=='farm') HVPICK=null; last.report=''; schedule();
+      S.tab=el.getAttribute('data-tab');
+      if(S.tab==='cane'){ S.tab='tools'; if(!CANE_TOOLS[S.tool||'sugar']) S.tool='sugar'; }   /* 2026-12-04 */
+      else if(S.tab==='more'){ var mw=S.moreAt || (S.npend?'setup':'tools'); S.tab=(mw==='setup' || (mw==='settings' && S.home)) ? mw : 'tools'; if(S.tab==='tools' && CANE_TOOLS[S.tool||'sugar']) S.tool=S.moreTool||'burn'; }
+      S.tabTouched=true; last.board=''; if(S.tab!=='farm') HVPICK=null; last.report=''; schedule();
       if(S.tab==='report') loadReport();
       if(S.tab==='all'){ last.comb=''; loadComb(); }
+      window.scrollTo(0,0); break;
+    case 'sub':   /* 2026-12-04: the row of choices under the tabs (Report: this farm, All farms, Mill reports. More: Tools, Setup, Settings) */
+      var sg=el.getAttribute('data-go'); if(sg==='tools' && CANE_TOOLS[S.tool||'sugar']) S.tool=S.moreTool||'burn';
+      S.tab=sg; S.tabTouched=true; last.board=''; HVPICK=null; last.report=''; schedule();
+      if(sg==='report') loadReport();
+      if(sg==='all'){ last.comb=''; loadComb(); }
       window.scrollTo(0,0); break;
     case 'toolPick': S.tool=el.getAttribute('data-tool'); toolsShow(); break;
     case 'refreshAll': loadComb(); break;
@@ -5722,7 +5766,11 @@ document.addEventListener('change', function(e){
   else if(id==='selField'){ S.active.field=e.target.value; if(mapOk(S.farmId) && S.active.field){ var mo=ftGroups(S.farmId).filter(function(o){ return o.id===S.active.field && (!S.active.track || o.track===S.active.track); }); if(mo.length===1){ S.active.track=mo[0].track||S.active.track; if(mo[0].variety) S.active.variety=mo[0].variety; } } saveActive(); last.board=''; schedule(); }
   else if(id==='selVariety'){ S.active.variety=e.target.value; saveActive(); last.board=''; schedule(); }
   else if(id==='selFarm' && isOffice()){
-    S.profile=Object.assign({name:'',role:'office',farm:''}, S.profile||{}); S.profile.farm=e.target.value; saveProfile(); S.farmTouched=true; schedule();
+    if(e.target.value==='__all'){ S.tab='all'; S.tabTouched=true; last.comb=''; loadComb(); schedule(); }   /* 2026-12-04: All farms, picked like a farm in the Report */
+    else { var same5=(e.target.value===S.farmId);
+      S.profile=Object.assign({name:'',role:'office',farm:''}, S.profile||{}); S.profile.farm=e.target.value; saveProfile(); S.farmTouched=true;
+      if(S.tab==='all'){ S.tab='report'; last.report=''; if(same5) loadReport(); }
+      schedule(); }
   }
   else if(e.target.classList && e.target.classList.contains('pperson')){
     var row=e.target.closest('.ros-row'), sels=row.querySelectorAll('select.pperson');
@@ -7021,7 +7069,19 @@ var ES = {
   'older wagon was never put on a truck':'carreta más vieja nunca se puso en un camión',
   'Tap again to clear':'Toque otra vez para borrar',
   'they stay off the Board.':'quedan fuera del Tablero.',
-  'New version of the Truck Log: tap to update':'Nueva versión del Truck Log: toque para actualizar'
+  'New version of the Truck Log: tap to update':'Nueva versión del Truck Log: toque para actualizar',
+  'Mill reports':'Reportes del molino',
+  'This farm':'Esta finca',
+  'Near me':'Cerca de mí',
+  'Details':'Detalles',
+  'Color the fields by':'Colorear los campos por',
+  'Zoom the map to':'Acercar el mapa a',
+  'In this section':'En esta sección',
+  'Take this field off':'Quitar este campo',
+  'Find a field by its number':'Buscar un campo por su número',
+  'Tap a field on the map to see it here. Tap more fields to see them together.':'Toque un campo en el mapa para verlo aquí. Toque más campos para verlos juntos.',
+  'Tap a field on the map to see it below. Tap more fields to see them together.':'Toque un campo en el mapa para verlo abajo. Toque más campos para verlos juntos.',
+  'Location is off for this site, so Near me cannot find you.':'La ubicación está apagada para este sitio, así que Cerca de mí no puede encontrarlo.'
 };
 var ES_RULES = [
  [/^(\d+) trucks? not used on the last harvest day (?:are|is) hidden\.$/, '$1 camión(es) sin usar el último día de cosecha están ocultos.'],
@@ -7379,7 +7439,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-03.7', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-04.1', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -7422,7 +7482,9 @@ var WHATS_NEW=[
   'Select fields (Farm tab): pick several fields on the list or the map, then see Harvest for all of them together, log one burn, or add one record to all of them.',
   'Weather shows by itself on each field\'s Harvest, Burn and Records. The smoke map now lives in the Burn log (See smoke map) and in each field\'s Burn, for everyone (a projection only).',
   'The mill report is the certified tons and TRS: once a load has it, its tons and TRS cannot be changed in the app, and a load the mill did not core carries the tract\'s TRS and CRS.',
-  'Export (bottom of the Farm tab): every field with this harvest\'s results as a shapefile or GeoJSON for Yote Farmview and other farm programs, and Harvest by field and Field records as CSV for Excel.'
+  'Export (bottom of the Farm tab): every field with this harvest\'s results as a shapefile or GeoJSON for Yote Farmview and other farm programs, and Harvest by field and Field records as CSV for Excel.',
+  '2026-12-04: Five tabs: Farm, Board, Report, Cane Track and More. All farms and the Mill reports are in the Report; Tools, Setup and Settings are under More. Nothing was taken away.',
+  '2026-12-04: Farm tab: a bigger map. Tap a field to pick it, tap more to see them together, tap again to take one off. Only the fields you pick show under the map. Chips over the map zoom to a track or to the fields near you.'
 ];
 var FT={ farm:'', map:{}, mapBusy:{}, loads:{}, loadsBusy:{}, sess:{}, wx:{}, pos:null, posAsked:false, posMsg:'', q:'', track:'', open:'', sect:'', up:null, upBusy:false, upMsg:'', showAll:false, sig:'' };
 var FT_MAIN_KEY='cane-truck-log:mainFarm';
@@ -7943,7 +8005,7 @@ function ftMi(d){ return d==null?'':(d<0.1?'here':(d<10?d.toFixed(1):Math.round(
 function ftRender(){
   var body=$('#farmBody'); if(!body || S.tab!=='farm') return;
   var farm=S.farmId; if(!farm){ body.innerHTML=emptyCard('No farm yet','Add a farm in Setup first.'); return; }
-  if(FT.farm!==farm){ FT.farm=farm; FT.open=''; FT.sect=''; FT.track=''; FT.q=''; FT.showAll=false; FT.up=null; FT.upMsg=''; FT.sig=''; }
+  if(FT.farm!==farm){ FT.farm=farm; FT.open=''; FT.sect=''; FT.track=''; FT.q=''; FT.showAll=false; FT.up=null; FT.upMsg=''; FT.sig=''; FT.sel={}; FT.msect=''; FT.selMode=false; if(typeof FM!=='undefined'){ FM.zoom=lsGet('cane-truck-log:fzoom:'+farm)||''; FM.fit=''; if(FM.zoom.indexOf('track:')===0) FT.track=FM.zoom.slice(6); } }   /* 2026-12-04: the map opens the way you left it */
   if(!(farm in FT.map)) ftLoadMap(farm);
   if(!FT.loads[farm]) ftLoadLoads(farm);
   if(!FR.recs[farm]) ftLoadRecs(farm);
@@ -7968,10 +8030,12 @@ function ftRender(){
   else if(!mp) h+='<p class="small">'+(FT.mapErr?'Run the latest schema.sql in Supabase to turn on field maps.':'No field map yet.')+(isLead()?' Upload the Yote Farmview export below (a zipped shapefile or a .geojson).':' An administrator or manager uploads it.')+'</p>';
   else {
     var trk={}; mp.fields.forEach(function(x){ if(x.track) trk[x.track]=1; });
-    h+='<div class="addrow"><input type="search" id="ftQ" placeholder="Field or track" value="'+esc(FT.q)+'" aria-label="Find a field"><button class="btn ghost sm" type="button" data-ft="near">Nearest first</button></div>'+(HVPICK?'':'<div class="addrow"><button class="btn'+(FT.selMode?'':' ghost')+' sm" type="button" data-fs="'+(FT.selMode?'done':'start')+'">'+(FT.selMode?tr('Done: show them together'):tr('Select fields'))+'</button></div>');
-    var tl=azSort(Object.keys(trk)); if(tl.length>1) h+='<div class="fchips" role="group" aria-label="Track">'+['All'].concat(tl).map(function(t){ var v=t==='All'?'':t; return '<button type="button" class="fchip" data-ft="track" data-v="'+esc(v)+'" aria-pressed="'+(FT.track===v)+'">'+esc(t)+'</button>'; }).join('')+'</div>';
-    h+='<p class="small" id="ftNote">'+esc(FT.posMsg || (FT.pos?'Nearest to you first.':''))+(FT.loadsBusy[farm]?' Reading this harvest\'s loads…':'')+(mp.nextSeason?' Stubble shown for this harvest (the map\'s is next season\'s).':'')+'</p>';
-    if(FT.selMode || ftSelList(farm).length) h+='<div id="ftSel">'+ftSelPanel(farm)+'</div>';   /* 2026-11-27: the group stays on top until Clear */
+    /* 2026-12-04: no list of every field. Tap fields on the map: the ones picked show here, and several picked show together. The search finds one by its number.
+       (Picking a field for a harvester or a burn keeps its nearest-first list.) The tracks are chips over the map now: they zoom it. */
+    h+='<div class="addrow"><input type="search" id="ftQ" placeholder="'+(HVPICK?'Field or track':'Find a field by its number')+'" value="'+esc(FT.q)+'" aria-label="Find a field">'+(HVPICK?'<button class="btn ghost sm" type="button" data-ft="near">Nearest first</button>':'')+'</div>';
+    var pm5=HVPICK ? (FT.posMsg || (FT.pos?'Nearest to you first.':'')) : ((typeof FM!=='undefined' && FM.zoom==='near') ? (/^Location is off/.test(FT.posMsg||'') ? 'Location is off for this site, so Near me cannot find you.' : FT.posMsg) : '');
+    h+='<p class="small" id="ftNote">'+esc(pm5)+(FT.loadsBusy[farm]?' Reading this harvest\'s loads…':'')+(mp.nextSeason?' Stubble shown for this harvest (the map\'s is next season\'s).':'')+'</p>';
+    if(!HVPICK && ftSelList(farm).length>1) h+='<div id="ftSel">'+ftSelPanel(farm)+'</div>';   /* 2026-11-27: the group stays on top until Clear */
     h+='<div id="ftList"></div>';
   }
   h+='</div>';
@@ -7980,32 +8044,35 @@ function ftRender(){
   if(!HVPICK) h+=mainH;
   body.innerHTML=h;
   if(mp) ftList();
+  ftMapBar(farm, mp);
   ftWxFill(); if(FR.form) ftRecWx();
   var mc=$('#ftMapCard'); if(mc){ mc.hidden=!mp; if(mp){ var mm=$('#ftModes'); if(!S.home && FM_EDGE.indexOf(FM.mode)>=0) FM.mode='cut'; if(mm && !mm.firstChild){ mm.innerHTML=FM_MODES.filter(function(m){ return S.home || FM_EDGE.indexOf(m[0])<0; }).map(function(m){ return '<button type="button" class="fchip" data-fm="'+m[0]+'" aria-pressed="'+(FM.mode===m[0])+'">'+m[1]+'</button>'; }).join(''); } fmDraw(); } }
 }
 function ftList(){
   var el=$('#ftList'), farm=S.farmId; if(!el) return;
   var G=ftGroups(farm), A=ftAgg(farm,G), q=String(FT.q||'').trim().toLowerCase();
-  var L=G.filter(function(o){ return (!FT.track || o.track===FT.track) && (!q || (o.id+' '+o.track+' '+o.parts.map(function(p){ return p.field; }).join(' ')).toLowerCase().indexOf(q)>=0); });
+  var L=G.filter(function(o){ return (!HVPICK || !FT.track || o.track===FT.track) && (!q || (o.id+' '+o.track+' '+o.parts.map(function(p){ return p.field; }).join(' ')).toLowerCase().indexOf(q)>=0); });
+  var onMap=!HVPICK && !q; if(onMap) L=G.filter(function(o){ return FT.sel[o.key] || o.key===FT.open; });   /* 2026-12-04: only the fields picked on the map */
   L.forEach(function(o){ o.d=ftDist(o.c); });
   L.sort(function(a,b){ if(FT.selMode){ var sa=FT.sel[a.key]?0:1, sb=FT.sel[b.key]?0:1; if(sa!==sb) return sa-sb; }   /* picking: the picked ones first */
     if(a.d!=null && b.d!=null) return a.d-b.d; return a.track.localeCompare(b.track) || a.id.localeCompare(b.id,undefined,{numeric:true}); });
   var foc=FT.open && FT.sect && !FT.selMode && !HVPICK;   /* 2026-12-01: a field opened: it alone, at the top, with Back */
   if(foc){ var L1=G.filter(function(o){ return o.key===FT.open; }); if(L1.length) L=L1; else foc=false; }
-  var lim=FT.showAll||q||foc?L.length:Math.min(L.length,40), h='';
+  var lim=FT.showAll||q||foc||onMap?L.length:Math.min(L.length,40), h='';
   L.slice(0,lim).forEach(function(o){
     var a=A[o.key], days=Object.keys(a.days).sort(), st=o.stub, op=FT.open===o.key;
     var l2=[o.variety+(o.mixedVar?' +':''), st.text, (Math.round(o.acres*10)/10)+' ac', ftMi(o.d)].filter(Boolean).join(' · ');
     var nrec=ftRecsOf(farm,o.key).length;
     var l3=(days.length?'Cut '+mrDay(days[days.length-1])+(days.length>1?' ('+days.length+' days)':'')+' · '+ftN(a.n)+' load'+(Math.abs(a.n-1)<0.01?'':'s')+(a.tw?' · '+f1(a.tons/(o.acres||1))+' t/ac':''):'Not cut this harvest')+(nrec?' · '+nrec+' record'+(nrec===1?'':'s'):'')+(Object.keys(a.blend||{}).length?' · blended':'');
-    h+='<div class="ros-row" id="ftRow-'+o.key.replace(/[^a-z0-9]/gi,'_')+'" style="grid-template-columns:minmax(0,1fr)"><div class="info"><span class="l1">Field '+esc(o.id)+(o.track?' · '+esc(o.track):'')+(o.parts.length>1?' <span class="small">('+o.parts.length+' parts)</span>':'')+'</span><span class="l2" style="white-space:normal">'+esc(l2)+'</span><span class="l2" style="white-space:normal">'+esc(l3)+'</span></div>'+
-      (HVPICK?'<div class="fchips" style="margin-top:6px"><button type="button" class="fchip" data-ft="pickField" data-k="'+esc(o.key)+'" aria-pressed="'+!!(HVPICK.sel&&HVPICK.sel[o.key])+'">'+(HVPICK.sel&&HVPICK.sel[o.key]?'✓ Picked':'Pick')+'</button></div></div>':FT.selMode?'<div class="fchips" style="margin-top:6px"><button type="button" class="fchip" data-fs="pick" data-k="'+esc(o.key)+'" aria-pressed="'+(!!FT.sel[o.key])+'">'+(FT.sel[o.key]?'✓ Selected':'Select')+'</button></div></div>':
-      '<div class="fchips" style="margin-top:6px">'+[['harvest','Harvest'],['vary','Variability'],['burn','Burn'],['records','Records']].map(function(b){ return '<button type="button" class="fchip" data-ft="sect" data-k="'+esc(o.key)+'" data-v="'+b[0]+'" aria-pressed="'+(op && FT.sect===b[0])+'">'+b[1]+'</button>'; }).join('')+'</div></div>');
+    var offB=(onMap && FT.sel[o.key] && !foc)?'<button type="button" class="btn ghost sm" data-fs="pick" data-k="'+esc(o.key)+'" aria-label="Take this field off" style="align-self:start">✕</button>':'';
+    h+='<div class="ros-row" id="ftRow-'+o.key.replace(/[^a-z0-9]/gi,'_')+'" style="grid-template-columns:minmax(0,1fr)'+(offB?' auto':'')+'"><div class="info"><span class="l1">Field '+esc(o.id)+(o.track?' · '+esc(o.track):'')+(o.parts.length>1?' <span class="small">('+o.parts.length+' parts)</span>':'')+'</span><span class="l2" style="white-space:normal">'+esc(l2)+'</span><span class="l2" style="white-space:normal">'+esc(l3)+'</span></div>'+
+      offB+(HVPICK?'<div class="fchips" style="margin-top:6px"><button type="button" class="fchip" data-ft="pickField" data-k="'+esc(o.key)+'" aria-pressed="'+!!(HVPICK.sel&&HVPICK.sel[o.key])+'">'+(HVPICK.sel&&HVPICK.sel[o.key]?'✓ Picked':'Pick')+'</button></div></div>':FT.selMode?'<div class="fchips" style="margin-top:6px"><button type="button" class="fchip" data-fs="pick" data-k="'+esc(o.key)+'" aria-pressed="'+(!!FT.sel[o.key])+'">'+(FT.sel[o.key]?'✓ Selected':'Select')+'</button></div></div>':
+      '<div class="fchips" style="margin-top:6px;grid-column:1/-1">'+[['harvest','Harvest'],['vary','Variability'],['burn','Burn'],['records','Records']].map(function(b){ return '<button type="button" class="fchip" data-ft="sect" data-k="'+esc(o.key)+'" data-v="'+b[0]+'" aria-pressed="'+(op && FT.sect===b[0])+'">'+b[1]+'</button>'; }).join('')+'</div></div>');
     if(op && !FT.selMode && !HVPICK) h+='<div class="card col" id="ftSecCard" style="margin:6px 0 10px">'+
       '<div class="toolbar" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px"><button class="btn ghost sm" type="button" data-ft="back">‹ '+tr('Back to fields')+'</button><button class="btn ghost sm" type="button" data-ft="secpdf">'+tr('Share PDF')+'</button><button class="btn ghost sm" type="button" data-ft="secpdf" data-view="1">'+tr('Print PDF')+'</button>'+(S.home?'<button class="btn ghost sm" type="button" data-ft="fexp">'+tr('Export points (CSV)')+'</button>':'')+'</div>'+
       ftSection(farm, o, a)+'</div>';
   });
-  if(!L.length) h='<p class="small">No fields match.</p>';
+  if(!L.length) h=onMap?'<p class="small">'+tr('Tap a field on the map to see it here. Tap more fields to see them together.')+'</p>':'<p class="small">No fields match.</p>';
   else if(lim<L.length) h+='<div class="addrow"><button class="btn ghost sm" type="button" data-ft="all">Show all '+L.length+' fields</button></div>';
   el.innerHTML=h;
 }
@@ -8101,7 +8168,9 @@ document.addEventListener('click',function(e){
   else if(a==='pickUse'){ if(HVPICK && HVPICK.kind==='board') bdPickDone(true); else bnPickDone(true); }
   else if(a==='pickNone') hvPickDone('');
   else if(a==='sect'){ var k=el.getAttribute('data-k'), v=el.getAttribute('data-v'), was=FT.open; if(FT.open===k && FT.sect===v){ FT.open=''; FT.sect=''; } else { FT.open=k; FT.sect=v; } if(FR.form && FR.form.key!==FT.open) FR.form=null; FT.smoke=''; FT.sig='';
+    if(FT.open && !HVPICK && !FT.sel[FT.open]){ FT.sel[FT.open]=1; FT.q=''; if(typeof FM!=='undefined') FM.sig=''; }   /* 2026-12-04: a field opened from the search is picked on the map too */
     if(FT.open && !was) FT.backY=window.scrollY; ftRender(); if(FT.open) ftToTop(); else ftBack(); }
+  else if(a==='selGo'){ var tg5=$('#ftSel')||$('#ftList'); if(tg5){ var tp5=document.querySelector('.top'), of5=(tp5&&getComputedStyle(tp5).position==='sticky'?tp5.offsetHeight:0)+8; window.scrollTo({ top:Math.max(0, tg5.getBoundingClientRect().top+window.scrollY-of5), behavior:'smooth' }); } }
   else if(a==='popDetails'){ var pk=el.getAttribute('data-k'); try{ FM.map.closePopup(); }catch(x){} FT.backY=window.scrollY; FT.open=pk; FT.sect='vary'; FT.q=''; FT.sig=''; ftRender(); ftToTop(); }
   else if(a==='popCmp'){ var ck2=el.getAttribute('data-k'); if(FT.sel[ck2]) delete FT.sel[ck2]; else FT.sel[ck2]=1; FT.msect=Object.keys(FT.sel).length?'compare':''; FT.sig=''; FM.sig=''; ftRender();
     var o2=ftGroups(farm).filter(function(x){ return x.key===ck2; })[0]; if(o2 && FM.popup) try{ FM.popup.setContent(fmPopHtml(o2, FM.mode)); }catch(x){} }
@@ -8613,6 +8682,47 @@ function fmVal(mode, o, a, mm){
   return null;
 }
 function fmFmt(mode,v){ return v==null?'–':mode==='mvm'?((v>=0?'+':'')+v.toFixed(1)+'%'):(mode==='sug'?Math.round(v).toLocaleString():(mode==='trs'?Math.round(v):v.toFixed(1))); }
+/* ---------- 2026-12-04: the Farm tab is the map. A tap picks a field; the picked fields (and only those) show under the map ---------- */
+function ftSelTap(k){
+  if(!k) return;
+  if(FT.sel[k]) delete FT.sel[k]; else FT.sel[k]=1;
+  FT.open=''; FT.sect=''; FT.q=''; FT.smoke=''; if(FR.form && !FR.form.multi) FR.form=null;
+  if(Object.keys(FT.sel).length<2){ FT.msect=''; if(FR.form && FR.form.multi) FR.form=null; }
+  FT.sig=''; FM.sig=''; ftRender();
+}
+function fmZoomPts(G, all){
+  var z=FM.zoom||'', pts=[];
+  var add=function(o){ o.parts.forEach(function(p){ p.g.forEach(function(r){ r.forEach(function(pt){ pts.push([pt[1],pt[0]]); }); }); }); };
+  if(z.indexOf('track:')===0){ var t=z.slice(6); G.forEach(function(o){ if(o.track===t) add(o); }); return pts.length?pts:all; }
+  if(z==='near'){ if(!FT.pos) return null;
+    var N=G.map(function(o){ return { o:o, d:ftDist(o.c) }; }).filter(function(x){ return x.d!=null; }).sort(function(a,b){ return a.d-b.d; }).slice(0,6);
+    if(!N.length) return all; N.forEach(function(x){ add(x.o); }); if(N[0].d<2) pts.push([FT.pos.lat,FT.pos.lon]);   /* you too, when you are within 2 miles */
+    return pts; }
+  return all;
+}
+/* the chips over the map (zoom) and the line under it (what is picked) */
+function ftMapBar(farm, mp){
+  var z=$('#ftZoom'), sb=$('#ftSelBar'); if(!z || !sb) return;
+  if(!mp || !mp.fields){ return; }
+  if((FM.zoom||'').indexOf('track:')===0 && FT.track!==FM.zoom.slice(6)) FM.zoom='';   /* the track was let go somewhere else (picking a field for a harvester starts from the whole farm) */
+  var trk={}; mp.fields.forEach(function(x){ if(x.track) trk[x.track]=1; }); var tl=azSort(Object.keys(trk)), zc=[['','Whole farm']];
+  if(tl.length>1) tl.forEach(function(t){ zc.push(['track:'+t, t]); });
+  if((FM.zoom||'').indexOf('track:')===0 && (tl.length<2 || tl.indexOf(FM.zoom.slice(6))<0)){ FM.zoom=''; FT.track=''; }   /* a track the map no longer has */
+  if(navigator.geolocation) zc.push(['near','Near me']);
+  var zh=zc.map(function(c){ return '<button type="button" class="fchip" data-fz="'+esc(c[0])+'" aria-pressed="'+((FM.zoom||'')===c[0])+'">'+esc(c[1])+'</button>'; }).join('');
+  if(z.getAttribute('data-h')!==zh){ z.innerHTML=zh; z.setAttribute('data-h',zh); }
+  var L=HVPICK?[]:ftSelList(farm), sh='';
+  if(HVPICK) sh='';
+  else if(!L.length) sh='<span>'+tr('Tap a field on the map to see it below. Tap more fields to see them together.')+'</span>';
+  else { var ac=0; L.forEach(function(o){ ac+=o.acres||0; });
+    var who=L.length===1 ? '<b>Field '+esc(L[0].id)+(L[0].track?' · '+esc(L[0].track):'')+'</b> · '+esc([L[0].variety+(L[0].mixedVar?' +':''), L[0].stub.text, (Math.round(ac*10)/10)+' ac'].filter(Boolean).join(' · '))
+      : '<b>'+L.length+' fields · '+f1(ac)+' ac</b>: '+esc(L.map(function(o){ return o.id+(o.track?' '+o.track:''); }).join(', '));
+    sh='<span>'+who+'</span><span class="toolbar"><button type="button" class="btn ghost sm" data-ft="selGo">'+tr('Details')+'</button><button type="button" class="btn ghost sm" data-fs="clear">'+tr('Clear')+'</button></span>'; }
+  if(sb.getAttribute('data-h')!==sh){ sb.innerHTML=sh; sb.setAttribute('data-h',sh); }
+  sb.hidden=!sh;
+}
+document.addEventListener('click',function(e){ var el=e.target.closest && e.target.closest('[data-fz]'); if(!el) return;
+  var v=el.getAttribute('data-fz')||''; FM.zoom=v; FM.fit=''; try{ lsSet('cane-truck-log:fzoom:'+S.farmId, v); }catch(x){} FT.track=v.indexOf('track:')===0?v.slice(6):''; if(v==='near') ftLocate(true); FT.sig=''; FM.sig=''; ftRender(); });
 function fmDraw(){
   var box=$('#ftMapBox'), farm=S.farmId, mp=FT.map[farm];
   if(!box) return;
@@ -8624,14 +8734,14 @@ function fmDraw(){
   var YK=farm+'|'+FMY.days, YD=mode==='ymap'?FMY.data[YK]:null; if(mode==='ymap' && (!YD || Date.now()-YD.at>10*60000)) fmLoadYield(farm);
   if(mode==='ymap') ymFilesLoad(farm);
   if(mode==='ymap' && !FT.loads[farm]) ftLoadLoads(farm);
-  var sig=JSON.stringify([farm, mode, YK, YD&&YD.at, mode==='ymap'?[FMY.ver, FMY.live]:0, G.length, (FT.loads[farm]||[]).length, MM&&Object.keys(MM.t).length, !!mp.nextSeason, FT.open, FT.selMode, Object.keys(FT.sel).join(','), HVPICK&&Object.keys(HVPICK.sel||{}).join(','), FT.pos&&[FT.pos.lat.toFixed(4),FT.pos.lon.toFixed(4)], FM.pop||'', FT.msect]);
+  var sig=JSON.stringify([farm, mode, YK, YD&&YD.at, mode==='ymap'?[FMY.ver, FMY.live]:0, G.length, (FT.loads[farm]||[]).length, MM&&Object.keys(MM.t).length, !!mp.nextSeason, FT.open, FT.selMode, Object.keys(FT.sel).join(','), HVPICK&&Object.keys(HVPICK.sel||{}).join(','), FT.pos&&[FT.pos.lat.toFixed(4),FT.pos.lon.toFixed(4)], FM.pop||'', FT.msect, FM.zoom||'', FM.fit||'']);
   if(sig===FM.sig && FM.map) return; FM.sig=sig;
   fmLeaflet().then(function(){
     if(!$('#ftMapBox')) return;
     if(!FM.map || !document.body.contains(FM.map.getContainer())){
       FM.map=L.map('ftMapBox',{ zoomControl:true, attributionControl:true, tap:true });
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{ maxZoom:19, attribution:'Imagery © Esri' }).addTo(FM.map);
-      FM.layer=L.layerGroup().addTo(FM.map); FM.fit='';
+      FM.layer=L.layerGroup().addTo(FM.map); FM.fit=''; FM.viewFarm='';
     }
     FM.layer.clearLayers();
     var YT=[], YL={}, FSt=null, FStT=null;   /* 2026-11-29: the yield layers shown: the live Edge 101 map and the files picked, one color scale for all */
@@ -8659,13 +8769,13 @@ function fmDraw(){
       else if(v==null){ fill='#ffffff'; op=0.08; }
       else if(mode==='mvm'){ fill=FM_DIV[fmMvmCls(v)]; op=0.7; }
       else { fill=ramp[cls(v)]; op=0.7; }
-      var sel=(HVPICK&&HVPICK.sel)?!!HVPICK.sel[o.key]:FT.selMode?!!FT.sel[o.key]:(FT.open===o.key || FM.pop===o.key || (FT.msect==='compare' && !!FT.sel[o.key]));
+      var sel=(HVPICK&&HVPICK.sel)?!!HVPICK.sel[o.key]:HVPICK?false:(!!FT.sel[o.key] || FT.open===o.key);   /* 2026-12-04: the fields picked on the map stay outlined */
       o.parts.forEach(function(p){
         var ll=p.g.map(function(r){ return r.map(function(pt){ return [pt[1],pt[0]]; }); });
         ll.forEach(function(r){ r.forEach(function(x){ bounds.push(x); }); });
-        var poly=L.polygon(ll,{ color:sel?'#ffffff':'#1a2a1f', weight:sel?3:1, fillColor:fill, fillOpacity:op });
+        var poly=L.polygon(ll,{ color:sel?'#ffffff':'#1a2a1f', weight:sel?4:1, fillColor:fill, fillOpacity:(sel && op>=0.3)?Math.min(0.9,op+0.25):op });
         poly.bindTooltip('Field '+o.id+(o.track?' · '+o.track:'')+(mode==='ymap'?ymTip(o,a,FSt):mode==='mvm'&&v!=null?' · machine '+f1(MM.t[o.key])+' t · mill '+f1(a.tw)+' t · mill '+fmFmt(mode,v):mode!=='cut'?' · '+fmFmt(mode,v):(cut?' · cut':'')),{ sticky:true });
-        poly.on('click',function(){ if(HVPICK){ pkToggle(o.key); return; } if(FT.selMode){ if(FT.sel[o.key]) delete FT.sel[o.key]; else FT.sel[o.key]=1; FT.sig=''; FM.sig=''; ftRender(); return; } FT.backY=window.scrollY; FT.open=o.key; FT.sect='vary'; FT.q=''; FT.sig=''; ftRender(); ftToTop(); });   /* 2026-12-01: its details (Variability) at the top, with Back */
+        poly.on('click',function(){ if(HVPICK){ pkToggle(o.key); return; } ftSelTap(o.key); });   /* 2026-12-04: a tap picks the field (a tap again takes it off); what is picked shows under the map */
         FM.layer.addLayer(poly); if(sel) try{ poly.bringToFront(); }catch(e){}
       });
     });
@@ -8719,7 +8829,9 @@ function fmDraw(){
       FM.yldCuts=[yq, yc, WY.filter(function(y){ return y.mt; }).length, WY.length]; }
     if(mode==='ymap' && FMY.fit && FMY.pts[FMY.fit] && FMY.pts[FMY.fit].pts && FMY.pts[FMY.fit].pts.length){ var fb=FMY.pts[FMY.fit].pts.map(function(p){ return [p[0],p[1]]; }); FMY.fit=null; setTimeout(function(){ try{ FM.map.fitBounds(fb,{ padding:[20,20] }); }catch(e){} },80); }
     if(FT.pos) FM.layer.addLayer(L.circleMarker([FT.pos.lat,FT.pos.lon],{ radius:7, color:'#fff', weight:2, fillColor:'#2e86de', fillOpacity:1 }).bindTooltip('You'));
-    if(FM.fit!==farm && bounds.length){ FM.map.fitBounds(bounds,{ padding:[10,10] }); FM.fit=farm; }
+    var zk5=farm+'|'+(FM.zoom||''), zb5=fmZoomPts(G, bounds);   /* 2026-12-04: the whole farm, one track, or the fields near you */
+    if(FM.fit!==zk5 && zb5 && zb5.length){ FM.map.fitBounds(zb5,{ padding:[12,12], maxZoom:17 }); FM.fit=zk5; FM.viewFarm=farm; }
+    else if(FM.viewFarm!==farm && bounds.length){ FM.map.fitBounds(bounds,{ padding:[12,12] }); FM.viewFarm=farm; }   /* Near me, before the phone has said where it is: the whole farm meanwhile */
     setTimeout(function(){ try{ FM.map.invalidateSize(); }catch(e){} },60);
     /* the key under the map */
     var lg=$('#ftLegend'); if(!lg) return;
@@ -8826,7 +8938,7 @@ function ftSelPanel(farm){
   L.forEach(function(o){ var a=A[o.key]; ac+=o.acres||0; n2+=a.n; tons+=a.tw; cT+=a.cT; trsT+=a.trs; bT+=a.bT; bx+=a.brix; fT+=a.fT; fb+=a.fiber; });
   var trs=cT?trsT/cT:null;
   h+='<p class="small"><b>'+n+' field'+(n===1?'':'s')+' · '+f1(ac)+' ac</b>: '+esc(L.map(function(o){ return o.id+(o.track?' '+o.track:''); }).join(', '))+'</p>';
-  h+='<div class="fchips">'+[['vary','Variability'],['compare','Compare'],['harvest','Harvest'],['burn','Burn'],['records','Records']].map(function(b){ return '<button type="button" class="fchip" data-fs="sect" data-v="'+b[0]+'" aria-pressed="'+(FT.msect===b[0])+'">'+b[1]+'</button>'; }).join('')+(FT.selMode?'':'<button type="button" class="btn ghost sm" data-fs="start">'+tr('Add or take off fields')+'</button>')+'<button type="button" class="btn ghost sm" data-fs="clear">'+tr('Clear')+'</button></div>';
+  h+='<div class="fchips">'+[['vary','Variability'],['compare','Compare'],['harvest','Harvest'],['burn','Burn'],['records','Records']].map(function(b){ return '<button type="button" class="fchip" data-fs="sect" data-v="'+b[0]+'" aria-pressed="'+(FT.msect===b[0])+'">'+b[1]+'</button>'; }).join('')+'<button type="button" class="btn ghost sm" data-fs="clear">'+tr('Clear')+'</button></div>';
   var c=L[0].c; if(c && FT.msect) h+='<p class="small" data-wxnow="'+c[0]+','+c[1]+'">Getting the weather…</p>';
   var sum=ftN(n2)+' loads · '+(tons?f1(tons)+' tons · '+f1(tons/(ac||1))+' t/ac':'no mill tons yet')+(trs!=null?' · TRS '+Math.round(trs)+' · '+Math.round(tons*trs/(ac||1)).toLocaleString()+' lb sugar/ac':'')+(bT?' · brix '+(bx/bT).toFixed(1):'')+(fT?' · fiber '+(fb/fT).toFixed(1):'');
   if(FT.msect==='vary'){ var vg=vyGroup(farm, L);
@@ -8866,8 +8978,8 @@ document.addEventListener('click',function(e){
   var a=el.getAttribute('data-fs'), farm=S.farmId;
   if(a==='start'){ FT.selMode=true; FT.open=''; FT.sect=''; FT.msect=''; FR.form=null; }
   else if(a==='done'){ FT.selMode=false; if(!FT.msect) FT.msect='harvest'; }   /* 2026-11-27: Done keeps the group (Clear lets it go) */
-  else if(a==='clear'){ FT.sel={}; FT.msect=''; FT.smoke=''; FT.selMode=false; if(FR.form&&FR.form.multi) FR.form=null; }
-  else if(a==='pick'){ var k=el.getAttribute('data-k'); if(FT.sel[k]) delete FT.sel[k]; else FT.sel[k]=1; }
+  else if(a==='clear'){ FT.sel={}; FT.msect=''; FT.smoke=''; FT.selMode=false; FT.open=''; FT.sect=''; FT.q=''; FR.form=null; }
+  else if(a==='pick'){ ftSelTap(el.getAttribute('data-k')); return; }
   else if(a==='sect'){ var v=el.getAttribute('data-v'); FT.msect=FT.msect===v?'':v; FT.smoke=''; if(FR.form&&FR.form.multi) FR.form=null; }
   else if(a==='smoke'){ FT.smoke='multi'; }
   else if(a==='smokeHide'){ FT.smoke=''; }
