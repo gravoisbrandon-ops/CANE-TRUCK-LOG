@@ -1811,15 +1811,16 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
   var lbOf=function(t){ return (S.loadingBy||{})[t.id]||[]; }, ownH={};
   Object.keys(S.loadingBy||{}).forEach(function(k){ (S.loadingBy[k]||[]).forEach(function(x){ if(x!=='*') ownH[x]=1; }); });
   var lt=farmTrucks().filter(function(t){ return lbOf(t).length || (hvWagons(t.id)||[]).some(Boolean); });
+  if(S.canWrite) h+='<div class="sec-head"><h2>'+tr('Trucks waiting')+'</h2></div>'+sbTiles(lt.some(function(t){ return lbOf(t).length; }), cut);   /* 2026-12-04: on top */
   h+='<div class="sec-head"><h2>'+tr('Truck being loaded')+'</h2></div>';
+  if(!lt.length) h+='<p class="small" style="margin:0 0 8px">'+tr('No truck loading. Tap a truck number above.')+'</p>';
   lt.forEach(function(t){ var lb=lbOf(t), w=hvWagons(t.id)||Array(n).fill(null), k=w.filter(Boolean).length, full=k>=n, who=S.loadingWho&&S.loadingWho[t.id];
     var srv=lb.indexOf('*')>=0?cut.filter(function(hn){ return !ownH[hn]; }):[];   /* a shared truck gets the machines that have no truck of their own */
     var from=!lb.length?tr('not loading now'):lb.indexOf('*')<0?lb.map(hvCode).join(' + ')+' '+tr('only'):(srv.length>=cut.length?(cut.length>2?tr('all machines'):cut.length>1?tr('both machines'):''):srv.length?srv.map(hvCode).join(' + ')+' '+tr('only'):tr('not loading now'));
     h+='<div class="sbtk"'+(lb.length?'':' style="border-color:#c98a00;background:#fffaf0"')+'><div class="sbtkh"><b class="sbno">'+esc(t.no)+'</b><span class="small">'+esc([from, truckMill(t)||''].filter(Boolean).join(' · '))+(who&&who.by?'<br>'+tr('picked by')+' '+esc(who.by)+(who.at?' · '+esc(timeOf(who.at)):''):'')+'</span></div>'+
-      sbBoxes(w, n, 'board|'+t.id)+(full?'<div class="sbsendrow">'+wagSendHtml(t)+'</div>':'')+
+      sbBoxes(w, n, 'board|'+t.id)+(full?'<div class="sbsendrow">'+wagSendHtml(t)+'</div>':(k?'<div class="sbsendrow">'+recTotHtml(w, true)+'<span class="small" style="text-align:center;display:block">'+k+' / '+n+' '+tr('wagons in')+'</span></div>':''))+
       (S.canWrite&&!full?'<div class="sbbtns">'+(k?'<button type="button" class="btn sm" data-sbsend="'+esc(t.id)+'">'+tr('Send it now')+' ('+k+' / '+n+')</button>':'')+
         '<button type="button" class="btn ghost sm" data-park="'+esc(t.id)+'">'+(k?tr('Not here: back to waiting'):tr('Not this truck'))+'</button></div>':'')+'</div>'; });
-  if(S.canWrite) h+=sbTiles(lt.some(function(t){ return lbOf(t).length; }), cut);
   /* 3. the wagons waiting, in the order they go */
   h+='<div class="sec-head"><h2>'+tr('Wagons waiting')+' <b>'+items.length+'</b></h2>'+(items.length?'<span class="small">'+tr('in the order they go')+'</span>':'')+'</div><div class="card sbw">';
   h+=items.length?'<div class="sbwl">'+items.map(sbChip).join('')+'</div><p class="small" style="margin:8px 0 0">'+tr('Tap a wagon that did not dump, or that already went.')+'</p>':'<p class="small" style="margin:0">'+tr('No full wagons waiting')+'</p>';
@@ -7142,7 +7143,10 @@ var ES = {
   'Tap again to send it today.':'Toque otra vez para enviarlo hoy.',
   'is already held for tomorrow, loaded at':'ya está guardado para mañana, cargado a las',
   'Held from':'Guardado desde',
-  'held from':'guardado desde'
+  'held from':'guardado desde',
+  'Trucks waiting':'Camiones esperando',
+  'No truck loading. Tap a truck number above.':'Ningún camión cargando. Toque un número de camión arriba.',
+  'wagons in':'carretas adentro'
 };
 var ES_RULES = [
  [/^(\d+) trucks? not used on the last harvest day (?:are|is) hidden\.$/, '$1 camión(es) sin usar el último día de cosecha están ocultos.'],
@@ -7546,6 +7550,7 @@ var WHATS_NEW=[
   'Export (bottom of the Farm tab): every field with this harvest\'s results as a shapefile or GeoJSON for Yote Farmview and other farm programs, and Harvest by field and Field records as CSV for Excel.',
   '2026-12-04: Five tabs: Farm, Board, Report, Cane Track and More. All farms and the Mill reports are in the Report; Tools, Setup and Settings are under More. Nothing was taken away.',
   '2026-12-04: Farm tab: a bigger map. Tap a field to pick it, tap more to see them together, tap again to take one off. Only the fields you pick show under the map. Chips over the map zoom to a track or to the fields near you.',
+  '2026-12-04: Board (Edge 101): trucks waiting on top, then the truck being loaded (with the recorder tons as each wagon goes in), then the wagons waiting.',
   '2026-12-04: Quota made? On the Board, Hold trucks for tomorrow: trucks sent from then on stay loaded, show as Held for tomorrow, and go on tomorrow\'s report and quota (marked as cut today). Send today undoes one.'
 ];
 var FT={ farm:'', map:{}, mapBusy:{}, loads:{}, loadsBusy:{}, sess:{}, wx:{}, pos:null, posAsked:false, posMsg:'', q:'', track:'', open:'', sect:'', up:null, upBusy:false, upMsg:'', showAll:false, sig:'' };
