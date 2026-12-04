@@ -976,6 +976,7 @@ function subLoads(){
   var key = S.farmId ? S.farmId+'|'+today() : '';
   if(key===S.loadsKey) return;
   if(S.unsubLoads){ S.unsubLoads(); S.unsubLoads=null; }
+  if(S.unsubHeld){ S.unsubHeld(); S.unsubHeld=null; } S.held=[]; S.holdNext=null;
   S.loadsKey=key; S.loads=[]; S.loadsDay=today(); last.board=''; last.report='';
   if(S.unsubActive){ S.unsubActive(); S.unsubActive=null; }
   if(S.unsubQuota){ S.unsubQuota(); S.unsubQuota=null; }
@@ -984,6 +985,7 @@ function subLoads(){
   if(!key) return;
   S.unsubActive = col('farms/'+S.farmId+'/active').onSnapshot(function(snap){
     var a=docs(snap).filter(function(d){ return d.id==='now'; })[0];
+    var hn5=docs(snap).filter(function(d){ return d.id==='holdnext'; })[0]; S.holdNext=hn5||null;   /* 2026-12-04 */
     S.active = a ? { track:a.track||'', field:a.field||'', variety:a.variety||'' } : { track:'', field:'', variety:'' };
     var ldd=docs(snap).filter(function(d){ return d.id==='loading'; })[0], fresh=function(x){ return x && x.truck && Date.now()-(x.at||0)<90*60000; };   /* 2026-11-26: a truck tapped and never loaded stops loading after 90 min */
     S.loadingTruck=fresh(ldd)?ldd.truck:''; S.loadingBy={}; S.loadingWho={};   /* truck -> the harvesters loading it ('*' = the shared truck); who picked it */
@@ -1008,6 +1010,8 @@ function subLoads(){
   S.unsubLoads = col(loadsPath(S.farmId,S.loadsDay)).limit(1000).onSnapshot(function(snap){
     S.loads = docs(snap); schedule();
   }, function(e){ S.err = e && e.code; schedule(); });
+  /* 2026-12-04: trucks held for tomorrow are already on tomorrow's list */
+  S.unsubHeld = col(loadsPath(S.farmId,dayAdd(S.loadsDay,1))).limit(300).onSnapshot(function(snap){ S.held = docs(snap); last.board=''; schedule(); }, function(){});
 }
 function loadDest(){
   S.dest={mill:''};
@@ -1088,6 +1092,38 @@ function carryNow(){
 function quotaMet(all){ var q=S.quota; if(!q || q.day!==today() || !q.items) return false;
   return Object.keys(q.items).every(function(k){ var it=q.items[k], rr=all.filter(function(l){ return k==='_farm' || String(l.mill||'').toLowerCase()===k.toLowerCase(); });
     return (it.tons && sumTons(rr)>=it.tons) || (it.loads && rr.length>=it.loads); }); }
+/* ---------- 2026-12-04: once quota is made, trucks can be loaded and held for tomorrow. One switch on the Board (all phones follow it,
+   today only): a truck sent while it is on is logged on tomorrow's date (tomorrow's report and quota, the mill's date), marked as cut
+   today, and sits on the Board as held instead of going back to waiting. Works the same for a truck tapped or one sent by itself. ---------- */
+function holdOn(){ var h=S.holdNext; return !!(h && h.on && h.day===today()); }
+function heldNow(){ return (S.held||[]).filter(function(l){ return l.held && l.heldFrom===today(); }).sort(function(a,b){ return (a.loadedAt||0)-(b.loadedAt||0); }); }
+function heldTruck(id){ var L=heldNow().filter(function(l){ return l.truck===id; }); return L.length?L[L.length-1]:null; }
+async function holdSet(on){
+  if(!S.canWrite || needName()) return; var d={ day:today(), on:!!on, by:byName(), at:Date.now() }; S.holdNext=d; last.board=''; schedule();
+  try{ await dref('farms/'+S.farmId+'/active/holdnext').set(d); toast(on?tr('Trucks sent from now are held for tomorrow.'):tr('Trucks sent from now go to the mill today.')); }catch(e){ fail(e); }
+}
+async function heldToToday(id){   /* held by mistake: it goes to the mill today after all */
+  var l=heldNow().filter(function(x){ return x.id===id; })[0]; if(!l || !S.canWrite || needName()) return;
+  var f=l.farm||S.farmId, r=Object.assign({}, l); delete r.id; delete r.held; delete r.heldFrom; if(r.cutDay===today()) delete r.cutDay; r.day=today(); r.editedBy=byName();
+  try{ await dref(loadsPath(f,today())+'/'+id).set(r); await dref(loadsPath(f,dayAdd(today(),1))+'/'+id)['delete'](); S.held=(S.held||[]).filter(function(x){ return x.id!==id; }); last.board=''; schedule(); toast(tr('Truck')+' '+(l.no||'')+' '+tr('goes on today\'s report.')); }catch(e){ fail(e); }
+}
+function holdHtml(){
+  if(!S.farmId) return '';
+  var on=holdOn(), H=heldNow();
+  if(!(on || H.length || (S.canWrite && quotaMet()))) return '';
+  var h='<div class="card" style="border-left:8px solid #2e86de;display:flex;flex-direction:column;gap:8px">';
+  h+='<b>'+(on?tr('Holding trucks for tomorrow'):tr('Quota made'))+'</b>';
+  h+='<p class="small" style="margin:0">'+(on?tr('Each truck sent now stays here loaded. It goes on tomorrow\'s report and quota, marked as cut today.'):tr('Trucks sent from now on:'))+'</p>';
+  if(S.canWrite) h+='<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn'+(on?' ghost':'')+' sm" type="button" data-act="holdOff" aria-pressed="'+(!on)+'">'+tr('Go to the mill today')+'</button><button class="btn'+(on?'':' ghost')+' sm" type="button" data-act="holdOn" aria-pressed="'+on+'">'+tr('Hold trucks for tomorrow')+'</button></div>';
+  if(H.length){
+    h+='<div class="lbl" style="margin-top:4px">'+tr('Held for tomorrow')+' · '+H.length+'</div>';
+    h+=H.map(function(l){ var wg=(l.dumps||[]).filter(Boolean).length;
+      var info=[l.mill||'', tr('loaded')+' '+timeOf(l.loadedAt), wg?wg+' '+tr(wg>1?'wagons':'wagon'):'', l.field?(tr('Field')+' '+l.field):''].filter(Boolean).join(' · ');
+      return '<div class="ros-row" style="grid-template-columns:auto minmax(0,1fr) auto"><b style="font-size:20px">'+esc(l.no||'')+'</b><span class="small">'+esc(info)+'</span>'+
+        (S.canWrite&&isLead()?'<button class="btn ghost sm" type="button" data-act="heldToday" data-id="'+esc(l.id)+'">'+(confirmKey==='heldToday:'+l.id?tr('Tap again'):tr('Send today'))+'</button>':'<span></span>')+'</div>'; }).join('');
+  }
+  return h+'</div>';
+}
 function carryHtml(all){
   if(!HV_WAGONS) return '';
   var c=S.carry, td=today(), cn=carryNow();
@@ -1312,7 +1348,9 @@ async function logLoad(t){
   var now=Date.now();
   if(S.lastTap[t.id] && now-S.lastTap[t.id]<2000){ toast('Truck '+t.no+' was just logged.'); return; }
   S.lastTap[t.id]=now;
-  var wd=today(), ref=col(loadsPath(t.farm,wd)).doc();
+  var hold5=holdOn(), hl5=hold5?heldTruck(t.id):null;
+  if(hl5 && Date.now()-(hl5.loadedAt||0)<S.route*60000 && !window.confirm(tr('Truck')+' '+t.no+' '+tr('is already held for tomorrow, loaded at')+' '+timeOf(hl5.loadedAt)+'. '+tr('Is this a new load?'))) return;
+  var wd=hold5?dayAdd(today(),1):today(), ref=col(loadsPath(t.farm,wd)).doc();   /* 2026-12-04: held for tomorrow: on tomorrow's list */
   var rec={ truck:t.id, no:t.no, farm:t.farm, hauler:t.hauler||'', track:S.active.track||'', field:S.active.field||'', variety:S.active.variety||'', mill:mill, loadedAt:now, loadedBy:byName(), day:wd };
   var dm=hvDefaultDumps(), nOpen=hvOpen().length, wgd=hvWagons(t.id), tapped=!!(wgd && wgd.some(Boolean)); PTS_BUF=[];
   if(dm && !HV_WAGONS && hvPick()==='*' && nOpen>1){   /* both (or all) harvesters loading this truck */
@@ -1336,7 +1374,8 @@ async function logLoad(t){
       fl.forEach(function(p){ var k=ftKey(p.track,p.field); if(!bl[k]){ bl[k]={ track:p.track||'', field:p.field||'', variety:p.variety||'', stubble:(p.stubble==null?'':p.stubble), share:0 }; bo.push(k); } bl[k].share+=1/fl.length; }); });
     if(bo.length>1 && nd){ rec.split=bo.map(function(k){ var p=bl[k]; p.share=Math.round(p.share/nd*1000)/1000; return p; }).sort(function(a,b){ return b.share-a.share; }); rec.splitBlend=true; rec.mixed=true; }
   }
-  var cr=carryTake(t); if(cr){ rec.carried=cr; rec.cutDay=S.carry.from; }
+  var cr=hold5?0:carryTake(t); if(cr){ rec.carried=cr; rec.cutDay=S.carry.from; }
+  if(hold5){ rec.held=true; rec.heldFrom=today(); rec.cutDay=today(); }
   (rec.dumps||dm||[]).forEach(function(x){ if(x && x.pt) ptsKeep(x.h, x); });
   if(rec.dumps) rec.dumps=rec.dumps.map(function(x){ if(!x || !x.pt) return x; var y=Object.assign({}, x); delete y.pt; return y; });
   if(PTS_BUF && PTS_BUF.length) rec.wpts=PTS_BUF.map(function(x){ return { h:x.h, n:x.n, t:x.t, pt:x.pt }; }); PTS_BUF=null;
@@ -1347,7 +1386,8 @@ async function logLoad(t){
     markUsed(t,wd);
     if(tapped){ delete S.wag[t.id]; dref('farms/'+t.farm+'/active/w_'+t.id)['delete']().catch(function(){}); }
     if(S.loadingBy && S.loadingBy[t.id]){ delete S.loadingBy[t.id]; if(S.loadingTruck===t.id) S.loadingTruck=''; rpc('wag_loading_done',{ p_farm:t.farm, p_truck:t.id }).catch(function(){}); }
-    toast('Truck '+t.no+' loaded at '+timeOf(now)+(mill?' for '+mill:'')+(millTruckNo(t.no,mill,t.farm)?' (mill ID '+millTruckNo(t.no,mill,t.farm)+')':'')+(dm&&!HV_WAGONS?' · '+(dm[0].field||dm[0].track)+' ('+hvCode(dm[0].h)+')':'')+(dm&&HV_WAGONS&&nOpen>1&&!tapped?'. 3 wagons from '+dm[0].h+'.':''), loadsPath(t.farm,wd)+'/'+ref.id);
+    if(hold5){ S.held=(S.held||[]).concat([Object.assign({ id:ref.id }, rec)]); last.board=''; schedule(); }
+    toast((hold5?tr('Held for tomorrow')+': ':'')+'Truck '+t.no+' loaded at '+timeOf(now)+(mill?' for '+mill:'')+(millTruckNo(t.no,mill,t.farm)?' (mill ID '+millTruckNo(t.no,mill,t.farm)+')':'')+(dm&&!HV_WAGONS?' · '+(dm[0].field||dm[0].track)+' ('+hvCode(dm[0].h)+')':'')+(dm&&HV_WAGONS&&nOpen>1&&!tapped?'. 3 wagons from '+dm[0].h+'.':''), loadsPath(t.farm,wd)+'/'+ref.id);
   }catch(e){ S.lastTap[t.id]=0; fail(e); }
 }
 
@@ -1648,8 +1688,8 @@ function renderBoard(){
     var hiddenN=allT.filter(function(t){ return !truckVisible(t,prev); }).length;
     var trucks=(S.showAll||S.boardEdit)?allT:allT.filter(function(t){ return truckVisible(t,prev); });
     var per={}, nowMs=Date.now(), routeMs=S.route*60000;
-    S.loads.forEach(function(l){ if(!l.loadedAt) return; var p=per[l.truck]||(per[l.truck]={n:0,last:0,mill:''}); p.n++; if(l.loadedAt>p.last){ p.last=l.loadedAt; p.mill=l.mill||''; p.w=(tonsOf(l)!=null); p.tons=tonsOf(l); } });
-    var stage=function(t){ var p=per[t.id]; if(!p) return 'wait'; var a=nowMs-p.last; return a<routeMs ? 'route' : 'wait'; };
+    S.loads.forEach(function(l){ if(!l.loadedAt) return; var p=per[l.truck]||(per[l.truck]={n:0,last:0,mill:''}); p.n++; if(l.loadedAt>p.last){ p.last=l.loadedAt; p.hf=l.heldFrom||''; p.mill=l.mill||''; p.w=(tonsOf(l)!=null); p.tons=tonsOf(l); } });
+    var stage=function(t){ var p=per[t.id], hl=heldTruck(t.id); if(hl && !(p && p.last>hl.loadedAt)) return 'held'; if(!p) return 'wait'; var a=nowMs-p.last; return a<routeMs ? 'route' : 'wait'; };
     var byNew=function(a,b){ return per[b.id].last-per[a.id].last; };
     var byLeft=function(a,b){ var x=per[a.id]?per[a.id].last:0, y=per[b.id]?per[b.id].last:0; return x-y; };   /* not out yet first, then in the order they left */
     var waiting=trucks.filter(function(t){ return stage(t)==='wait'; }).sort(byLeft);
@@ -1664,15 +1704,16 @@ function renderBoard(){
       var off=!S.canWrite ? ' disabled' : ((!S.boardEdit && !recent && truckMill(t)===null) ? ' aria-disabled="true" data-needmill="1"' : '');
       var tag=isRestricted(t) ? allowedMills(t).join(' / ') : '', nd=truckNewDay(t,prev), isNew=!recent && nd, numNew=nd, numW=!!(p && p.w && recent), dim=!recent && !truckVisible(t,prev);
       var sub = recent ? (again ? 'Tap again to load again' : esc(timeOf(p.last))+(p.n>1?' · ×'+p.n:'')+(rt&&p.w?' · '+f1(p.tons)+' t':'')+(tag?' · '+esc(tag):'')) : (p ? '×'+p.n+' today' : (isNew?'New today':esc(tag)));
+      if(!recent && p && p.hf && p.n===1) sub=esc(tr('Held from')+' '+dayShort(p.hf));   /* 2026-12-04 */
       return '<button type="button" class="num'+(rt?' route':(recent?' recent':''))+(again?' again':'')+'"'+(isNew?' style="border-color:'+newColor(t.farm)+';border-width:3px"':(dim?' style="opacity:.55"':''))+(rt?' style="'+(p.w ? millStyle(t.farm,p.mill)+';color:'+weighedColor(t.farm)+';text-shadow:0 0 2px rgba(0,0,0,.55)' : millStyle(t.farm,p.mill))+'"':'')+' data-act="log" data-id="'+esc(t.id)+'" data-n="'+(p?p.n:0)+'"'+off+' aria-label="Truck '+esc(t.no)+(tag?', goes to '+esc(tag):'')+(recent?(rt?', on the way, loaded at ':', just loaded at ')+esc(timeOf(p.last))+', tap twice to load again':(p?', loaded '+p.n+' time'+(p.n>1?'s':'')+' today':''))+'"><b'+(numNew?' style="background:'+newColor(t.farm)+';color:'+(numW?weighedColor(t.farm)+';text-shadow:0 0 2px rgba(0,0,0,.7)':'#0E1511')+';border-radius:8px;padding:0 12px"':'')+'>'+esc(t.no)+'</b><span>'+sub+'</span></button>';
     };
     var tile0=tile; tile=function(t,recent){ return hvTile(t,recent,tile0(t,recent)); };
     var all=S.loads.filter(function(l){ return l.loadedAt; });
     var sb=sbOn();   /* 2026-12-03: the simple board (Edge 101 auto mode): one place for the trucks and the wagons */
-    if(sb) html+=orphanBanner()+quotaHtml(all)+carryHtml(all)+sbHtml(waiting, enRoute, mills, tile, needPick);
+    if(sb) html+=orphanBanner()+quotaHtml(all)+holdHtml()+carryHtml(all)+sbHtml(waiting, enRoute, mills, tile, needPick);
     else {
     html+=orphanBanner();
-    html+=quotaHtml(all)+carryHtml(all);   /* 2026-11-26: quota on top; the wagons waiting sit under the waiting trucks */
+    html+=quotaHtml(all)+holdHtml()+carryHtml(all);   /* 2026-11-26: quota on top; the wagons waiting sit under the waiting trucks */
     html+=pendingHtml();
     if(S.boardEdit) html+='<div class="card empty"><p><b>Edit mode.</b> Tap a truck to change its number or mill. Tap Done editing when finished. Taps do not log loads right now.</p></div>';
     html+='<div class="lbl">'+(needPick&&!S.boardEdit?'Pick the mill above, then tap the truck':'Waiting trucks · tap the one just loaded')+'</div>';
@@ -1712,7 +1753,7 @@ function renderBoard(){
       var newIds={}; allT.forEach(function(t){ if(prev && t.addedDay===today() && !usedPrev(t)) newIds[t.id]=1; });
       html+='<div class="loads">'+list.slice(0,300).map(function(l){
         /* 2026-11-27: the quick line: mill, each harvester's wagons and Edge tons, the mill's tons; the fields are in the load */
-        var bits=[]; if(l.mill) bits.push(millAbbr(l.mill)); bits=bits.concat(loadWagText(l)); if(tonsOf(l)!=null) bits.push('mill '+f1(tonsOf(l))+' t'); if(l.trs) bits.push('TRS '+Math.round(l.trs)); if(l.carried) bits.push(l.carried+(l.carried>1?' wagons':' wagon')+' cut '+dayShort(l.cutDay));
+        var bits=[]; if(l.mill) bits.push(millAbbr(l.mill)); bits=bits.concat(loadWagText(l)); if(tonsOf(l)!=null) bits.push('mill '+f1(tonsOf(l))+' t'); if(l.trs) bits.push('TRS '+Math.round(l.trs)); if(l.heldFrom) bits.push(tr('held from')+' '+dayShort(l.heldFrom)); if(l.carried) bits.push(l.carried+(l.carried>1?' wagons':' wagon')+' cut '+dayShort(l.cutDay));
         return '<button type="button" class="lrow" data-act="editLoad" data-id="'+esc(l.id)+'" data-st="full"><span class="plate"'+((l.mill||tonsOf(l)!=null||newIds[l.truck])?' style="'+(l.mill?millStyle(l.farm||S.farmId,l.mill):'')+(newIds[l.truck]?';background:'+newColor(S.farmId):'')+(tonsOf(l)!=null?';color:'+weighedColor(S.farmId)+';text-shadow:0 0 2px rgba(0,0,0,.55)':(newIds[l.truck]?';color:#0E1511':''))+'"':'')+'>'+esc(l.no)+'</span>'+
           '<span class="info"><span class="l1">'+esc(timeOf(l.loadedAt))+(l.editedAt?'<span class="edited">edited</span>':'')+'</span><span class="l2">'+esc(bits.join(' · '))+'</span></span>'+
           '<span class="ago"><span style="display:inline-block;text-align:right;vertical-align:middle">'+(recTot(l.dumps).t>0?'<b class="rect" style="margin:0;font-size:17px">'+f1(recTot(l.dumps).t)+' t</b><br>':'')+(nextAt[l.id]?'Trip '+esc(fmtDur(nextAt[l.id]-l.loadedAt)):esc(ago(l.loadedAt)))+'</span>'+(HV_WAGONS&&S.canWrite&&(l.dumps||[]).length?'<span role="button" tabindex="0" class="fixchip" data-fixload="'+esc(l.id)+'">'+tr('Fix it')+'</span>':'')+'</span></button>';
@@ -5540,6 +5581,9 @@ document.addEventListener('click', function(e){
       if(sg==='report') loadReport();
       if(sg==='all'){ last.comb=''; loadComb(); }
       window.scrollTo(0,0); break;
+    case 'holdOn': holdSet(true); break;
+    case 'holdOff': holdSet(false); break;
+    case 'heldToday': var hid=el.getAttribute('data-id'); if(confirmTap('heldToday:'+hid)) heldToToday(hid); else toast(tr('Tap again to send it today.')); break;
     case 'toolPick': S.tool=el.getAttribute('data-tool'); toolsShow(); break;
     case 'refreshAll': loadComb(); break;
     case 'csvAll': exportCombCsv(); break;
@@ -7081,7 +7125,23 @@ var ES = {
   'Find a field by its number':'Buscar un campo por su número',
   'Tap a field on the map to see it here. Tap more fields to see them together.':'Toque un campo en el mapa para verlo aquí. Toque más campos para verlos juntos.',
   'Tap a field on the map to see it below. Tap more fields to see them together.':'Toque un campo en el mapa para verlo abajo. Toque más campos para verlos juntos.',
-  'Location is off for this site, so Near me cannot find you.':'La ubicación está apagada para este sitio, así que Cerca de mí no puede encontrarlo.'
+  'Location is off for this site, so Near me cannot find you.':'La ubicación está apagada para este sitio, así que Cerca de mí no puede encontrarlo.',
+  'Quota made':'Cuota cumplida',
+  'Holding trucks for tomorrow':'Guardando camiones para mañana',
+  'Trucks sent from now on:':'Camiones enviados desde ahora:',
+  'Go to the mill today':'Van al molino hoy',
+  'Hold trucks for tomorrow':'Guardar camiones para mañana',
+  'Held for tomorrow':'Guardado para mañana',
+  'Each truck sent now stays here loaded. It goes on tomorrow\'s report and quota, marked as cut today.':'Cada camión enviado ahora se queda aquí cargado. Va en el reporte y la cuota de mañana, marcado como cortado hoy.',
+  'Trucks sent from now are held for tomorrow.':'Los camiones enviados desde ahora se guardan para mañana.',
+  'Trucks sent from now go to the mill today.':'Los camiones enviados desde ahora van al molino hoy.',
+  'goes on today\'s report.':'va en el reporte de hoy.',
+  'Send today':'Enviar hoy',
+  'Tap again':'Toque otra vez',
+  'Tap again to send it today.':'Toque otra vez para enviarlo hoy.',
+  'is already held for tomorrow, loaded at':'ya está guardado para mañana, cargado a las',
+  'Held from':'Guardado desde',
+  'held from':'guardado desde'
 };
 var ES_RULES = [
  [/^(\d+) trucks? not used on the last harvest day (?:are|is) hidden\.$/, '$1 camión(es) sin usar el último día de cosecha están ocultos.'],
@@ -7484,7 +7544,8 @@ var WHATS_NEW=[
   'The mill report is the certified tons and TRS: once a load has it, its tons and TRS cannot be changed in the app, and a load the mill did not core carries the tract\'s TRS and CRS.',
   'Export (bottom of the Farm tab): every field with this harvest\'s results as a shapefile or GeoJSON for Yote Farmview and other farm programs, and Harvest by field and Field records as CSV for Excel.',
   '2026-12-04: Five tabs: Farm, Board, Report, Cane Track and More. All farms and the Mill reports are in the Report; Tools, Setup and Settings are under More. Nothing was taken away.',
-  '2026-12-04: Farm tab: a bigger map. Tap a field to pick it, tap more to see them together, tap again to take one off. Only the fields you pick show under the map. Chips over the map zoom to a track or to the fields near you.'
+  '2026-12-04: Farm tab: a bigger map. Tap a field to pick it, tap more to see them together, tap again to take one off. Only the fields you pick show under the map. Chips over the map zoom to a track or to the fields near you.',
+  '2026-12-04: Quota made? On the Board, Hold trucks for tomorrow: trucks sent from then on stay loaded, show as Held for tomorrow, and go on tomorrow\'s report and quota (marked as cut today). Send today undoes one.'
 ];
 var FT={ farm:'', map:{}, mapBusy:{}, loads:{}, loadsBusy:{}, sess:{}, wx:{}, pos:null, posAsked:false, posMsg:'', q:'', track:'', open:'', sect:'', up:null, upBusy:false, upMsg:'', showAll:false, sig:'' };
 var FT_MAIN_KEY='cane-truck-log:mainFarm';
