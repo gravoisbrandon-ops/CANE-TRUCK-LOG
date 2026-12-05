@@ -7488,7 +7488,7 @@ function mrWxSpot(f){ var fm=farmById(f)||{}; if(fm.wxLat!=null && fm.wxLon!=nul
 function mrF(v){ return v==null?'–':Math.round(v)+'°'; }
 function mrIn(v){ return v==null?'–':Number(v).toFixed(2); }
 function mrWxShort(w){ return mrF(w.hi)+'/'+mrF(w.lo)+'F, rain '+mrIn(w.rain)+' in'+(w.rain3>w.rain?' ('+mrIn(w.rain3)+' in over 3 days)':'')+(w.low7!=null&&w.low7<=32?', froze '+mrF(w.low7):''); }
-function mrWxLong(w){ return 'High '+mrF(w.hi)+'F, low '+mrF(w.lo)+'F · rain '+mrIn(w.rain)+' in, '+mrIn(w.rain3)+' in over 3 days, '+mrIn(w.rain7)+' in over the week · humidity '+(w.rh==null?'–':Math.round(w.rh)+'%')+' · wind up to '+(w.wind==null?'–':Math.round(w.wind)+' mph')+' · coldest night in the week before: '+mrF(w.low7)+'F'+(w.low7!=null&&w.low7<=32?' (freeze)':''); }
+function mrWxLong(w){ return 'High '+mrF(w.hi)+'F, low '+mrF(w.lo)+'F · rain '+(w.rainSrc==='radar'?'(radar) ':'')+mrIn(w.rain)+' in, '+mrIn(w.rain3)+' in over 3 days, '+mrIn(w.rain7)+' in over the week · humidity '+(w.rh==null?'–':Math.round(w.rh)+'%')+' · wind up to '+(w.wind==null?'–':Math.round(w.wind)+' mph')+' · coldest night in the week before: '+mrF(w.low7)+'F'+(w.low7!=null&&w.low7<=32?' (freeze)':''); }
 function mrDayAdd(d,n){ var p=String(d).split('-'), t=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+n)); return t.toISOString().slice(0,10); }
 /* The harvest day's weather and the week before it: high, low, rain (day, 3 days, 7 days), humidity, wind, coldest night before */
 async function mrWxGet(f, day){
@@ -7498,18 +7498,27 @@ async function mrWxGet(f, day){
         '&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&timezone=America%2FChicago';
   var r=await fetch(u); if(!r.ok) throw new Error('weather '+r.status);
   var j=await r.json(), D=j.daily||{}, t=D.time||[], k=t.indexOf(day); if(k<0) return null;
+  /* 2026-12-05.2: rain from NOAA's radar rainfall (MRMS: radar corrected with rain gauges, ~1 km), from the Iowa Environmental
+     Mesonet, for the same point; the weather model missed the showers (Edgard 3-4 Dec: model 0, radar 0.07 and 0.19 in).
+     Days the radar has no number keep the model's. */
+  var rainSrc='model';
+  try{ var ri=await fetch('https://mesonet.agron.iastate.edu/iemre/multiday/'+st+'/'+day+'/'+sp.lat+'/'+sp.lon+'/json');
+    if(ri.ok){ var rj=await ri.json(), rd=(rj&&rj.data)||[], byD={}; rd.forEach(function(x){ var v=x.mrms_precip_in; if(v==null) v=x.daily_precip_in; if(v!=null && isFinite(+v)) byD[x.date]=Math.round(+v*100)/100; });
+      if(D.precipitation_sum && (day in byD)){ D.precipitation_sum=t.map(function(dd,i){ return (dd in byD)?byD[dd]:D.precipitation_sum[i]; }); rainSrc='radar'; } } }catch(e){}
   var num=function(a,i){ var v=a&&a[i]; return v==null?null:+v; }, sum=function(a,from,to){ var x=0, any=false; for(var i=Math.max(0,from);i<=to;i++){ if(a[i]!=null){ x+=+a[i]; any=true; } } return any?Math.round(x*100)/100:null; };
   if(num(D.temperature_2m_max,k)==null) return null;   /* not in yet: try again later */
   var lows=(D.temperature_2m_min||[]).slice(0,k).filter(function(v){ return v!=null; });
   var H=j.hourly||{}, ht=H.time||[], rh=[]; ht.forEach(function(x,i){ if(String(x).slice(0,10)===day && H.relative_humidity_2m[i]!=null) rh.push(+H.relative_humidity_2m[i]); });
   return { hi:num(D.temperature_2m_max,k), lo:num(D.temperature_2m_min,k), rain:num(D.precipitation_sum,k), rain3:sum(D.precipitation_sum||[],k-2,k), rain7:sum(D.precipitation_sum||[],k-6,k),
            wind:num(D.wind_speed_10m_max,k), rh:rh.length?Math.round(rh.reduce(function(a,b){ return a+b; },0)/rh.length):null,
-           low7:lows.length?Math.min.apply(null,lows):null, lat:sp.lat, lon:sp.lon, src:'open-meteo' };
+           low7:lows.length?Math.min.apply(null,lows):null, lat:sp.lat, lon:sp.lon, src:'open-meteo', rainSrc:rainSrc,
+           final:mrDayAdd(day,2)<=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'}) };   /* 2 days on: the finished numbers, not checked again */
 }
 /* fills in the weather on the reports that have none yet, a few at a time */
 async function mrWxFill(f){
   if(MR.wxBusy || !MR.list) return;
-  var todo=(MR.list.reports||[]).filter(function(r){ return r.data && r.data.day && !r.data.wx && !MR.wxTried[f+'/'+r.id]; }).slice(0,12);
+  /* 2026-12-05.2: also the ones fetched too soon (the day's numbers settle about 2 days later) and the ones from before radar rain */
+  var todo=(MR.list.reports||[]).filter(function(r){ var w=r.data&&r.data.wx; return r.data && r.data.day && (!w || !w.final || !w.rainSrc) && !MR.wxTried[f+'/'+r.id]; }).slice(0,40);
   if(!todo.length) return;
   MR.wxBusy=true; mrPaint();
   var cache={};
@@ -7622,7 +7631,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-05.1', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-05.2', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
