@@ -7631,7 +7631,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-05.2', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-05.3', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -7985,7 +7985,7 @@ function vyMapHtml(farm, o, vd, days, forceMD){
   /* mill numbers: each piece of path gets the numbers of the truck its wagon went in (that harvester's next wagon after the piece came in) */
   var WG={}; if(mill) (FT.loads[farm]||[]).forEach(function(l){ var nv=function(v){ return v!=null&&v!==''&&isFinite(Number(v))?Number(v):null; }, mv={ trs:isSampled(l)?nv(l.trs):null, brix:nv(l.brix), fiber:nv(l.fiber) };   /* 2026-12-02: TRS only from core-sampled trucks (the rest carry the tract's) */
     if(mv.trs==null && mv.brix==null && mv.fiber==null) return;
-    (l.dumps||[]).forEach(function(x){ if(x && x.h && Number(x.at)) (WG[x.h]=WG[x.h]||[]).push({ at:Number(x.at), m:mv }); }); });
+    (l.dumps||[]).forEach(function(x){ var ta=dumpAt(x); if(x && x.h && ta) (WG[x.h]=WG[x.h]||[]).push({ at:ta, m:mv }); }); });
   Object.keys(WG).forEach(function(h){ WG[h].sort(function(a,b){ return a.at-b.at; }); });
   var millOf=function(c){ var L=WG[c.h]; if(!L || !c.at) return null; for(var i=0;i<L.length;i++){ if(L[i].at>=c.at-30000) return L[i].at-c.at<3*3600e3 ? L[i].m : null; } return null; };
   var segs=[], all=[], day=[];
@@ -8770,10 +8770,15 @@ function ymTip(o,a,FSt){ var mt=fmVal('tpa',o,a), trs=fmVal('trs',o,a), fs=FSt&&
 var YM_V={ tpa:{ n:'Tons/acre', u:'t/ac', d:1 }, trs:{ n:'TRS', u:'TRS', d:1 }, sug:{ n:'Lb sugar/acre', u:'lb sugar/ac', d:0 }, brix:{ n:'Brix', u:'brix', d:2 }, fiber:{ n:'Fiber', u:'% fiber', d:2, rev:true } };
 function ymV(){ return YM_V[FMY.v]?FMY.v:'tpa'; }
 function ymFmt(v, k){ var d=YM_V[k||ymV()].d; return d===0?Math.round(v).toLocaleString():v.toFixed(d); }
+/* 2026-12-05.3: when a wagon in a truck was cut. A truck's wagons never carried "at" (only eu: the recorder's own time,
+   cut: when it went in its box), so the TRS, sugar, brix and fiber maps found no truck for any stretch of path and stayed
+   empty. The recorder's time first (the Truck Log's list of Edge wagons, then the box's copy), then the box time. */
+function dumpAt(x){ if(!x) return 0; var w=x.wid, wm=(typeof WTIMES!=='undefined'&&WTIMES&&WTIMES.map&&w)?Number(WTIMES.map[w]):0;
+  return wm||Number(x.eu)||Number(x.at)||Number(x.cut)||0; }
 function ymMillIdx(farm){   /* harvester -> its wagons in time order, each with its truck's mill numbers */
   var L0=FT.loads[farm]||[]; if(FMY.mi && FMY.mi.L===L0) return FMY.mi.W; var W={};
   L0.forEach(function(l){ var nv=function(v){ return v!=null&&v!==''&&isFinite(Number(v))?Number(v):null; }, m={ trs:isSampled(l)?nv(l.trs):null, brix:nv(l.brix), fiber:nv(l.fiber), no:l.no||'', day:l.day };
-    (l.dumps||[]).forEach(function(x){ if(x && x.h && Number(x.at)) (W[x.h]=W[x.h]||[]).push({ at:Number(x.at), m:m }); }); });
+    (l.dumps||[]).forEach(function(x){ var ta=dumpAt(x); if(x && x.h && ta) (W[x.h]=W[x.h]||[]).push({ at:ta, m:m }); }); });
   Object.keys(W).forEach(function(h){ W[h].sort(function(a,b){ return a.at-b.at; }); }); FMY.mi={ L:L0, W:W }; return W;
 }
 function ymMillOf(W, h, at){ var L=W[h]; if(!L || !at) return null; for(var i=0;i<L.length;i++){ if(L[i].at>=at-30000) return L[i].at-at<3*3600e3 ? L[i].m : null; } return null; }
