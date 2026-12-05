@@ -1775,12 +1775,17 @@ function renderBoard(){
      take it off  it already went
    plus Start fresh and Undo for the administrator and managers. ===== */
 function sbOn(){ return !!(S.farmId && HV_WAGONS && wagCfg(S.farmId).mode==='auto' && !S.boardEdit && harvOf(S.farmId).length && lsGet('cane-truck-log:classicBoard')!=='1'); }
-function hvNoWag(n){ if(!S.home || !HV_WAGONS) return null; var a=hvState(n), r=hvRaw(n); if(!a || hvDown(n) || quotaMet()) return null;
+function hvNoWag(n){ if(!S.home || !HV_WAGONS) return null; var a=hvState(n), r=hvRaw(n); if(!a || hvDown(n) || r.manual || quotaMet()) return null;
   var pre=String(n||'').replace(/[\/:]/g,'')+'/', now=Date.now(), d0=new Date(); d0.setHours(0,0,0,0); d0=d0.getTime(); var ts=[], other=0;
   Object.keys(WTIMES.map||{}).forEach(function(w){ var at=Number(WTIMES.map[w])||0; if(at<d0) return; if(w.indexOf(pre)===0) ts.push(at); else if(at>other) other=at; });
   ts.sort(function(x,y){ return x-y; });
   var last=Math.max(ts.length?ts[ts.length-1]:0, Number(r.edgeWagAt)||0);
-  if(!last || last<d0 || now-last>3*3600000) return null;         /* not cut today, or stopped a long while: the crew has gone */
+  if(!last || last<d0){   /* 2026-12-05: no wagon yet today while the other machines have started (K, 5 Dec: B had 3 by 5:46, K none) */
+    var ot=[]; Object.keys(WTIMES.map||{}).forEach(function(w){ var at=Number(WTIMES.map[w])||0; if(at>=d0 && w.indexOf(pre)!==0) ot.push(at); });
+    if(ot.length<2) return null; var first=Math.min.apply(null, ot);
+    if(now-first<25*60000 || now-Math.max.apply(null, ot)>30*60000) return null;
+    return { last:0, first:first, min:Math.round((now-first)/60000), none:true }; }
+  if(now-last>3*3600000) return null;                              /* stopped a long while: the crew has gone */
   if(Number(a.openedAt)>last) return null;                         /* moved to a new field: wait for its first wagon there */
   var g=[]; for(var i=1;i<ts.length;i++){ var dg=ts[i]-ts[i-1]; if(dg>60000 && dg<45*60000) g.push(dg); }
   g=g.slice(-10).sort(function(x,y){ return x-y; });
@@ -1789,7 +1794,8 @@ function hvNoWag(n){ if(!S.home || !HV_WAGONS) return null; var a=hvState(n), r=
   var busy=other>=now-lim || rsDayLoads().some(function(l){ return l.loadedAt>=now-30*60000; }) || (r.edgeAt && now-r.edgeAt<10*60000);
   if(!busy) return null;                                           /* nobody else working either: a break, not a stuck recorder */
   return { last:last, min:Math.round((now-last)/60000) }; }
-function edgeQuiet(n){ var r=hvRaw(n); return !(S.home && r.edgeAt && Date.now()-r.edgeAt<15*60000); }
+function hvManual(n){ return !!hvRaw(n).manual; }   /* 2026-12-05: its automatic wagon is not working: wagons go in by hand, the recorder's are left out */
+function edgeQuiet(n){ var r=hvRaw(n); if(r.manual) return false; return !(S.home && r.edgeAt && Date.now()-r.edgeAt<15*60000); }
 function wgHandNo(d){ return d && typeof d==='object' && !d.wid && Number(d.hn)>0 ? String(d.hn) : ''; }   /* 2026-12-04 (.3): a hand wagon's number: the one its machine would have sent next */
 function wgNoTxt(d){ var no=wgNo(d), hn=wgHandNo(d); return no?' #'+no:(hn?' #'+hn+' ✋':' · '+tr('hand')); }
 /* the next wagon number for a hand wagon: the machine's last recorder number in the field open now, or the last hand number
@@ -1840,11 +1846,12 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
   var h='', items=waitList(), lead=isLead()&&S.canWrite, n=wagN(), hs=harvOf(S.farmId), cut=hvOpen().map(function(o){ return o.name; });
   /* 1. the machines */
   h+='<div class="card sbm">'+hs.map(function(hn){ var a=hvState(hn), st=hvStatus(hn);
-      return '<div class="sbmr"><span class="hvchip" style="background:'+hvColor(hn)+';min-height:34px;padding:0 12px">'+esc(hvCode(hn))+'</span><span class="sbmt"><b>'+esc(a?hvFields(a):tr('No field open'))+'</b><span class="small" style="display:block;'+(st.red?'color:#b00;font-weight:700':st.ok?'color:#1e7a3a':'')+'">'+esc(st.t||'')+'</span></span>'+
-        (S.canWrite?'<button class="btn ghost sm" type="button" data-hv="open" data-h="'+esc(hn)+'">'+(a?tr('Next field'):tr('Open field'))+'</button>':'')+'</div>'+
+      return '<div class="sbmr"><span class="hvchip" style="background:'+hvColor(hn)+';min-height:34px;padding:0 12px">'+esc(hvCode(hn))+'</span><span class="sbmt"><b>'+esc(a?hvFields(a):tr('No field open'))+'</b><span class="small" style="display:block;'+(st.red?'color:#b00;font-weight:700':st.man?'color:#8a5a00;font-weight:700':st.ok?'color:#1e7a3a':'')+'">'+esc(st.t||'')+'</span></span>'+
+        (S.canWrite?'<span style="display:flex;flex-direction:column;gap:4px">'+'<button class="btn ghost sm" type="button" data-hv="open" data-h="'+esc(hn)+'">'+(a?tr('Next field'):tr('Open field'))+'</button>'+
+          (a&&S.home?'<button class="btn ghost sm" type="button" data-hvman="'+esc(hn)+'" data-on="'+(hvManual(hn)?'0':'1')+'"'+(hvManual(hn)?' style="border-color:#8a5a00;color:#8a5a00;font-weight:700"':'')+'>'+(hvManual(hn)?tr('Automatic again'):tr('Manual'))+'</button>':'')+'</span>':'')+'</div>'+
         (function(){ var q=hvNoWag(hn); if(!q) return '';   /* 2026-12-04 (.3): Belmont K counted nothing 8:47-10:55 and nobody saw it till evening */
-          return '<div class="sbnowag"><b>'+esc(hvCode(hn))+': '+tr('no wagon for')+' '+q.min+' min</b> <span class="small">('+tr('last')+' '+esc(timeOf(q.last))+'). '+tr('Put its wagons in by hand: the recorder\'s wagon replaces each one if it comes in later.')+'</span>'+
-            (S.canWrite?'<div class="addrow" style="margin-top:6px"><button class="btn sm" type="button" data-hvq="add" data-force="1" data-h="'+esc(hn)+'" style="background:'+hvColor(hn)+';border-color:'+hvColor(hn)+';color:#fff">+ '+esc(hvCode(hn))+' '+tr('wagon by hand')+'</button><button class="btn ghost sm" type="button" data-hvdown="'+esc(hn)+'" data-on="1">'+tr('Down for repair')+'</button></div>':'')+'</div>'; })(); }).join('')+'</div>';
+          return '<div class="sbnowag"><b>'+esc(hvCode(hn))+': '+(q.none?tr('no wagon yet today'):tr('no wagon for')+' '+q.min+' min')+'</b> <span class="small">('+(q.none?tr('the others started at')+' '+esc(timeOf(q.first)):tr('last')+' '+esc(timeOf(q.last)))+'). '+tr('Put its wagons in by hand: the recorder\'s wagon replaces each one if it comes in later.')+'</span>'+
+            (S.canWrite?'<div class="addrow" style="margin-top:6px"><button class="btn sm" type="button" data-hvq="add" data-force="1" data-h="'+esc(hn)+'" style="background:'+hvColor(hn)+';border-color:'+hvColor(hn)+';color:#fff">+ '+esc(hvCode(hn))+' '+tr('wagon by hand')+'</button><button class="btn ghost sm" type="button" data-hvman="'+esc(hn)+'" data-on="1">'+tr('Manual')+'</button><button class="btn ghost sm" type="button" data-hvdown="'+esc(hn)+'" data-on="1">'+tr('Down for repair')+'</button></div>':'')+'</div>'; })(); }).join('')+'</div>';
   /* 2. the truck being loaded */
   var lbOf=function(t){ return (S.loadingBy||{})[t.id]||[]; }, ownH={};
   Object.keys(S.loadingBy||{}).forEach(function(k){ (S.loadingBy[k]||[]).forEach(function(x){ if(x!=='*') ownH[x]=1; }); });
@@ -1869,7 +1876,11 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
   if(nt.length) h+='<div class="sbnote"><b>'+esc(nt.map(hvCode).join(' + '))+'</b>: '+tr('wagons waiting and no truck picked. Tap the truck number above.')+'</div>';
   if(lw) h+='<div class="sblate"><b>'+esc(sbName(lw.x.h, lw.x.item))+'</b> '+tr('was passed: truck')+' '+esc(lw.l.no)+' '+tr('took')+' <b>'+esc(lw.d.wid?sbLab(lw.d):hvCode(lw.x.h)+' · '+tr('hand'))+'</b> '+tr('after it.')+' '+tr('Tap it: set it aside if it has not dumped, take it off if it already went.')+'</div>';
   var quiet=hvOpen().filter(function(o){ return edgeQuiet(o.name) && !hvNoWag(o.name); });
-  if(S.canWrite && quiet.length) h+='<div class="sbbtns">'+quiet.map(function(o){ return '<button class="btn sm" type="button" data-hvq="add" data-h="'+esc(o.name)+'" style="background:'+hvColor(o.name)+';border-color:'+hvColor(o.name)+';color:#fff">+ '+esc(hvCode(o.name))+' '+tr('by hand')+'</button>'; }).join('')+'<span class="small">'+tr('Edge 101 quiet: add its wagons by hand')+'</span></div>';
+  /* 2026-12-05: an add-wagon button for every machine with a field open, always there for the crew and the administrators
+     (before, only when its Edge 101 had gone quiet). A machine whose recorder is sending asks first. */
+  var opn=hvOpen();
+  if(S.canWrite && opn.length) h+='<div class="sbbtns sbadd">'+opn.map(function(o){ return '<button class="btn sm" type="button" data-hvq="add" data-h="'+esc(o.name)+'" style="'+hvHandSty(o.name,false)+';font-weight:700">+ '+esc(hvCode(o.name))+' '+tr('wagon')+' ✋</button>'; }).join('')+
+       (quiet.length?'<span class="small" style="color:#b00">'+tr('Edge 101 quiet: add its wagons by hand')+'</span>':'')+'</div>';
   var miss=(lead?(S.missing||[]):[]).filter(function(m){ return hs.indexOf(m.h)>=0; }), cutT=Date.now()-90*60000;
   var mNew=miss.filter(function(m){ return Number(m.at)>=cutT; }), mOld=miss.filter(function(m){ return !(Number(m.at)>=cutT); });
   if(mNew.length) h+='<p class="small" style="margin:12px 0 4px;color:#b00;font-weight:700">'+tr('Came in, but on no truck and not waiting')+':</p>'+mNew.map(function(m){ var no=String(m.wid||'').split(':').pop();
@@ -1880,7 +1891,7 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
   if(lo.length){ var lt2=0; lo.forEach(function(m){ lt2+=Number(m.t)||0; });
     h+='<div class="sbold" style="margin-top:12px"><span>'+tr('Left out today')+': '+lo.length+' ('+f1(lt2)+' t)</span><button type="button" class="btn ghost sm" data-bxopen="1">'+(S.bxOpen?tr('Hide'):tr('Show'))+'</button></div>';
     if(S.bxOpen) h+=lo.map(function(m){ var no=String(m.wid||'').split(':').pop();
-        return '<div class="sbmiss" style="border-color:'+hvColor(m.h)+';background:#f6f6f6;grid-template-columns:minmax(0,1fr) auto"><span><b style="text-decoration:line-through">'+esc(hvCode(m.h))+' #'+esc(no)+'</b> <small>'+(m.t?f1(Number(m.t))+' t · ':'')+esc(timeOf(m.at))+' · '+tr('undone or taken off')+'</small></span><button type="button" class="btn sm" data-putback="'+esc(m.wid)+'">'+tr('Put back')+'</button></div>'; }).join('')+
+        return '<div class="sbmiss" style="border-color:'+hvColor(m.h)+';background:#f6f6f6;grid-template-columns:minmax(0,1fr) auto"><span><b style="text-decoration:line-through">'+esc(hvCode(m.h))+' #'+esc(no)+'</b> <small>'+(m.t?f1(Number(m.t))+' t · ':'')+esc(timeOf(m.at))+' · '+(m.manual?tr('came in during manual mode'):tr('undone or taken off'))+'</small></span><button type="button" class="btn sm" data-putback="'+esc(m.wid)+'">'+tr('Put back')+'</button></div>'; }).join('')+
         '<p class="small" style="margin:6px 0 0">'+tr('Only put back a wagon that really dumped. Put back, it counts again and goes on its hand wagon or truck, or back in line.')+'</p>'; }
   h+='</div>';
   /* 4. the administrator and managers: Undo and Start fresh */
@@ -2839,6 +2850,12 @@ document.addEventListener('click',async function(e){ var b=e.target.closest && e
   try{ var r=await rpc('wag_missing_put',{ p_farm:S.farmId, p_wid:wid, p_skip:skip });
     toast(r==='filled'?tr('Put back on a hand wagon from its time.'):r==='line'?tr('Put back in the waiting line.'):r==='not placed'?tr('Put back in Not placed (Tools > Wagon fix).'):tr('Left out.'));
     S.missSig=''; missCheck(); poke(); }catch(x){ fail(x); } });
+document.addEventListener('click',async function(e){ var b=e.target.closest && e.target.closest('[data-hvman]'); if(!b || !S.canWrite || needName()) return;   /* 2026-12-05: manual mode */
+  var hn=b.getAttribute('data-hvman'), on=b.getAttribute('data-on')==='1', k=hvKey(hn);
+  if(on && !window.confirm(hvCode(hn)+': '+tr('manual mode? Its wagons go in by hand (+ wagon). Wagons its recorder sends are left out until you switch back (they show under Left out today, with Put back).'))) return;
+  var p=on?{ manual:true, manualAt:Date.now(), manualBy:byName() }:{ manual:false };
+  if(S.harv[k]) Object.assign(S.harv[k], p); last.board=''; schedule();
+  try{ await dref('farms/'+S.farmId+'/active/'+k).update(p); toast(hvCode(hn)+' '+(on?tr('in manual mode: tap + wagon for each cart.'):tr('back on automatic: its recorder\'s wagons count again.'))); }catch(x){ fail(x); } });
 document.addEventListener('click',async function(e){ var b=e.target.closest && e.target.closest('[data-hvdown]'); if(!b || !S.canWrite || needName()) return;
   var hn=b.getAttribute('data-hvdown'), on=b.getAttribute('data-on')==='1', k=hvKey(hn), p=on?{ down:true, downAt:Date.now(), downBy:byName() }:{ down:false };
   if(S.harv[k]) Object.assign(S.harv[k], p); last.board=''; schedule();
@@ -5969,6 +5986,7 @@ function wgNo(d){ var w=d&&d.wid; if(!w) return ''; var n=String(w).split(':').p
 function hvStatus(n){ var a=hvState(n), r=hvRaw(n), now=Date.now();
   if(!a) return { t:'' };
   if(hvDown(n)) return { t:tr('Down for repair since')+' '+timeOf(r.downAt) };
+  if(r.manual) return { t:tr('Manual: its wagons go in by hand')+(r.manualAt?' · '+tr('since')+' '+timeOf(r.manualAt):''), man:true };
   var m=(S.home&&r.edgeAt)?Math.round((now-r.edgeAt)/60000):null, last=r.edgeWagAt?' · '+tr('last wagon')+' '+timeOf(r.edgeWagAt):'';
   if(m!=null && m>=10 && quotaMet()) return { t:tr('Not active (quota made)') };
   if(m!=null && m>=10) return { t:tr('Edge 101 not heard for')+' '+m+' min: '+tr('check the cab iPad'), red:true };
@@ -5984,7 +6002,7 @@ function edgeText(n){ var r=hvRaw(n), at=r.edgeAt; if(!S.home || (!at && !r.edge
   if(m>=10 && (hvDown(n) || quotaMet())) return ' · <span style="color:var(--ink2)">Edge 101 '+(hvDown(n)?tr('down for repair'):tr('not active (quota made)'))+'</span>';
   return ' · <span style="'+(late?'color:#b00;font-weight:700':'')+'">Edge 101 '+(late?tr('not heard for')+' '+m+' min':tr('heard')+' '+(m<1?tr('just now'):m+' min '+tr('ago')))+'</span>'+(r.edgeWagAt?' · '+tr('last wagon')+' '+esc(timeOf(r.edgeWagAt)):''); }
 /* 2026-11-27: heard, but no wagons: the cab iPad's wagon reader is stuck (reload the recorder page) */
-function edgeNoWag(){ return harvOf(S.farmId).filter(function(n){ var r=hvRaw(n), now=Date.now(); if(!r.edgeAt || now-r.edgeAt>=600000 || !hvState(n) || hvDown(n) || quotaMet()) return false;
+function edgeNoWag(){ return harvOf(S.farmId).filter(function(n){ var r=hvRaw(n), now=Date.now(); if(r.manual || !r.edgeAt || now-r.edgeAt>=600000 || !hvState(n) || hvDown(n) || quotaMet()) return false;
   if(r.edgeWagAt && now-r.edgeWagAt<30*60000) return false;
   var lwg=hvLastWag(n); if(lwg && now-lwg.at<30*60000) return false;   /* 2026-11-29: a wagon came in, even if the recorder's number did not */
   var hand=(r.queue||[]).filter(function(x){ return !x.wid; }).length;
@@ -6236,7 +6254,7 @@ async function hvQueueDrop(name){
 document.addEventListener('click',function(e){
   var el=e.target.closest && e.target.closest('[data-hvq]'); if(!el) return;
   if(el.getAttribute('data-hvq')==='add'){ var hn=el.getAttribute('data-h'), hr=hvRaw(hn);
-    if(!el.hasAttribute('data-force') && S.home && hr.edgeAt && Date.now()-hr.edgeAt<15*60000 && !window.confirm(hvCode(hn)+tr("'s Edge 101 is sending its wagons. Add a wagon by hand anyway?"))) return;
+    if(!el.hasAttribute('data-force') && !hr.manual && S.home && hr.edgeAt && Date.now()-hr.edgeAt<15*60000 && !window.confirm(hvCode(hn)+tr("'s Edge 101 is sending its wagons. Add a wagon by hand anyway?"))) return;
     hvQueueAdd(hn); }
   else hvQueueDrop(el.getAttribute('data-h'));
 });
@@ -7221,6 +7239,15 @@ var ES = {
   'est':'est.',
   'was a hand wagon: the recorder sent it':'era una carreta a mano: el registrador la mandó',
   'no wagon for':'sin carreta desde hace',
+  'no wagon yet today':'ninguna carreta hoy todavía',
+  'Manual':'Manual',
+  'Automatic again':'Automático otra vez',
+  'Manual: its wagons go in by hand':'Manual: sus carretas se ponen a mano',
+  'manual mode? Its wagons go in by hand (+ wagon). Wagons its recorder sends are left out until you switch back (they show under Left out today, with Put back).':'¿modo manual? Sus carretas se ponen a mano (+ carreta). Las que mande su registrador se dejan fuera hasta volver a automático (salen en Dejadas fuera hoy, con Regresar).',
+  'in manual mode: tap + wagon for each cart.':'en modo manual: toque + carreta por cada carreta.',
+  "back on automatic: its recorder's wagons count again.":'de nuevo en automático: las carretas de su registrador cuentan otra vez.',
+  'came in during manual mode':'llegó en modo manual',
+  'the others started at':'las otras empezaron a las',
   "Put its wagons in by hand: the recorder's wagon replaces each one if it comes in later.":'Ponga sus carretas a mano: la del registrador reemplaza cada una si llega después.',
   'wagon by hand':'carreta a mano',
   'Down for repair':'En reparación',
@@ -7595,7 +7622,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-04.3', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-05.1', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
