@@ -1350,7 +1350,7 @@ async function quotaSave(){
     closeEdit(); toast(tr('Quota saved.'));
   }catch(e){ fail(e); }
 }
-async function logLoad(t){
+async function logLoad(t, auto){
   if(!S.farmId) return;
   if(needName()) return;
   var rl=0; S.loads.forEach(function(l){ if(l.truck===t.id && l.loadedAt>rl) rl=l.loadedAt; });
@@ -1366,6 +1366,8 @@ async function logLoad(t){
   if(hl5 && Date.now()-(hl5.loadedAt||0)<S.route*60000 && !window.confirm(tr('Truck')+' '+t.no+' '+tr('is already held for tomorrow, loaded at')+' '+timeOf(hl5.loadedAt)+'. '+tr('Is this a new load?'))) return;
   var wd=hold5?dayAdd(today(),1):today(), ref=col(loadsPath(t.farm,wd)).doc();   /* 2026-12-04: held for tomorrow: on tomorrow's list */
   var rec={ truck:t.id, no:t.no, farm:t.farm, hauler:t.hauler||'', track:S.active.track||'', field:S.active.field||'', variety:S.active.variety||'', mill:mill, loadedAt:now, loadedBy:byName(), day:wd };
+  /* 2026-12-06 (.6): a truck that sends itself is logged under the person who picked it to load (not whoever's phone was open) */
+  if(auto){ var lw=(S.loadingWho&&S.loadingWho[t.id])||{}, wb=(S.wag&&S.wag[t.id]&&S.wag[t.id].by)||''; rec.loadedBy=lw.by||wb||byName(); rec.autoSent=true; rec.sentFrom=byName(); }
   var dm=hvDefaultDumps(), nOpen=hvOpen().length, wgd=hvWagons(t.id), tapped=!!(wgd && wgd.some(Boolean)); PTS_BUF=[];
   if(dm && !HV_WAGONS && hvPick()==='*' && nOpen>1){   /* both (or all) harvesters loading this truck */
     try{ var sa=await hvSplitAll(t.farm, hvOpen()); if(sa){ rec.split=sa.parts; rec.harvesters=sa.harvesters; rec.harvester=sa.harvesters.join(' + '); rec.mixed=sa.parts.length>1; if(sa.even) rec.splitBlend=true; if(sa.edge) rec.splitWagons=sa.edge;
@@ -5031,7 +5033,7 @@ function renderReport(){
     return [season?lbl:newNoChip(no,sel,lbl),r.n].concat((season?WS:W)?[f1(r.t)]:[]).concat(cells); }))+(cycSel.length?'<p class="small">Avg between is the time from a truck\'s load to its next load. Efficiency compares it only with other trucks hauling to the same mill from the same track, since each mill is a different distance: 100% is average for that mill, higher is faster. Gaps under 10 minutes or over 4 hours are not counted.</p>':'');
   var log=season?[]:ss.rows.slice().sort(function(a,b){ return b.loadedAt-a.loadedAt; }).slice(0,300);
   if(!season) html+='<div class="lbl">'+esc(dayLabel(sel))+' load log</div>'+tbl(['Truck','Mill','Track','Field','Loaded at','Logged by'].concat(W?['Tons','TRS']:[]).concat(log.some(function(x){ return x.brix; })?['Brix']:[]).concat(log.some(function(x){ return x.fiber; })?['Fiber']:[]),log.map(function(x){
-    return [newNoChip(x.no,sel,'<b>'+esc(millTruckNo(x.no,x.mill,S.farmId)||x.no)+'</b>'), (x.mill?'<span class="sw" style="background:'+millColor(S.farmId,x.mill)+'"></span>':'')+esc(x.mill||'–'), esc(x.track||'–'), esc(x.field||'–'), esc(timeOf(x.loadedAt)), esc(x.loadedBy||'')].concat(W?[tonsOf(x)!=null?f1(tonsOf(x)):'–', x.trs?Math.round(x.trs)+(x.trsFrom||x.certified?' <span class="small">'+(isSampled(x)?'sampled':'tract')+'</span>':(x.trsFinal?' <span class="small">final</span>':'')):'–']:[]).concat(log.some(function(z){ return z.brix; })?[x.brix?Number(x.brix).toFixed(1):'–']:[]).concat(log.some(function(z){ return z.fiber; })?[x.fiber?Number(x.fiber).toFixed(1):'–']:[]);
+    return [newNoChip(x.no,sel,'<b>'+esc(millTruckNo(x.no,x.mill,S.farmId)||x.no)+'</b>'), (x.mill?'<span class="sw" style="background:'+millColor(S.farmId,x.mill)+'"></span>':'')+esc(x.mill||'–'), esc(x.track||'–'), esc(x.field||'–'), esc(timeOf(x.loadedAt)), esc(x.loadedBy||'')+(x.autoSent?' <span class="small">'+tr('(sent by itself)')+'</span>':'')].concat(W?[tonsOf(x)!=null?f1(tonsOf(x)):'–', x.trs?Math.round(x.trs)+(x.trsFrom||x.certified?' <span class="small">'+(isSampled(x)?'sampled':'tract')+'</span>':(x.trsFinal?' <span class="small">final</span>':'')):'–']:[]).concat(log.some(function(z){ return z.brix; })?[x.brix?Number(x.brix).toFixed(1):'–']:[]).concat(log.some(function(z){ return z.fiber; })?[x.fiber?Number(x.fiber).toFixed(1):'–']:[]);
   }));
   var keep=document.activeElement && (document.activeElement.id==='rRange' || document.activeElement.id==='rMill' || document.activeElement.id==='rTrack' || document.activeElement.id==='rField') ? document.activeElement.id : '';
   $('#reportBody').innerHTML=html;
@@ -6744,8 +6746,8 @@ async function wagFromWaiting(t, forH){
   }
 }
 /* 2026-11-26: a full truck sends itself after the farm's wait (Settings: When a truck is full), unless someone taps Hold.
-   Any change to its wagons starts the wait again. One phone claims the send, so a load is never logged twice. */
-function wagSendLeft(t){ var c=wagCfg(t.farm), raw=S.wag[t.id]; if(c.send==='tap' || !raw || raw.hold) return null; var at=Number(raw.at)||0; return Math.max(0, at+Number(c.send)*60000-Date.now()); }
+   2026-12-06 (.6): the wait starts only when the last wagon goes in (the truck is full); a wagon swapped or moved after that does not start it again, and taking one out stops it until the truck is full again. One phone claims the send, so a load is never logged twice. */
+function wagSendLeft(t){ var c=wagCfg(t.farm), raw=S.wag[t.id]; if(c.send==='tap' || !raw || raw.hold) return null; var at=Number(raw.fullAt)||Number(raw.at)||0; return Math.max(0, at+Number(c.send)*60000-Date.now()); }   /* 2026-12-06 (.6): from the moment the last wagon went in (fullAt, set by the database) */
 /* 2026-11-30: the recorder's tons on a truck (its Edge wagons), and how many went in by hand */
 function recTot(d){ var t=0, hand=0, n=0, ht=0, hm=0; (d||[]).forEach(function(x){ if(!x || typeof x!=='object') return; n++; if(Number(x.t)>0) t+=Number(x.t); else { hand++; var w=wgHandT(x); if(w && w.t){ ht+=w.t; if(w.mill) hm++; } } }); return { t:t, hand:hand, n:n, ht:ht, hm:hm }; }
 function recHandTxt(r){ if(!r.hand) return ''; return '+'+r.hand+' '+tr('hand')+(r.ht?' '+(r.hm===r.hand?f1(r.ht)+' t '+tr('mill'):'~'+f1(r.ht)+' t'):''); }
@@ -6765,7 +6767,7 @@ function wagAutoLog(){
     if(el && left!=null){ var sec=Math.ceil(left/1000); el.textContent=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2); }
     if(left==null || left>0) return;
     var raw=S.wag[t.id], k=t.id+'|'+(raw&&raw.at); if(WAG_SENDING[k]) return; WAG_SENDING[k]=1;
-    rpc('wag_send_claim',{ p_farm:t.farm, p_truck:t.id, p_at:Number(raw.at)||0 }).then(function(ok){ if(ok){ if(S.loadingMine) delete S.loadingMine[t.id]; logLoad(t); toast(tr('Truck')+' '+t.no+' '+tr('sent by itself.')); } }).catch(function(){ delete WAG_SENDING[k]; });
+    rpc('wag_send_claim',{ p_farm:t.farm, p_truck:t.id, p_at:Number(raw.at)||0 }).then(function(ok){ if(ok){ if(S.loadingMine) delete S.loadingMine[t.id]; logLoad(t, true); toast(tr('Truck')+' '+t.no+' '+tr('sent by itself.')); } }).catch(function(){ delete WAG_SENDING[k]; });
   });
 }
 setInterval(function(){ if(!document.hidden) wagAutoLog(); }, 1000);
@@ -7672,7 +7674,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-06.5', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-06.6', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -8012,7 +8014,7 @@ var VY_M={   /* what the map can be colored by; b = band edges from the field av
   day:{ n:'Cut day', u:'', cat:true, b:[], f:function(v){ return String(v); } }   /* 2026-12-06: which day each part was cut, a color per day */
 };
 var VY_DC=['#2563eb','#e8590c','#16a34a','#9333ea','#db2777','#0891b2','#ca8a04','#64748b'];   /* the day colors, as on the graphs: newest day blue */
-Object.assign(ES, { 'Cut day':'Día de corte', 'Map: Cut day':'Mapa: día de corte', 'Smooth':'Suavizado', 'Raw data':'Datos sin procesar', 'Maps: Smooth':'Mapas: suavizado',
+Object.assign(ES, { '(sent by itself)':'(se mandó solo)', 'Cut day':'Día de corte', 'Map: Cut day':'Mapa: día de corte', 'Smooth':'Suavizado', 'Raw data':'Datos sin procesar', 'Maps: Smooth':'Mapas: suavizado',
   'Maps: Raw data':'Mapas: datos sin procesar', 'View report':'Ver reporte', 'Days cut':'Días cortados', 'Each color is the day that part of the field was cut.':'Cada color es el día en que se cortó esa parte del campo.',
   'Turn on Smooth or Raw data for the maps.':'Active Suavizado o Datos sin procesar para los mapas.', 'Back':'Atrás',
   'Share PDF':'Compartir PDF', 'Print PDF':'Imprimir PDF', 'Average':'Promedio',
