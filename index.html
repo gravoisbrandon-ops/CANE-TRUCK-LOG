@@ -1068,6 +1068,8 @@ function onFarmChange(){
   S.missing=[]; S.missSig=''; S.pendingW=[]; S.edgeFields={}; S.edgeActKey='';
   try{ WTIMES.map={}; WTIMES.at=0; WTIMES.busy=false; BX.est={}; BX.left=[]; BX.at=0; BX.busy=false; BX.sig=''; NWS.cur={};
     RM.key=''; RM.rows=null; RM.busy=false; WT.loads=null; WT.day=''; WT.sel=null; }catch(e){}
+  try{ if(SG.pick!=='*') SG.pick=''; if(SE.scope!=='*') SE.scope=''; SE.sig=''; SG.msg=''; SG.autoKey=''; if(S.tab==='cane' && typeof sgRender==='function') setTimeout(sgRender,0); }catch(e){}   /* Cane Track follows the farm picked at the top (All farms stays All farms) */
+  try{ FT.sig=''; FM.sig=''; if(FM.layer && FM.drawn && FM.drawn!==S.farmId){ FM.layer.clearLayers(); FM.drawn=''; } }catch(e){}   /* the Farm map never keeps the other farm's fields */
   loadDest(); closeEdit();
   subLoads();
   if(S.tab==='report') loadReport();
@@ -4057,6 +4059,7 @@ async function sgFetch(auto){
     });
   });
   SG.loading=false;
+  if(sgView()!==vw0){ sgSave(); SG.msg=''; sgRender(); return; }   /* 2026-12-06 (.5): the farm changed while reading: its numbers are kept on its own farm, its message is not shown on this one */
   var rd=Object.keys(repDays).sort();
   var lastTxt=Object.keys(lastBy).sort().map(function(k){ return k+' through '+dayLabel(lastBy[k]); }).join('; ');
   if(repFail){ SG.msg='Could not read the mill reports, so these numbers are from the truck log only. Run the latest schema.sql in Supabase (it adds mill_report_sums), then tap Fetch again.'; if(nLoads||nEnt){ sgSave(); } sgRender(); return; }
@@ -8762,6 +8765,7 @@ var FMY_C=['#c62828','#e8590c','#f59f00','#fcc419','#c0ca33','#66bb6a','#1b8a3a'
    Download GeoJSON) or another monitor (Deere). Read here on the phone (no size limit on the way in), saved as one layer per file,
    shown on its own or next to the live Edge 101 map, on the same color scale. ---------- */
 var YM_UNITS=[['t/ac',1],['lb/ac',1/2000],['kg/ha',0.000446090],['t/ha',0.446090]];
+function ymOnIds(farm){ return (FMY.files[farm]||[]).map(function(f){ return f.id; }).filter(function(id){ return FMY.on[id]; }); }   /* 2026-12-06 (.5): a map picked on another farm is not drawn here */
 async function ymFilesLoad(farm, force){ if(!farm || (!force && FMY.files[farm])) return; FMY.files[farm]=FMY.files[farm]||[];
   try{ FMY.files[farm]=await rpc('yield_file_list',{ p_farm:farm })||[]; }catch(e){ FMY.files[farm]=[]; }
   FMY.ver++; FM.sig=''; fmDraw(); if(FT.open){ FT.sig=''; ftRender(); } }
@@ -9052,7 +9056,7 @@ document.addEventListener('click',function(e){ var el=e.target.closest && e.targ
 function fmDraw(){
   var box=$('#ftMapBox'), farm=S.farmId, mp=FT.map[farm];
   if(!box) return;
-  if(!mp || !mp.fields || S.tab!=='farm'){ return; }
+  if(!mp || !mp.fields || S.tab!=='farm'){ if(FM.layer && FM.drawn && FM.drawn!==farm){ FM.layer.clearLayers(); FM.drawn=''; FM.sig=''; } return; }
   var G=ftGroups(farm), A=ftAgg(farm,G), mode=FM.mode;
   if(mode==='mvm' && !(farm in FT.sess)) ftLoadSess(farm);
   var MM=mode==='mvm'?fmMachine(farm):null;
@@ -9069,15 +9073,16 @@ function fmDraw(){
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{ maxZoom:19, attribution:'Imagery © Esri' }).addTo(FM.map);
       FM.layer=L.layerGroup().addTo(FM.map); FM.fit=''; FM.viewFarm='';
     }
-    FM.layer.clearLayers();
+    if(farm!==S.farmId){ FM.sig=''; return; }   /* 2026-12-06 (.5): drawn after the farm changed */
+    FM.layer.clearLayers(); FM.drawn=farm;
     var YT=[], YL={}, FSt=null, FStT=null;   /* 2026-11-29: the yield layers shown: the live Edge 101 map and the files picked, one color scale for all */
     var YV=ymV(), YWI=YV!=='tpa'?ymMillIdx(farm):null;
     if(mode==='ymap'){ if(FMY.live && YD && YD.t) YD.t.forEach(function(c){ if(YV==='tpa'){ YT.push({ h:c.h, pts:c.pts, L:'live', at:c.at }); return; }
         var m=ymMillOf(YWI, c.h, c.at); YT.push({ h:c.h, at:c.at, L:'live', pts:(c.pts||[]).map(function(p){ return [p[0],p[1],ymValOf(YV, p[2]!=null&&p[2]>0?p[2]:null, m)]; }) }); });
-      if(YV==='tpa') Object.keys(FMY.on).forEach(function(id){ var fp=FMY.pts[id]; if(FMY.on[id] && fp && fp.pts) YT.push({ h:'file', pts:fp.pts, L:id }); });   /* uploaded maps have tons only */
+      if(YV==='tpa') ymOnIds(farm).forEach(function(id){ var fp=FMY.pts[id]; if(FMY.on[id] && fp && fp.pts) YT.push({ h:'file', pts:fp.pts, L:id }); });   /* uploaded maps have tons only */
       YT.forEach(function(c){ var a=YL[c.L]||(YL[c.L]=[]); (c.pts||[]).forEach(function(p){ if(p[2]!=null) a.push(p[2]); }); });
       FSt=ymFieldStats(G, YT);
-      FStT=YV==='tpa'?FSt:ymFieldStats(G, (FMY.live&&YD&&YD.t?YD.t.map(function(c){ return { h:c.h, pts:c.pts, L:'live' }; }):[]).concat(Object.keys(FMY.on).filter(function(id){ return FMY.on[id]&&FMY.pts[id]&&FMY.pts[id].pts; }).map(function(id){ return { h:'file', pts:FMY.pts[id].pts, L:id }; }))); }
+      FStT=YV==='tpa'?FSt:ymFieldStats(G, (FMY.live&&YD&&YD.t?YD.t.map(function(c){ return { h:c.h, pts:c.pts, L:'live' }; }):[]).concat(ymOnIds(farm).filter(function(id){ return FMY.on[id]&&FMY.pts[id]&&FMY.pts[id].pts; }).map(function(id){ return { h:'file', pts:FMY.pts[id].pts, L:id }; }))); }
     var mv=mode==='ymap'&&FMY.mill?G.map(function(o){ return fmVal('tpa',o,A[o.key]); }).filter(function(v){ return v!=null; }).sort(function(x,y){ return x-y; }):[], mcut=[];
     if(mv.length){ for(var qm=1;qm<5;qm++) mcut.push(mv[Math.min(mv.length-1,Math.floor(mv.length*qm/5))]); }
     /* the color of each field */
