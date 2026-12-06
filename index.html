@@ -40,6 +40,7 @@ button{cursor:pointer}
 [data-st="empty"]{--c:var(--ready)} [data-st="full"]{--c:var(--full)}
 
 /* header + tabs */
+.leaflet-container{z-index:0}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:12px 0;margin-inline:-16px;padding-inline:16px}
 .top-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font:700 30px/1 var(--font-display);letter-spacing:.03em;text-transform:uppercase;margin:0}
@@ -403,12 +404,12 @@ table.vtbl{min-width:0;font-size:14px}
     <section id="view-farm" hidden aria-label="Farm overview" style="display:flex;flex-direction:column;gap:16px">
       <div id="ftPickBar" hidden></div>
       <div class="card col" id="ftMapCard" hidden style="padding:10px">
-        <div class="fchips" role="group" aria-label="Zoom the map to" id="ftZoom"></div>
-        <div id="ftMapBox" style="border-radius:10px;overflow:hidden;margin-top:8px;background:#dfe6df"></div>
+        <div class="lbl">Color the fields by</div>
+        <div class="fchips" role="group" aria-label="Color the fields by" id="ftModes" style="margin-top:6px"></div>
+        <div class="fchips" role="group" aria-label="Zoom the map to" id="ftZoom" style="margin-top:10px"></div>
+        <div id="ftMapBox" style="border-radius:10px;overflow:hidden;margin-top:8px;background:#dfe6df;position:relative;z-index:0"></div>
         <div id="ftSelBar" class="small"></div>
         <div id="ftLegend" class="small" style="margin-top:6px;line-height:1.9"></div>
-        <div class="lbl" style="margin-top:10px">Color the fields by</div>
-        <div class="fchips" role="group" aria-label="Color the fields by" id="ftModes" style="margin-top:6px"></div>
       </div>
       <div id="farmBody" style="display:flex;flex-direction:column;gap:16px"></div>
     </section>
@@ -7631,7 +7632,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-05.3', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-06.1', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
