@@ -916,7 +916,7 @@ function collection(p){
 async function loadPending(){
   if(!S.farmId || !S.authed || S.pending) return;
   try{
-    var list=await rpc('scale_pending_list',{ p_farm:S.farmId });
+    var f0=S.farmId, list=await rpc('scale_pending_list',{ p_farm:f0 }); if(f0!==S.farmId) return;   /* 2026-12-06 (.5): switched farms while asking */
     if(JSON.stringify(list)!==JSON.stringify(S.pendingW)){ S.pendingW=list; last.board=''; schedule(); }
   }catch(e){}
 }
@@ -1062,9 +1062,16 @@ function saveActive(){
 function saveDest(){ lsSet('cane-truck-log:dest:'+S.farmId, JSON.stringify(S.dest)); }
 function onFarmChange(){
   S.report.cache={}; S.report.failed={}; S.report.fails=0; S.report.sel=''; S.report.mill=''; S.report.track=''; S.report.field=''; S.listMill=''; last.board=''; last.report='';
+  /* 2026-12-06 (.5): nothing from the farm just left stays on screen. The wagon times, the left-from-yesterday and missing-wagon
+     lists, the scale's waiting tickets and the Machines card were kept until their next read (up to a minute), and a wagon
+     number like "B #129" is on both farms, so the Board could show the other farm's times and order. */
+  S.missing=[]; S.missSig=''; S.pendingW=[]; S.edgeFields={}; S.edgeActKey='';
+  try{ WTIMES.map={}; WTIMES.at=0; WTIMES.busy=false; BX.est={}; BX.left=[]; BX.at=0; BX.busy=false; BX.sig=''; NWS.cur={};
+    RM.key=''; RM.rows=null; RM.busy=false; WT.loads=null; WT.day=''; WT.sel=null; }catch(e){}
   loadDest(); closeEdit();
   subLoads();
   if(S.tab==='report') loadReport();
+  setTimeout(function(){ try{ loadPending(); missCheck(); wagTimesLoad(true); }catch(e){} }, 0);
 }
 
 /* ---------- logging a load ---------- */
@@ -2670,7 +2677,7 @@ function toolsShow(){
    (same truck or another truck) to move or swap it; or change it to another harvester, or empty the box. ---------- */
 var WT={ day:'', farm:'', loads:null, busy:false, sel:null, msg:'' };
 function wtShow(){ if(!WT.day) WT.day=today(); if(WT.farm!==S.farmId){ WT.farm=S.farmId; WT.loads=null; WT.sel=null; } if(!WT.loads && !WT.busy) wtLoad(); else wtRender(); }
-async function wtLoad(){ WT.busy=true; wtRender(); try{ WT.loads=docs(await col(loadsPath(S.farmId,WT.day)).limit(1000).get()).filter(function(l){ return l.loadedAt; }); }catch(e){ WT.loads=[]; WT.msg=tr('Could not load the trucks.'); } WT.busy=false; wtRender(); }
+async function wtLoad(){ var f0=S.farmId, d0=WT.day; WT.busy=true; wtRender(); try{ var L=docs(await col(loadsPath(f0,d0)).limit(1000).get()).filter(function(l){ return l.loadedAt; }); if(f0!==S.farmId || d0!==WT.day){ WT.busy=false; return; } WT.loads=L; }catch(e){ WT.loads=[]; WT.msg=tr('Could not load the trucks.'); } WT.busy=false; wtRender(); }
 function wtSlots(l){ var n=Math.max(wagN(), (l.dumps||[]).length), d=(l.dumps||[]).slice(); while(d.length<n) d.push(null); return d; }
 /* 2026-11-29: Wagon fix: one tap fills a harvester's hand-marked wagons with today's Edge wagons */
 function wfHtml(){ if(!S.canWrite || !isLead()) return ''; var hl=harvOf(S.farmId); if(!hl.length) return '';
@@ -2786,7 +2793,7 @@ function wtParseCsv(txt, rec, day){
 }
 /* 2026-11-27: Edge wagons that came in and are on no truck, not in the line and not in Not placed (checked every minute) */
 async function missCheck(){ if(!isLead() || !S.farmId || document.hidden || !HV_WAGONS || !S.home) return;
-  try{ var r=await rpc('wag_missing',{ p_farm:S.farmId }); var sig=JSON.stringify(r||[]); if(sig!==S.missSig){ S.missSig=sig; S.missing=r||[]; last.board=''; schedule(); } }catch(x){} }
+  try{ var f0=S.farmId, r=await rpc('wag_missing',{ p_farm:f0 }); if(f0!==S.farmId) return; var sig=JSON.stringify(r||[]); if(sig!==S.missSig){ S.missSig=sig; S.missing=r||[]; last.board=''; schedule(); } }catch(x){} }
 setInterval(missCheck, 60000); setTimeout(missCheck, 4000);
 /* 2026-11-29: NEW WAGON strip (administrator and managers). Each wagon a harvester releases shows at the top of the Board for
    30 minutes with one-tap places: the first open box of each truck on the Board, the line, or Right (it is where it should be).
@@ -2797,10 +2804,10 @@ function nwsFill(wid, fb){ var a=WTIMES.map[wid]; return a?Number(a):(fb||0); }
 function newWagHtml(){
   if(!isLead() || !S.home || !HV_WAGONS || !S.canWrite) return '';
   var now=Date.now(), c=[]; NWS.cur={};
-  waitList().forEach(function(x){ var it=x.item, w=it&&it.wid; if(x.kind!=='e' || !w || NWS.done[w]) return; var at=nwsFill(w, x.at); if(now-at>30*60000) return;
+  waitList().forEach(function(x){ var it=x.item, w=it&&it.wid; if(x.kind!=='e' || !w || NWS.done[S.farmId+'|'+w]) return; var at=nwsFill(w, x.at); if(now-at>30*60000) return;
     c.push({ id:w, at:at, h:x.h, x:it, where:'line', key:x.key }); });
   Object.keys(S.wag||{}).forEach(function(tid){ var w=hvWagons(tid); if(!w) return; var t=truckById(tid); if(!t) return;
-    w.forEach(function(d,i){ if(!d || !d.wid || NWS.done[d.wid] || d.h2) return; var at=nwsFill(d.wid, 0); if(!at || now-at>30*60000) return;
+    w.forEach(function(d,i){ if(!d || !d.wid || NWS.done[S.farmId+'|'+d.wid] || d.h2) return; var at=nwsFill(d.wid, 0); if(!at || now-at>30*60000) return;
       c.push({ id:d.wid, at:at, h:d.h, x:d, where:'truck', tid:tid, i:i, no:t.no }); }); });
   if(!c.length) return '';
   c.sort(function(a,b){ return b.at-a.at; }); c=c.slice(0,3);
@@ -2816,7 +2823,7 @@ function newWagHtml(){
       '<button type="button" class="btn ghost sm" data-nws="'+esc(o.id)+'" data-to="ok">'+(o.where==='line'?tr('Stays in line'):tr('Right'))+'</button></div>'; });
   return h+'</div>';
 }
-function nwsDone(id){ NWS.done[id]=Date.now(); var k=Object.keys(NWS.done); if(k.length>200) k.sort(function(a,b){ return NWS.done[a]-NWS.done[b]; }).slice(0,k.length-200).forEach(function(z){ delete NWS.done[z]; }); lsSet('cane-truck-log:nwsDone', JSON.stringify(NWS.done)); }
+function nwsDone(id){ NWS.done[S.farmId+'|'+id]=Date.now(); var k=Object.keys(NWS.done); if(k.length>200) k.sort(function(a,b){ return NWS.done[a]-NWS.done[b]; }).slice(0,k.length-200).forEach(function(z){ delete NWS.done[z]; }); lsSet('cane-truck-log:nwsDone', JSON.stringify(NWS.done)); }
 document.addEventListener('click',async function(e){ var b=e.target.closest && e.target.closest('[data-nws]'); if(!b || !isLead() || needName()) return; e.preventDefault();
   var id=b.getAttribute('data-nws'), to=b.getAttribute('data-to'), o=NWS.cur[id]; if(!o) return; b.disabled=true;
   try{
@@ -2833,10 +2840,10 @@ var WTIMES={ map:{}, at:0, busy:false };
 var BX={ est:{}, left:[], at:0, busy:false };   /* 2026-12-04 (.3) */
 function bxLoad(force){ if(!S.home || !HV_WAGONS || !S.farmId || BX.busy || document.hidden) return; if(!force && Date.now()-BX.at<60000) return;
   BX.busy=true; BX.at=Date.now();
-  rpc('wag_board_extra',{ p_farm:S.farmId }).then(function(r){ var sig=JSON.stringify(r||{}); BX.est=(r&&r.est)||{}; BX.left=(r&&r.left)||[]; BX.busy=false; if(sig!==BX.sig){ BX.sig=sig; last.board=''; schedule(); } }).catch(function(){ BX.busy=false; }); }
+  var f0=S.farmId; rpc('wag_board_extra',{ p_farm:f0 }).then(function(r){ if(f0!==S.farmId){ BX.busy=false; BX.at=0; return; } var sig=JSON.stringify(r||{}); BX.est=(r&&r.est)||{}; BX.left=(r&&r.left)||[]; BX.busy=false; if(sig!==BX.sig){ BX.sig=sig; last.board=''; schedule(); } }).catch(function(){ BX.busy=false; }); }
 function wagTimesLoad(force){ bxLoad(force); if(!S.home || !HV_WAGONS || !S.farmId || WTIMES.busy || document.hidden) return; if(!force && Date.now()-WTIMES.at<20000) return;
   WTIMES.busy=true; WTIMES.at=Date.now();
-  rpc('wag_times',{ p_farm:S.farmId }).then(function(m){ WTIMES.map=m||{}; WTIMES.busy=false; schedule(); }).catch(function(){ WTIMES.busy=false; }); }
+  var f0=S.farmId; rpc('wag_times',{ p_farm:f0 }).then(function(m){ if(f0!==S.farmId){ WTIMES.busy=false; WTIMES.at=0; return; } WTIMES.map=m||{}; WTIMES.busy=false; schedule(); }).catch(function(){ WTIMES.busy=false; }); }
 function wgTime(d){ var w=d&&d.wid; if(!w || !S.home) return ''; var at=WTIMES.map[w]; if(!at){ wagTimesLoad(); return ''; }
   var t=new Date(Number(at)), h=t.getHours()%12||12; return h+':'+String(t.getMinutes()).padStart(2,'0'); }
 setInterval(function(){ wagTimesLoad(); }, 60000); setTimeout(function(){ wagTimesLoad(true); }, 3000);
@@ -6277,6 +6284,10 @@ function wagSplit(d){
   d=(d||[]).filter(Boolean); if(!d.length) return null;
   var ep={}, eo=[], et=0, en=0; d.forEach(function(x){ if(x.sp){ et+=Number(x.t)||0; en++; } });
   d.forEach(function(x){ (x.sp||[{ track:x.track, field:x.field, variety:x.variety, stubble:x.stubble, t:en?et/en:1 }]).forEach(function(p){ var k=[p.track||'',p.field||'',p.variety||'',p.stubble==null?'':p.stubble].join('|'); if(!ep[k]){ ep[k]={ track:p.track||'', field:p.field||'', variety:p.variety||'', stubble:(p.stubble==null?'':p.stubble), t:0 }; eo.push(k); } ep[k].t+=Number(p.t)||0; }); });
+  /* 2026-12-06: a crumb under 0.1 t (a turn, "before first field") goes to the field with the most tons, so a truck of one
+     field is not marked mixed over 0.01 t (Edgard 6 Dec: trucks 393, 413, 273, 398) */
+  if(eo.length>1){ var big=eo.reduce(function(a,k){ return ep[k].t>ep[a].t?k:a; }, eo[0]);
+    eo=eo.filter(function(k){ if(k===big || ep[k].t>=0.1) return true; ep[big].t+=ep[k].t; return false; }); }
   var tot=0; eo.forEach(function(k){ tot+=ep[k].t; }); if(!(tot>0) || eo.length<2) return null;
   return eo.map(function(k){ var p=ep[k]; p.share=Math.round(p.t/tot*1000)/1000; p.t=Math.round(p.t*1000)/1000; return p; }).sort(function(a,b){ return b.share-a.share; });
 }
@@ -6462,7 +6473,7 @@ async function hvDoClose(){
 async function hvLoadSession(){
   var v=S.hv, a=v&&hvState(v.h); if(!a) return;
   try{
-    var rows=docs(await col('farms/'+S.farmId+'/harvest').limit(2000).get());
+    var f0=S.farmId, rows=docs(await col('farms/'+f0+'/harvest').limit(2000).get()); if(f0!==S.farmId) return;
     var s=rows.filter(function(r){ return r.id===a.session; })[0]||{ checks:[] };
     if(S.hv===v){ v.sess=s; hvRenderSheet(); }
   }catch(e){ if(S.hv===v){ v.sess={ checks:[] }; hvRenderSheet(); } }
@@ -6608,8 +6619,8 @@ function rsPlan(from, ov){
 }
 function rsChip(x){ if(!x) return '<span class="rsc rse">—</span>'; return '<span class="rsc" style="background:'+hvColor(x.h)+'">'+esc(hvCode(x.h))+(wgNo(x)?' #'+esc(wgNo(x)):' '+tr('hand'))+'</span>'; }
 async function rsOpen(){ if(!S.canWrite || needName() || !isLead()) return; S.edit=null; S.hv=null; S.wgEdit=null; S.rs={ busy:true }; $('#sheetWrap').hidden=false; rsRender();
-  try{ var m=await rpc('wag_times',{ p_farm:S.farmId }); if(m) WTIMES.map=m; }catch(e){}
-  if(!S.rs) return; var fr=rsDefaultFrom(); S.rs={ from:fr, plan:rsPlan(fr) }; rsRender(); }
+  var f0=S.farmId; try{ var m=await rpc('wag_times',{ p_farm:f0 }); if(m && f0===S.farmId) WTIMES.map=m; }catch(e){}
+  if(!S.rs || f0!==S.farmId) return; var fr=rsDefaultFrom(); S.rs={ from:fr, plan:rsPlan(fr) }; rsRender(); }
 function rsFrom(v){ if(!S.rs || S.rs.busy) return; S.rs.from=Number(v)||0; S.rs.plan=rsPlan(S.rs.from); rsRender(); }
 function rsRender(){ var r=S.rs; if(!r) return;
   var h='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Re-sync wagons')+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>';
@@ -7658,7 +7669,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-06.3', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-06.5', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
