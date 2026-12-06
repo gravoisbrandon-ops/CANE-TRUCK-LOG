@@ -6769,11 +6769,35 @@ document.addEventListener('click',async function(e){
 /* 2026-11-27: tap a box, pick the wagon: every Edge wagon of the last 14 hours, newest first, with where it is now (another
    truck, the line, Not placed, or missing). Picking one moves it here, from wherever it is; a missing one comes back from
    the truck log's safety copy. An Edge wagon already in the box goes back to the line. */
+/* 2026-12-06: crew leaders and administrators type the wagon number that went in a box (the number on that harvester's
+   Run screen, e.g. K 24): no hunting through a list. The wagon is put in that box; whatever was there goes back to waiting. */
+var WGT={ h:'' };
+function wgTypeRow(tid, i, boxH){ if(!isLead()) return ''; var t=truckById(tid); if(!t) return ''; var hs=harvOf(t.farm||S.farmId);
+  if(hs.indexOf(WGT.h)<0) WGT.h=(boxH && hs.indexOf(boxH)>=0)?boxH:(hs[0]||'');
+  return '<div class="card" style="padding:10px;margin-bottom:10px;border:2px solid var(--line)"><div class="lbl" style="margin-top:0">'+tr('Type the wagon number that went here')+'</div>'+
+    '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">'+hs.map(function(x){ return '<button type="button" class="fchip" data-wgth="'+esc(x)+'" aria-pressed="'+(WGT.h===x)+'" style="border-left:6px solid '+hvColor(x)+'">'+esc(hvCode(x))+'</button>'; }).join('')+
+    '<input id="wgTypeNo" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="#" style="width:90px;font-size:20px;font-weight:700;text-align:center">'+
+    '<button type="button" class="btn sm" data-wgtype="'+esc(tid)+'" data-i="'+i+'">'+tr('Put it here')+'</button></div>'+
+    '<p class="small" style="margin:6px 0 0">'+tr('The number on that harvester\'s Run screen. Whatever is in this box now goes back to waiting.')+'</p></div>'; }
+async function wgTypePut(tid, i){ var t=truckById(tid), el=$('#wgTypeNo'), n=el?String(el.value||'').replace(/\D/g,''):''; if(!t) return;
+  if(!n){ toast(tr('Type the wagon number.')); if(el) el.focus(); return; }
+  var list=(S.wgPick && S.wgPick.tid===tid && S.wgPick.list)||null;
+  if(!list){ try{ list=await rpc('wag_day_list',{ p_farm:t.farm, p_day:today() })||[]; }catch(x){ fail(x); return; } }
+  var hit=list.filter(function(z){ return z.h===WGT.h && String(z.wid||'').split(':').pop().replace(/b$/,'')===n; }).sort(function(a,b){ return (Number(b.at)||0)-(Number(a.at)||0); });
+  var z=hit.filter(function(q){ return String(q.wid).split(':').pop()===n; })[0]||hit[0];
+  if(!z){ toast(hvCode(WGT.h)+' #'+n+': '+tr('no wagon with that number today. Check the number and the harvester.')); return; }
+  try{ var r=await rpc('wag_put_box',{ p_farm:t.farm, p_truck:t.id, p_wid:z.wid, p_box:i }); toast(hvCode(WGT.h)+' #'+n+' · '+String(r||tr('Done.'))); closeEdit(); }catch(x){ fail(x); }
+  S.missSig=''; if(typeof missCheck==='function') missCheck(); poke(); last.board=''; schedule(); }
+document.addEventListener('click',function(ev){ var b=ev.target.closest && ev.target.closest('[data-wgth],[data-wgtype]'); if(!b || !S.canWrite || needName() || !isLead()) return;
+  if(b.hasAttribute('data-wgth')){ WGT.h=b.getAttribute('data-wgth'); [].forEach.call(document.querySelectorAll('[data-wgth]'), function(x){ x.setAttribute('aria-pressed', String(x===b)); }); var el=$('#wgTypeNo'); if(el) el.focus(); return; }
+  wgTypePut(b.getAttribute('data-wgtype'), Number(b.getAttribute('data-i'))); });
+document.addEventListener('keydown',function(ev){ if(ev.key!=='Enter' || !ev.target || ev.target.id!=='wgTypeNo') return; var b=document.querySelector('[data-wgtype]'); if(b){ ev.preventDefault(); b.click(); } });
 function wgPickSheet(tid,i){ S.edit=null; S.hv=null; S.wgEdit=null; S.wgPick={ tid:tid, i:i, list:null }; $('#sheetWrap').hidden=false; wgPickRender();
   rpc('wag_day_list',{ p_farm:(truckById(tid)||{}).farm||S.farmId, p_day:today() }).then(function(r){ if(S.wgPick && S.wgPick.tid===tid){ S.wgPick.list=r||[]; wgPickRender(); } }).catch(function(x){ if(S.wgPick){ S.wgPick.list=[]; S.wgPick.err=1; wgPickRender(); } }); }
 function wgPickRender(){ var p=S.wgPick; if(!p) return; var t=truckById(p.tid); if(!t){ closeEdit(); return; }
   var n=wagN(t.farm), hs=harvOf(t.farm||S.farmId);
   var h='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Truck')+' '+esc(t.no)+' · '+esc(wgName(p.i,n))+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>';
+  h+=wgTypeRow(p.tid, p.i, ((hvWagons(p.tid)||[])[p.i]||{}).h);
   h+='<div class="lbl">'+tr('Which wagon went here? Tap it')+'</div>';
   if(!p.list) h+='<p class="small">'+tr('Reading the wagons…')+'</p>';
   else if(!p.list.length) h+='<p class="small">'+tr('No Edge wagons in the last 14 hours.')+'</p>';
@@ -6796,6 +6820,7 @@ function wgRenderSheet(){
   var op=hvOpen();
   var h='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Truck')+' '+esc(t.no)+' · '+esc(wgName(e.i,n))+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>'+
     '<div class="card" style="border-left:8px solid '+hvColor(x.h)+'"><b>'+esc(x.h||'')+'</b> · '+esc((x.sp||[{ field:x.field }]).map(function(p){ return p.field; }).filter(Boolean).join(' + ')||x.field||'')+(x.track?' · '+esc(x.track):'')+(x.t?' · '+Number(x.t).toFixed(1)+' t (Edge 101'+(wgNo(x)?' '+tr('wagon')+' #'+wgNo(x):'')+')':' · '+tr('put in by hand'))+'</div>';
+  h+=wgTypeRow(e.tid, e.i, x.h);
   if(x.pt) h+=cutMapSvg([{ h:x.h, n:wgNo(x), t:x.t, pt:x.pt }], t.farm);
   h+='<div class="lbl" style="margin-top:12px">'+tr('Which harvester')+'</div><div class="row" style="gap:8px">'+op.map(function(o){ return '<button class="btn'+(o.name===x.h?'':' ghost')+' sm" type="button" data-wge="harv" data-h="'+esc(o.name)+'" style="border-left:6px solid '+hvColor(o.name)+'">'+esc(o.name)+' · '+esc(o.field||o.track||'')+'</button>'; }).join('')+'</div>';
   h+='<div class="lbl" style="margin-top:12px">'+tr('Dump order: move to')+'</div><div class="row" style="gap:8px">'+wgOrder(n).filter(function(k){ return k!==e.i && (w[k] || k<e.i); }).map(function(k){ return '<button class="btn ghost sm" type="button" data-wge="swap" data-k="'+k+'">'+esc(wgName(k,n))+(w[k]?' ⇄':'')+'</button>'; }).join('')+'</div>';
@@ -7633,7 +7658,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-06.2', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-06.3', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -7976,7 +8001,10 @@ var VY_DC=['#2563eb','#e8590c','#16a34a','#9333ea','#db2777','#0891b2','#ca8a04'
 Object.assign(ES, { 'Cut day':'Día de corte', 'Map: Cut day':'Mapa: día de corte', 'Smooth':'Suavizado', 'Raw data':'Datos sin procesar', 'Maps: Smooth':'Mapas: suavizado',
   'Maps: Raw data':'Mapas: datos sin procesar', 'View report':'Ver reporte', 'Days cut':'Días cortados', 'Each color is the day that part of the field was cut.':'Cada color es el día en que se cortó esa parte del campo.',
   'Turn on Smooth or Raw data for the maps.':'Active Suavizado o Datos sin procesar para los mapas.', 'Back':'Atrás',
-  'Share PDF':'Compartir PDF', 'Print PDF':'Imprimir PDF', 'Average':'Promedio' });   /* % from the field average */
+  'Share PDF':'Compartir PDF', 'Print PDF':'Imprimir PDF', 'Average':'Promedio',
+  'Type the wagon number that went here':'Escriba el número de la carreta que fue aquí', 'Put it here':'Ponerla aquí', 'Type the wagon number.':'Escriba el número de la carreta.',
+  "The number on that harvester's Run screen. Whatever is in this box now goes back to waiting.":'El número en la pantalla Run de esa cosechadora. Lo que está en esta caja vuelve a la espera.',
+  'no wagon with that number today. Check the number and the harvester.':'no hay carreta con ese número hoy. Revise el número y la cosechadora.' });   /* % from the field average */
 function vyMapHtml(farm, o, vd, days, forceMD){
   var nd=Math.min(400, dayDiff(days[days.length-1], today())+2), k=farm+'|'+nd, Y=VY.data[k];
   if(!Y || Date.now()-Y.at>5*60000) vyLoad(farm, nd);
