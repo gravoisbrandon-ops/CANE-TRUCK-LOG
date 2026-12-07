@@ -3074,7 +3074,7 @@ async function pdfSugar(){
   if(d.rows.length) secs.push({ head:d.head, rows:d.rows, bold:d.bold }); else secs.push({ p:'No tons or acres entered yet.' });
   (vw==='*'?sgFarms().map(function(f){ return f.id; }):[vw]).forEach(function(fid){ sgGroups(fid).filter(function(g){ return vw!=='*' || /crew total$/.test(g.tot); }).forEach(function(g){   /* 2026-12-01: all farms: Belmont's total is the group total line above */ var gd=sgGroupData(g.gl,g.tot,sgN(SG.share));   /* 2026-11-30 */
     secs.push({ h:g.title }); secs.push({ p:g.note }); secs.push({ head:gd.head, rows:gd.rows, bold:gd.bold }); }); });
-  secs=secs.concat(pdfWeekSecs(vw==='*'?'*':vw));
+  await pdfWeekPre(vw==='*'?'*':vw); secs=secs.concat(pdfWeekSecs(vw==='*'?'*':vw));
   if(ck.run.length){ secs.push({ h:(cl?cl+' · ':'')+'Results since '+ck.perRow[0]+' to '+ck.perRow[1] }); secs.push({ head:ck.perHead, rows:[ck.perRow] }); }
   var sh=sgN(SG.share); if(sh!=null) secs.push({ p:'Grower share '+sh+'%.' });
   var rr2=[], tl=0, plan2=0, rem2=0, haul2=0, noE=false, sug2=0, noS=false;
@@ -3827,7 +3827,7 @@ async function sgPersistNow(){
   SG.log=sgMergeList(SG.log, srv.entries, SG.base.entries, gone.entries);
   SG.seasons=sgMergeList(SG.seasons||[], srv.seasons, SG.base.seasons, gone.seasons);
   SG.dayTotals=sgMergeList(SG.dayTotals||[], srv.dayTotals, SG.base.dayTotals, gone.dayTotals);
-  SG.weekly=sgMergeList(SG.weekly||[], srv.weekly, SG.base.weekly, gone.weekly);
+  SG.weekly=sgMergeList(SG.weekly||[], srv.weekly, SG.base.weekly, gone.weekly); swHeal();
   var by={}, rest=[], jobs=[];
   SG.log.forEach(function(e){ if(e.scope && e.scope!=='all' && farmById(e.scope)) (by[e.scope]=by[e.scope]||[]).push(e); else rest.push(e); });
   var sea={}; SG.seasons.forEach(function(r){ (sea[r.farm]=sea[r.farm]||[]).push(r); });
@@ -3868,7 +3868,7 @@ function sgRestoreRender(){ var els=document.querySelectorAll('[data-sgrestorebo
 document.addEventListener('click',function(e){
   var el=e.target.closest?e.target.closest('[data-sgrestore]'):null; if(!el || !SG.restore) return;
   var r=SG.restore; SG.restore=null;
-  SG.log=SG.log.concat(r.entries); SG.seasons=(SG.seasons||[]).concat(r.seasons); SG.dayTotals=(SG.dayTotals||[]).concat(r.dayTotals); SG.weekly=(SG.weekly||[]).concat(r.weekly);
+  SG.log=SG.log.concat(r.entries); SG.seasons=(SG.seasons||[]).concat(r.seasons); SG.dayTotals=(SG.dayTotals||[]).concat(r.dayTotals); SG.weekly=(SG.weekly||[]).concat(r.weekly); swHeal();
   sgPersist(); sgRestoreRender(); sgLogRender(); last.report=''; DT.sig=''; SE.sig=''; schedule();
   toast('Put back '+(r.entries.length+r.seasons.length+r.dayTotals.length+r.weekly.length)+' records.');
 });
@@ -3879,7 +3879,7 @@ async function sgLoad(){
     var all=docs(await col('tools').get()), legacy=all.filter(function(x){ return x.id==='sugarlog'; })[0], fd=all.filter(function(x){ return x.id.indexOf('sugarlog-')===0; }); fdAll=fd;
     var sm={}; fd.forEach(function(d){ (d.seasons||[]).forEach(function(r){ sm[r.id]=r; }); }); SG.seasons=Object.keys(sm).map(function(k){ return sm[k]; });
     var dm={}; fd.forEach(function(d){ (d.dayTotals||[]).forEach(function(r){ dm[r.id]=r; }); }); SG.dayTotals=Object.keys(dm).map(function(k){ return dm[k]; });
-    var wm={}; fd.forEach(function(d){ (d.weekly||[]).forEach(function(r){ wm[r.id]=r; }); }); SG.weekly=Object.keys(wm).map(function(k){ return wm[k]; });
+    var wm={}; fd.forEach(function(d){ (d.weekly||[]).forEach(function(r){ wm[r.id]=r; }); }); SG.weekly=Object.keys(wm).map(function(k){ return wm[k]; }); swHeal();
     if(legacy || fd.length){ var m={}; (legacy&&legacy.entries||[]).forEach(function(e){ m[e.id]=e; }); fd.forEach(function(d){ SG.docFarms[d.id.slice(9)]=1; (d.entries||[]).forEach(function(e){ m[e.id]=e; }); }); SG.log=Object.keys(m).map(function(k){ return m[k]; }); }
     else SG.log=[];
     SG.loadOk=true; sgSetBase(); sgFindRestore(fd.concat(legacy?[legacy]:[]));
@@ -3898,11 +3898,24 @@ function sgProgress(asc){
   return '<div class="tablewrap"><table><thead><tr><th>Date</th><th class="n">Tons</th><th class="n">Tons/acre</th><th class="n">Lb sugar/acre</th><th class="n">Change</th></tr></thead><tbody>'+body.slice().reverse().map(function(t){ return '<tr>'+t+'</tr>'; }).join('')+'</tbody></table></div>';
 }
 /* one week-by-week record per farm per date: what was hauled so far, plus where the farm is projected to finish */
+/* 2026-12-07 (.2): a weekly row must say what that day's saved checkpoint says. Rows saved before this build could hold a
+   later day's season total (25 Oct had 1 Nov's, Edgard's 29 Nov had 30 Nov's), which threw off "Last week" and the charts. */
+function swHeal(){
+  try{
+    var last={}; (SG.log||[]).slice().sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:(a.savedAt||0)-(b.savedAt||0); }).forEach(function(e){
+      (e.farms||[]).forEach(function(fm){ var t=0, w=0, q=0; (fm.mills||[]).forEach(function(m){ var a=sgN(m.tons)||0, r=sgN(m.trs); if(a>0){ t+=a; if(r>0){ w+=a*r; q+=a; } } }); if(t>0) last[fm.id+'|'+e.date]={ tons:Math.round(t*100)/100, trs:q>0?Math.round(w/q*100)/100:null }; }); });
+    (SG.weekly||[]).forEach(function(r){ var k=last[r.farm+'|'+r.date]; if(k && Math.abs((Number(r.tons)||0)-k.tons)>0.05){ r.tons=k.tons; if(k.trs!=null) r.trs=k.trs; } });
+  }catch(x){}
+}
 function swUpsert(rec){ var i=-1; SG.weekly.forEach(function(r,k){ if(r.farm===rec.farm && r.date===rec.date) i=k; }); if(i>=0){ rec.id=SG.weekly[i].id; SG.weekly[i]=rec; } else { rec.id='wk'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); SG.weekly.push(rec); } }
 function swFromCurrent(e){
   (e.farms||[]).forEach(function(fm){
     var o=sgEff(fm.id), c=sgCalc(o.rows), r=sgRemain(o,c); if(r) sgFin(r);
     var ac=sgN(o.acres); if(!(c.tons>0) || !(ac>0)) return;
+    /* 2026-12-07 (.2): the row for this checkpoint's day keeps that checkpoint's own tons and TRS. It used to take whatever was
+       on the screen, so saving 29 Nov after the 30 Nov report came in put 30 Nov's season total on 29 Nov. */
+    var et=0, ew=0, es=0; (fm.mills||[]).forEach(function(m){ var t=sgN(m.tons)||0, q=sgN(m.trs); if(t>0){ et+=t; if(q>0){ ew+=t*q; es+=t; } } });
+    if(et>0){ c={ tons:et, trsW:ew, sTons:es }; if(sgN(fm.acres)>0) ac=sgN(fm.acres); }
     swUpsert({ farm:fm.id, date:e.date, acres:ac, plan:r?r.plan:null, tons:Math.round(c.tons*100)/100, trs:c.sTons>0?Math.round(c.trsW/c.sTons*100)/100:null, est:r&&r.est!=null?r.est:null, estTrs:r&&r.estTrs!=null?r.estTrs:null, proj:r&&r.proj!=null?Math.round(r.proj):null, projLpa:r&&r.finLpa!=null?Math.round(r.finLpa):null });
   });
 }
@@ -4257,24 +4270,52 @@ function pdfFarmWeek(fid){
     var row=[r.date,n(r.acres,1),n(r.tons),wk!=null?((wk>=0?'+':'')+seFmt(wk)):'–',n(tpa(r),2),n(r.trs,1),r.proj!=null?n(r.proj):'–']; if(any) row.push(q?n(q.tons):'–',q&&q.tons>0&&r.tons!=null?((r.tons-q.tons>=0?'+':'')+seFmt(r.tons-q.tons)):'–'); return row; });
   return { head:['Week','Acres cut','Tons hauled','This week','Tons/acre','TRS','Projected total tons'].concat(any?['Last yr tons','Ahead / behind']:[]), rows:rows.reverse() };
 }
+/* 2026-12-07 (.2): the checkpoints of a farm for "Last week": the saved Cane Track sets (the newest save of a day wins),
+   then the weekly rows only for days with no saved set (a weekly row can hold a later day's numbers, as Edgard's 29 Nov did) */
+function pdfWeekPts(f){
+  var zf=sgZeroDate(f.id), recs=SG.weekly.filter(function(x){ return x.farm===f.id; }), pts={}, prj={};
+  recs.forEach(function(x){ if(x.proj!=null) prj[x.date]=x.proj; });
+  var items=sgItems(f.id); items.forEach(function(it){ if(it.cur && !it.valid) return; if(!(it.tons>0) || it.date<zf) return; pts[it.date]={ date:it.date, ac:it.ac, tons:it.tons, trs:it.trs, proj:prj[it.date]!=null?prj[it.date]:null, live:!!it.cur }; });
+  recs.filter(function(x){ return x.date>=zf && x.tons>0 && !pts[x.date]; }).forEach(function(x){ pts[x.date]={ date:x.date, ac:x.acres, tons:x.tons, trs:x.trs, proj:x.proj }; });
+  return { zf:zf, recs:recs, list:Object.keys(pts).sort().map(function(k){ return pts[k]; }) };
+}
+/* 2026-12-07 (.2): the week's tons and TRS from the mill reports themselves: each mill's season total (the grower total on
+   its report) at the end of the week minus the same at the end of the week before. Exact to the mill's own numbers. */
+var PWK={};
+async function pdfWeekPre(sc){
+  PWK={};
+  var fl=sc==='*'?sgFarms():[farmById(sc)].filter(Boolean);
+  await Promise.all(fl.map(async function(f){
+    try{
+      var P=pdfWeekPts(f), L=P.list[P.list.length-1]; if(!L) return;
+      var b=addDays(L.date,-7), E=await rpc('mill_report_ytd',{ p_farm:f.id, p_to:L.date })||[], B=await rpc('mill_report_ytd',{ p_farm:f.id, p_to:b })||[];
+      if(!E.length) return;
+      var bk={}; B.forEach(function(y){ bk[String(y.mill||'').toLowerCase()+'|'+(y.operator||'')]=y; });
+      var t=0, tw=0, tt=0, ok=true;
+      E.forEach(function(y){ var x=bk[String(y.mill||'').toLowerCase()+'|'+(y.operator||'')], et=Number(y.tons)||0, er=Number(y.trs)||0;
+        if(!x){ ok=false; return; }   /* no report from this mill on or before the week began: the start is not known */
+        var bt=Number(x.tons)||0, br=Number(x.trs)||0, d=et-bt; if(d<=0) return; t+=d; if(er>0 && br>0){ tw+=et*er-bt*br; tt+=d; } });
+      if(ok) PWK[f.id]={ end:L.date, base:b, tons:t, trs:tt>0?tw/tt:null };
+    }catch(e){}
+  }));
+}
 function pdfWeekSecs(sc){
   /* 2026-12-07 (.7): "Last week" = what each farm did THIS PAST WEEK (acres cut, tons hauled, tons/acre and TRS of just that
      week), then the season so far. Before, Acres cut and Tons hauled were the season totals, so the table did not show the
-     week's work. The week = the newest checkpoint minus the last checkpoint at least 6 days before it. */
+     week's work. The week = the newest checkpoint minus the last checkpoint at least 6 days before it.
+     2026-12-07 (.2): tons and TRS come from the mill reports' season totals when every mill has a report from before the week
+     (pdfWeekPre); acres still come from the checkpoints. */
   var out=[];
   try{
     var fl=sc==='*'?sgFarms():[farmById(sc)].filter(Boolean), rows=[], T={ wa:0, wan:0, wt:0, wtn:0, wtw:0, wts:0, ac:0, tn:0, pj:0, pjn:0, ly:0, lyn:0, d0:'', d1:'' };
     var n=function(v,d){ return v==null||!isFinite(v)?'–':seFmt(v,d); }, sg=function(v){ return (v>=0?'+':'')+seFmt(v); }, sd=function(x){ return new Date(x+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'}); };
     fl.forEach(function(f){
-      var zf=sgZeroDate(f.id), recs=SG.weekly.filter(function(x){ return x.farm===f.id; });
-      var pts={};
-      recs.filter(function(x){ return x.date>=zf && x.tons>0; }).forEach(function(x){ pts[x.date]={ date:x.date, ac:x.acres, tons:x.tons, trs:x.trs, proj:x.proj }; });
-      var items=sgItems(f.id); items.forEach(function(it){ if(it.cur && !it.valid) return; if(!(it.tons>0) || it.date<zf) return; var old=pts[it.date]; pts[it.date]={ date:it.date, ac:it.ac, tons:it.tons, trs:it.trs, proj:old?old.proj:null, live:!!it.cur }; });
-      var list=Object.keys(pts).sort().map(function(k){ return pts[k]; }); if(!list.length) return;
+      var P=pdfWeekPts(f), zf=P.zf, recs=P.recs, list=P.list; if(!list.length) return;
       var L=list[list.length-1], lim=addDays(L.date,-6), base=null; list.forEach(function(x){ if(x.date<=lim) base=x; });
       if(!base && (sgDays(zf,L.date)||0)<=8) base={ date:zf, ac:0, tons:0, trs:null };   /* the first week of the season */
       var wt=base?L.tons-base.tons:null, wa=base&&L.ac>0?L.ac-(base.ac||0):null; if(wa!=null && wa<=0) wa=null; if(wt!=null && wt<0) wt=null;
       var wtrs=(wt>0&&L.trs>0)?(base.tons>0&&base.trs>0?(L.trs*L.tons-base.trs*base.tons)/wt:L.trs):null;
+      var mw=PWK[f.id]; if(mw && mw.end===L.date && mw.tons>0){ wt=mw.tons; wtrs=mw.trs; if(!base) base={ date:mw.base, ac:null, tons:0, trs:null }; else if(base.date!==mw.base && base.ac!=null){ /* acres from the checkpoint nearest the week's start */ } }
       if(L.live){ var o=sgEff(f.id), r=sgRemain(o,sgCalc(o.rows)); if(r&&r.left!=null) L.proj=r.hauled+r.left; }
       var t=addDays(L.date,-364), q=null, bd=99; recs.filter(function(x){ return x.date<zf; }).forEach(function(x){ var d=Math.abs(sgDays(t,x.date)); if(d<=4 && d<bd){ bd=d; q=x; } });
       var ly=q&&q.tons>0?q.tons:null, ac=L.ac>0?L.ac:null;
@@ -7711,7 +7752,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-07.1', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-07.2', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
