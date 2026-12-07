@@ -2025,7 +2025,10 @@ function tliLoad(){ var f=S.farmId; if(!f || TLI.busy || document.hidden || !HV_
   TLI.busy=true; rpc('truck_load_info',{ p_farm:f }).then(function(r){ TLI.busy=false; if(S.farmId!==f) return; TLI.farm=f; TLI.at=Date.now(); TLI.d=r||null; last.board=''; schedule(); }).catch(function(){ TLI.busy=false; TLI.farm=f; TLI.at=Date.now(); }); }
 function tliGross(){ var f=farmById(S.farmId), g=Number(f && f.maxGross); return g>0 ? g : ((TLI.d && Number(TLI.d.gross))||50); }
 function tliTare(t){ var d=TLI.farm===S.farmId && TLI.d && TLI.d.tares; return (d && t && d[String(t.no)]) || null; }
-function tliRatio(h){ var d=TLI.farm===S.farmId && TLI.d && TLI.d.ratio, x=d && d[h]; return x && Number(x.r)>0.3 ? Number(x.r) : 1; }
+/* 2026-12-07 (.6): no conversion. The ratio of each recorder to the mill (last 10 days) went stale after a cal change and was
+   skewed by K's broken-off pieces that never reach a truck: Belmont 357 showed 35.6 t "in so far" for 27.6 t on the recorders.
+   The Board compares the recorders' own tons, the same as the blue total under the boxes. */
+function tliRatio(h){ return 1; }
 function loadToInfo(t){ if(!t) return null; var v=Number(t.loadTo); if(v>0) return { net:v, hand:true };
   var tt=Number(t.tare); if(tt>0){ var g0=tliGross(); return { net:Math.round((g0-tt)*10)/10, tare:tt, gross:g0, typed:true }; }   /* a tare typed on the truck */
   var tr0=tliTare(t); if(tr0 && Number(tr0.tare)>0){ var g=tliGross(); return { net:Math.round((g-Number(tr0.tare))*10)/10, tare:Number(tr0.tare), gross:g, n:tr0.n, capped:tr0.capped }; }
@@ -2033,12 +2036,9 @@ function loadToInfo(t){ if(!t) return null; var v=Number(t.loadTo); if(v>0) retu
 function loadTo(t){ var i=loadToInfo(t); return i ? i.net : null; }
 /* what the truck is to be loaded to, how far along it is, and what the wagons still to go should weigh on each recorder */
 function loadToHtml(t, w){ var i=loadToInfo(t); if(!i) return ''; var g=i.net, n=wagN(t.farm), a=(w||[]).filter(function(x){ return x && typeof x==='object'; });
-  var mill=0; a.forEach(function(x){ var tt=Number(x.t); if(tt>0) mill+=tt/tliRatio(x.h); else { var ht=wgHandT(x); if(ht && ht.t) mill+=ht.t; } });   /* each wagon in mill tons */
+  var mill=0; a.forEach(function(x){ var tt=Number(x.t); if(tt>0) mill+=tt; else { var ht=wgHandT(x); if(ht && ht.t) mill+=ht.t; } });   /* the recorders' tons (a hand wagon: its estimate) */
   var left=g-mill, k=Math.max(0, n-a.length), lb=(S.loadingBy||{})[t.id]||[], hs=lb.indexOf('*')>=0||!lb.length ? hvOpen().map(function(o){ return o.name; }) : lb.slice();
-  var recOf=function(tons){ var seen={}, parts=hs.filter(function(h){ if(seen[h]) return false; seen[h]=1; return true; }).map(function(h){ return { h:h, t:tons*tliRatio(h) }; });
-    if(!parts.length) return f1(tons)+' t';
-    var same=parts.every(function(p){ return Math.abs(p.t-parts[0].t)<0.15; });
-    return same ? f1(parts[0].t)+' t' : parts.map(function(p){ return f1(p.t)+' t '+tr('on')+' '+hvCode(p.h); }).join(' · '); };
+  var recOf=function(tons){ return f1(tons)+' t'; };
   var h='<div class="sbgoal"><div>'+tr('Load to')+' <b>'+f1(g)+' t</b> <span class="small">('+(i.hand?tr('set on the truck'):f1(i.gross)+' t '+tr('gross minus tare')+' '+Number(i.tare).toFixed(2))+')</span></div>';
   if(!a.length && k>0) h+='<div class="small">'+tr('Wagons')+': '+k+' × <b>'+recOf(g/k)+'</b></div>';
   else if(a.length){
@@ -7859,7 +7859,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-07.5', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-07.6', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
