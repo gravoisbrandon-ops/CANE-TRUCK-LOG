@@ -1870,7 +1870,7 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
   /* 1. the machines */
   h+='<div class="card sbm">'+hs.map(function(hn){ var a=hvState(hn), st=hvStatus(hn);
       return '<div class="sbmr"><span class="hvchip" style="background:'+hvColor(hn)+';min-height:34px;padding:0 12px">'+esc(hvCode(hn))+'</span><span class="sbmt"><b>'+esc(a?hvFields(a):tr('No field open'))+'</b><span class="small" style="display:block;'+(st.red?'color:#b00;font-weight:700':st.man?'color:#8a5a00;font-weight:700':st.ok?'color:#1e7a3a':'')+'">'+esc(st.t||'')+'</span></span>'+
-        (S.canWrite?'<span style="display:flex;flex-direction:column;gap:4px">'+'<button class="btn ghost sm" type="button" data-hv="open" data-h="'+esc(hn)+'">'+(a?tr('Next field'):tr('Open field'))+'</button>'+
+        (S.canWrite?'<span style="display:flex;flex-direction:column;gap:4px">'+(a&&hvDown(hn)?'<button class="btn sm" type="button" data-hvdown="'+esc(hn)+'" data-on="0" style="background:'+hvColor(hn)+';border-color:'+hvColor(hn)+';color:#fff">'+tr('Back running')+'</button>':'')+'<button class="btn ghost sm" type="button" data-hv="open" data-h="'+esc(hn)+'">'+(a?tr('Next field'):tr('Open field'))+'</button>'+
           (a&&S.home?'<button class="btn ghost sm" type="button" data-hvman="'+esc(hn)+'" data-on="'+(hvManual(hn)?'0':'1')+'"'+(hvManual(hn)?' style="border-color:#8a5a00;color:#8a5a00;font-weight:700"':'')+'>'+(hvManual(hn)?tr('Automatic again'):tr('Manual'))+'</button>':'')+'</span>':'')+'</div>'+
         (function(){ var q=hvNoWag(hn); if(!q) return '';   /* 2026-12-04 (.3): Belmont K counted nothing 8:47-10:55 and nobody saw it till evening */
           return '<div class="sbnowag"><b>'+esc(hvCode(hn))+': '+(q.none?tr('no wagon yet today'):tr('no wagon for')+' '+q.min+' min')+'</b> <span class="small">('+(q.none?tr('the others started at')+' '+esc(timeOf(q.first)):tr('last')+' '+esc(timeOf(q.last)))+'). '+tr('Put its wagons in by hand: the recorder\'s wagon replaces each one if it comes in later.')+'</span>'+
@@ -1887,6 +1887,7 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
     var from=!lb.length?tr('not loading now'):lb.indexOf('*')<0?lb.map(hvCode).join(' + ')+' '+tr('only'):(srv.length>=cut.length?(cut.length>2?tr('all machines'):cut.length>1?tr('both machines'):''):srv.length?srv.map(hvCode).join(' + ')+' '+tr('only'):tr('not loading now'));
     h+='<div class="sbtk"'+(lb.length?'':' style="border-color:#c98a00;background:#fffaf0"')+'><div class="sbtkh"><b class="sbno">'+esc(t.no)+'</b><span class="small">'+esc([from, truckMill(t)||''].filter(Boolean).join(' · '))+(who&&who.by?'<br>'+tr('picked by')+' '+esc(who.by)+(who.at?' · '+esc(timeOf(who.at)):''):'')+'</span></div>'+
       loadToHtml(t, w)+sbBoxes(w, n, 'board|'+t.id)+(full?'<div class="sbsendrow">'+wagSendHtml(t)+'</div>':(k?'<div class="sbsendrow">'+recTotHtml(w, true)+'<span class="small" style="text-align:center;display:block">'+k+' / '+n+' '+tr('wagons in')+'</span></div>':''))+
+      (S.canWrite && lb.length && lb.indexOf('*')<0 && lb.every(hvDown) && cut.length?'<div class="sbnote" style="margin-top:8px"><b>'+esc(lb.map(hvCode).join(' + '))+'</b> '+tr('is down for repair.')+' <button type="button" class="btn sm" data-sbboth="'+esc(t.id)+'">'+tr('Load it for')+' '+esc(cut.map(hvCode).join(' + '))+'</button></div>':'')+   /* 2026-12-07 (.8) */
       (S.canWrite&&!full?'<div class="sbbtns">'+(k?'<button type="button" class="btn sm" data-sbsend="'+esc(t.id)+'">'+tr('Send it now')+' ('+k+' / '+n+')</button>':'')+
         '<button type="button" class="btn ghost sm" data-park="'+esc(t.id)+'">'+(k?tr('Not here: back to waiting'):tr('Not this truck'))+'</button></div>':'')+'</div>'; });
   /* 2b. 2026-12-07 (.3): the trucks in line, next to load */
@@ -1947,8 +1948,14 @@ function hvRunNames(){ return hvRunning().map(function(o){ return o.name; }); }
 function sbMode(){ var m=S.loadMode; return (hvRunning().length>1 && m && m.mode==='sep' && m.day===today()) ? 'sep' : '*'; }
 function sbModeSet(v){ if(!S.canWrite || needName() || !S.farmId) return; S.loadMode={ mode:v==='sep'?'sep':'both', day:today(), at:Date.now(), by:byName() }; S.loadModeAt=Date.now();
   dref('farms/'+S.farmId+'/active/loadmode').set(S.loadMode).catch(function(){}); last.board=''; schedule(); if(S.sbPick) sbPickRender(); }
-function sbModeChips(cut){ if(cut.length<2) return ''; var m=sbMode();
-  return '<div class="sbfor sbfors"><button type="button" data-sbmode="*" aria-pressed="'+(m==='*')+'" style="--c:#444">'+tr(cut.length>2?'All machines':'Both machines')+'</button><button type="button" data-sbmode="sep" aria-pressed="'+(m==='sep')+'" style="--c:#444">'+tr('Separate')+'</button></div>'; }
+/* 2026-12-07 (.9): the choice stays on the Board while a machine is down, so nobody loses track of it: the machine that is down
+   is named under it, with Back running. Trucks load for the machines running until it is back. */
+function sbModeChips(cut){ var all=hvOpen().map(function(o){ return o.name; }); if(all.length<2) return '';
+  var dn=all.filter(hvDown), m=S.loadMode, want=(m && m.mode==='sep' && m.day===today()) ? 'sep' : '*';
+  var h='<div class="sbfor sbfors"><button type="button" data-sbmode="*" aria-pressed="'+(want==='*')+'" style="--c:#444">'+tr(all.length>2?'All machines':'Both machines')+'</button><button type="button" data-sbmode="sep" aria-pressed="'+(want==='sep')+'" style="--c:#444">'+tr('Separate')+'</button></div>';
+  if(dn.length) h+='<div class="sbnote" style="margin:0"><b>'+esc(dn.map(hvCode).join(' + '))+'</b> '+tr(dn.length>1?'are down for repair':'is down for repair')+': '+tr('trucks load for')+' <b>'+esc(cut.map(hvCode).join(' + ')||'–')+'</b>. '+tr('It comes back by itself when its Edge 101 sends a wagon, or tap Back running.')+
+    (S.canWrite?' '+dn.map(function(hn){ return '<button type="button" class="btn sm" data-hvdown="'+esc(hn)+'" data-on="0" style="background:'+hvColor(hn)+';border-color:'+hvColor(hn)+';color:#fff">'+esc(hvCode(hn))+' '+tr('Back running')+'</button>'; }).join(' '):'')+'</div>';
+  return h; }
 /* 2026-12-03 (4): the trucks that are here, as small numbers right on the Board: one tap picks the truck being loaded */
 function sbTiles(any, cut){ var per={}, now=Date.now(), routeMs=S.route*60000, prev=prevUseDay(S.farmId), lb=S.loadingBy||{}, mills=millsOf(S.farmId);
   S.loads.forEach(function(l){ if(l.loadedAt) per[l.truck]=Math.max(per[l.truck]||0, l.loadedAt); });
@@ -2110,9 +2117,10 @@ async function sbUndo(){ var u=S.wundo; if(!u || !S.canWrite || needName() || !i
 async function undoInfo(){ if(!isLead() || !S.farmId || !HV_WAGONS) return;
   try{ var r=await rpc('wag_undo_info',{ p_farm:S.farmId }), sig=JSON.stringify(r||null); if(sig!==S.wundoSig){ S.wundoSig=sig; S.wundo=(r && typeof r==='object' && r.what)?r:null; last.board=''; schedule(); } }catch(e){} }
 setInterval(function(){ if(!document.hidden && typeof sbOn==='function' && sbOn()) undoInfo(); }, 45000); setTimeout(undoInfo, 6000);
-document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-sbbox],[data-sbpick],[data-sbpk],[data-sbsend],[data-sbfor],[data-sbwq],[data-sbheld],[data-sbw],[data-sbtap],[data-sbmode],[data-sbwho],[data-tq]'); if(!b) return; e.preventDefault(); e.stopPropagation();
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-sbbox],[data-sbpick],[data-sbpk],[data-sbsend],[data-sbfor],[data-sbwq],[data-sbheld],[data-sbw],[data-sbtap],[data-sbmode],[data-sbwho],[data-tq],[data-sbboth]'); if(!b) return; e.preventDefault(); e.stopPropagation();
   if(WD.swallow && Date.now()-WD.swallow<600 && (b.hasAttribute('data-sbbox')||b.hasAttribute('data-sbwq'))){ WD.swallow=0; return; }   /* the end of a drag, not a tap */
   if(b.hasAttribute('data-tq')){ tqDo(b.getAttribute('data-tq'), b.getAttribute('data-id')); return; }
+  if(b.hasAttribute('data-sbboth')){ var bt=b.getAttribute('data-sbboth'), rn=hvRunNames(); if(sbMode()==='sep' && rn.length>1) sbWhoOpen(bt, rn); else sbPickDo(bt, '*'); return; }   /* a truck loading for a machine that is down */
   if(b.hasAttribute('data-sbtap')){ sbTapTruck(b.getAttribute('data-sbtap')); return; }
   if(b.hasAttribute('data-sbmode')){ sbModeSet(b.getAttribute('data-sbmode')); return; }
   if(b.hasAttribute('data-sbwho')){ if(S.sbWho) sbPickDo(S.sbWho.tid, b.getAttribute('data-sbwho')); return; }
@@ -7250,7 +7258,7 @@ var ES = {
  'Next in line':'Siguientes en la fila','the first one starts loading when the truck ahead is sent':'el primero empieza a cargar cuando se manda el camión de adelante',
  'is already in line, number':'ya está en la fila, número','in line, number':'en la fila, número','It starts loading when the truck ahead is sent.':'Empieza a cargar cuando se manda el camión de adelante.',
  'is next in line: pick the mill, then tap Load now.':'es el siguiente en la fila: escoja el ingenio y toque Cargar ahora.',
- 'Load now':'Cargar ahora','Move up':'Subir','Take out of line':'Sacar de la fila','Load to':'Cargar a','load to':'cargar a','to go':'faltan','over by':'pasado por','right on':'justo','in so far':'cargadas',
+ 'is down for repair.':'está en reparación.','is down for repair':'está en reparación','are down for repair':'están en reparación','trucks load for':'los camiones cargan para','It comes back by itself when its Edge 101 sends a wagon, or tap Back running.':'Vuelve sola cuando su Edge 101 mande una carreta, o toque Trabajando otra vez.','Load it for':'Cargarlo para','Load now':'Cargar ahora','Move up':'Subir','Take out of line':'Sacar de la fila','Load to':'Cargar a','load to':'cargar a','to go':'faltan','over by':'pasado por','right on':'justo','in so far':'cargadas',
  'Load to (tons)':'Cargar a (toneladas)','set on the truck':'puesto en el camión','gross minus tare':'bruto menos tara','Wagons':'Carretas','on':'en','last wagon':'última carreta','next':'siguientes','wagons, each':'carretas, cada una','short':'falta',
  'Tare (tons)':'Tara (toneladas)','The empty truck\'s weight. Leave blank to use its tare on the mill tickets.':'El peso del camión vacío. Déjelo en blanco para usar su tara de los boletos del ingenio.','Leave blank to use its tare on the mill tickets':'Déjelo en blanco para usar su tara de los boletos del ingenio','newest':'el más nuevo',
  'Leave blank to load to':'Déjelo en blanco para cargar a','gross minus its tare on the mill tickets':'bruto menos su tara en los boletos del ingenio','tickets':'boletos','came in at the':'llegaron al','cap':'tope','Type a number only to load it to something else.':'Escriba un número solo para cargarlo a otra cosa.',
@@ -7864,7 +7872,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-07.7', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-07.9', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
