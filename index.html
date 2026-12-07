@@ -120,7 +120,7 @@ input::placeholder{color:var(--ink2);opacity:.7}
 .wq{display:flex;flex-direction:column;align-items:center;justify-content:center;width:78px;min-height:54px;padding:3px 2px;border-radius:8px;border:2px solid rgba(0,0,0,.25);color:#fff;text-shadow:0 0 2px rgba(0,0,0,.6);font:600 12px/1.15 inherit;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
 .wq b{font-size:14px}.wq small{font-size:10px;opacity:.95;max-width:74px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .wgdrop{outline:3px solid #2e86de !important;outline-offset:2px}
-.sbbx,.sbch{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.sbgoal{margin:0 0 6px;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid #c9d8ee;font-size:15px;color:#172536}.sbgoal b{font-variant-numeric:tabular-nums}
+.sbbx,.sbch{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.sbgoal{margin:0 0 6px;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid #c9d8ee;font-size:15px;color:#172536}.sbgoal .small{font-size:14px;color:#172536;margin-top:2px}.sbgoal b{font-variant-numeric:tabular-nums}
 .sbq{padding:6px 12px}.sbqr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.sbqr:last-child{border-bottom:0}.sbqn{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:13px;background:#2e86de;color:#fff;font-size:14px}.sbqt{font-size:26px;font-weight:800;line-height:1;min-width:52px}.sbqr .btn.sm{min-height:40px}
 .wg button.on{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-style:solid;border-color:rgba(0,0,0,.25)}
 .wgb{display:grid;grid-template-columns:26px 26px;gap:3px;margin-top:5px}
@@ -442,8 +442,10 @@ table.vtbl{min-width:0;font-size:14px}
       <form class="card" id="quick" hidden autocomplete="off" style="margin-bottom:16px;gap:12px;flex-direction:column;display:flex">
         <h2 id="qTitle">Add truck</h2>
         <label class="f">Truck number<input type="text" id="qNo" maxlength="80" inputmode="text"></label>
+        <label class="f"><span>Tare (tons)</span><input type="number" id="qTare" step="0.01" min="5" max="40" inputmode="decimal">
+          <span class="small" id="qTareHint">The empty truck's weight. Leave blank to use its tare on the mill tickets.</span></label>
         <label class="f"><span id="qLoadToLbl">Load to (tons)</span><input type="number" id="qLoadTo" step="0.1" min="0" max="60" inputmode="decimal" placeholder="28.5">
-          <span class="small" id="qLoadToHint">What this truck should be loaded to. The Board shows it while the truck loads, with how much is still to go.</span></label>
+          <span class="small" id="qLoadToHint">Leave blank to load to 50 t gross minus the truck's tare, once the mill has weighed it. Type a number to load it to something else.</span></label>
         <div class="f" id="qMillsWrap" hidden><span id="qMillsLbl">Goes only to this mill</span>
           <div id="qMills" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"></div>
           <span class="small">Leave all unchecked if this truck can go to any mill. A truck with one mill is logged to that mill automatically.</span>
@@ -1070,7 +1072,7 @@ function onFarmChange(){
   /* 2026-12-06 (.5): nothing from the farm just left stays on screen. The wagon times, the left-from-yesterday and missing-wagon
      lists, the scale's waiting tickets and the Machines card were kept until their next read (up to a minute), and a wagon
      number like "B #129" is on both farms, so the Board could show the other farm's times and order. */
-  S.missing=[]; S.missSig=''; S.pendingW=[]; S.edgeFields={}; S.edgeActKey=''; S.tq=null; S.tqAt=0;
+  S.missing=[]; S.missSig=''; S.pendingW=[]; S.edgeFields={}; S.edgeActKey=''; S.tq=null; S.tqAt=0; TLI.farm=''; TLI.d=null; TLI.at=0;
   try{ WTIMES.map={}; WTIMES.at=0; WTIMES.busy=false; BX.est={}; BX.left=[]; BX.at=0; BX.busy=false; BX.sig=''; NWS.cur={};
     RM.key=''; RM.rows=null; RM.busy=false; WT.loads=null; WT.day=''; WT.sel=null; }catch(e){}
   try{ if(SG.pick!=='*') SG.pick=''; if(SE.scope!=='*') SE.scope=''; SE.sig=''; SG.msg=''; SG.autoKey=''; if(S.tab==='cane' && typeof sgRender==='function') setTimeout(sgRender,0); }catch(e){}   /* Cane Track follows the farm picked at the top (All farms stays All farms) */
@@ -1863,6 +1865,7 @@ function sbHeld(){ var out=[], lim=Date.now()-18*3600000;   /* today's wagons on
     var at=Number(y.heldAt)||Number(y.at)||0; if(at<lim) return; out.push({ h:y.h||h, id:id, item:y, at:Number(y.at)||0 }); }); });
   return out.sort(function(a,b){ return a.at-b.at; }); }
 function sbHtml(waiting, enRoute, mills, tile, needPick){
+  tliLoad();
   var h='', items=waitList(), lead=isLead()&&S.canWrite, n=wagN(), hs=harvOf(S.farmId), cut=hvOpen().map(function(o){ return o.name; });
   /* 1. the machines */
   h+='<div class="card sbm">'+hs.map(function(hn){ var a=hvState(hn), st=hvStatus(hn);
@@ -2013,10 +2016,39 @@ async function tqAdvance(t, lb){ var l=tqList().filter(function(x){ return x!==t
   if(truckMill(nt)===null){ toast(tr('Truck')+' '+nt.no+' '+tr('is next in line: pick the mill, then tap Load now.')); return; }
   tqSave(l.slice(1)); var forH=(lb && lb.length===1 && lb[0]!=='*')?lb[0]:'*';
   await wagTruckOnly(nt, forH); }
-function loadTo(t){ var v=Number(t && t.loadTo); return v>0 ? v : null; }
-/* what the truck is to be loaded to, and how far along it is by the recorder's weights */
-function loadToHtml(t, w){ var g=loadTo(t); if(!g) return ''; var r=recTot(w), have=r.t+(r.ht||0), left=g-have;
-  return '<div class="sbgoal">'+tr('Load to')+' <b>'+f1(g)+' t</b>'+(have>0?' · <b>'+f1(have)+' t</b> '+tr('in so far')+' · '+(left>=0.05?'<b>'+f1(left)+' t</b> '+tr('to go'):left<=-0.05?'<b style="color:#b00">'+tr('over by')+' '+f1(-left)+' t</b>':'<b style="color:#1e7a3a">'+tr('right on')+'</b>'):'')+'</div>'; }
+/* 2026-12-07 (.3): what a truck is loaded to. Trucks haul to 50 t gross (100,000 lb); the mill's report never shows more than
+   50.00, so cane past that is not counted. Each truck's tare comes from the mill tickets (truck_load_info: the median of the
+   last 21 days), so it loads to 50 t minus its tare, unless a Load to is typed on the truck. The recorders read differently
+   from the mill (Belmont's 570 about 27% light), so the wagons are shown in each machine's recorder tons too. */
+var TLI={ farm:'', at:0, busy:false, d:null };
+function tliLoad(){ var f=S.farmId; if(!f || TLI.busy || document.hidden || !HV_WAGONS) return; if(TLI.farm===f && Date.now()-TLI.at<10*60000) return;
+  TLI.busy=true; rpc('truck_load_info',{ p_farm:f }).then(function(r){ TLI.busy=false; if(S.farmId!==f) return; TLI.farm=f; TLI.at=Date.now(); TLI.d=r||null; last.board=''; schedule(); }).catch(function(){ TLI.busy=false; TLI.farm=f; TLI.at=Date.now(); }); }
+function tliGross(){ var f=farmById(S.farmId), g=Number(f && f.maxGross); return g>0 ? g : ((TLI.d && Number(TLI.d.gross))||50); }
+function tliTare(t){ var d=TLI.farm===S.farmId && TLI.d && TLI.d.tares; return (d && t && d[String(t.no)]) || null; }
+function tliRatio(h){ var d=TLI.farm===S.farmId && TLI.d && TLI.d.ratio, x=d && d[h]; return x && Number(x.r)>0.3 ? Number(x.r) : 1; }
+function loadToInfo(t){ if(!t) return null; var v=Number(t.loadTo); if(v>0) return { net:v, hand:true };
+  var tt=Number(t.tare); if(tt>0){ var g0=tliGross(); return { net:Math.round((g0-tt)*10)/10, tare:tt, gross:g0, typed:true }; }   /* a tare typed on the truck */
+  var tr0=tliTare(t); if(tr0 && Number(tr0.tare)>0){ var g=tliGross(); return { net:Math.round((g-Number(tr0.tare))*10)/10, tare:Number(tr0.tare), gross:g, n:tr0.n, capped:tr0.capped }; }
+  return null; }
+function loadTo(t){ var i=loadToInfo(t); return i ? i.net : null; }
+/* what the truck is to be loaded to, how far along it is, and what the wagons still to go should weigh on each recorder */
+function loadToHtml(t, w){ var i=loadToInfo(t); if(!i) return ''; var g=i.net, n=wagN(t.farm), a=(w||[]).filter(function(x){ return x && typeof x==='object'; });
+  var mill=0; a.forEach(function(x){ var tt=Number(x.t); if(tt>0) mill+=tt/tliRatio(x.h); else { var ht=wgHandT(x); if(ht && ht.t) mill+=ht.t; } });   /* each wagon in mill tons */
+  var left=g-mill, k=Math.max(0, n-a.length), lb=(S.loadingBy||{})[t.id]||[], hs=lb.indexOf('*')>=0||!lb.length ? hvOpen().map(function(o){ return o.name; }) : lb.slice();
+  var recOf=function(tons){ var seen={}, parts=hs.filter(function(h){ if(seen[h]) return false; seen[h]=1; return true; }).map(function(h){ return { h:h, t:tons*tliRatio(h) }; });
+    if(!parts.length) return f1(tons)+' t';
+    var same=parts.every(function(p){ return Math.abs(p.t-parts[0].t)<0.15; });
+    return same ? f1(parts[0].t)+' t' : parts.map(function(p){ return f1(p.t)+' t '+tr('on')+' '+hvCode(p.h); }).join(' · '); };
+  var h='<div class="sbgoal"><div>'+tr('Load to')+' <b>'+f1(g)+' t</b> <span class="small">('+(i.hand?tr('set on the truck'):f1(i.gross)+' t '+tr('gross minus tare')+' '+Number(i.tare).toFixed(2))+')</span></div>';
+  if(!a.length && k>0) h+='<div class="small">'+tr('Wagons')+': '+k+' × <b>'+recOf(g/k)+'</b></div>';
+  else if(a.length){
+    h+='<div class="small"><b>'+f1(mill)+' t</b> '+tr('in so far')+' · ';
+    if(left<=-0.3) h+='<b style="color:#b00">'+tr('over by')+' '+f1(-left)+' t</b>';
+    else if(left<0.3) h+='<b style="color:#1e7a3a">'+tr('right on')+'</b>';
+    else if(k>0) h+='<b>'+f1(left)+' t</b> '+tr('to go')+' · '+(k===1?tr('last wagon'):tr('next')+' '+k+' '+tr('wagons, each'))+' <b>'+recOf(left/k)+'</b>';
+    else h+='<b>'+f1(left)+' t</b> '+tr('short');
+    h+='</div>'; }
+  return h+'</div>'; }
 function sbTapTruck(tid){ if(!S.canWrite || needName()) return; var cut=hvOpen().map(function(o){ return o.name; });
   if(tqBusy(tid)){ tqAdd(tid); return; }
   if(sbMode()!=='sep' || cut.length<2){ sbPickDo(tid, '*'); return; }
@@ -5567,7 +5599,12 @@ function openQuick(id){
   $('#qTitle').textContent = t ? 'Edit truck '+t.no : 'Add truck';
   $('#qSave').textContent = t ? 'Save truck' : 'Add truck';
   $('#qNo').value = t ? t.no : '';
-  $('#qLoadTo').value = t && loadTo(t) ? String(loadTo(t)) : '';
+  $('#qLoadTo').value = t && Number(t.loadTo)>0 ? String(Number(t.loadTo)) : '';
+  var ta=t?tliTare(t):null;
+  $('#qTare').value = t && Number(t.tare)>0 ? String(Number(t.tare)) : ''; $('#qTare').placeholder = ta ? Number(ta.tare).toFixed(2) : '';
+  $('#qTareHint').textContent = ta ? tr('Leave blank to use its tare on the mill tickets')+': '+Number(ta.tare).toFixed(2)+' t ('+ta.n+' '+tr('tickets')+', '+tr('newest')+' '+Number(ta.last).toFixed(2)+' t).' : tr('The empty truck\'s weight. Leave blank to use its tare on the mill tickets.'); $('#qLoadTo').placeholder = ta ? f1(tliGross()-Number(ta.tare)) : '';
+  $('#qLoadToHint').textContent = ta ? tr('Leave blank to load to')+' '+f1(tliGross())+' t '+tr('gross minus its tare on the mill tickets')+' ('+f1(Number(ta.tare))+' t, '+ta.n+' '+tr('tickets')+'; '+ta.capped+' '+tr('came in at the')+' '+f1(tliGross())+' t '+tr('cap')+'). '+tr('Type a number only to load it to something else.')
+    : tr('Leave blank to load to 50 t gross minus the truck\'s tare, once the mill has weighed it. Type a number to load it to something else.');
   $('#qNo').placeholder = t ? '' : '12  (or 11, 12, 14 to add several)';
   $('#qDel').hidden = !(t && isLead());
   $('#qMillsWrap').hidden = mills.length<2;
@@ -5583,10 +5620,11 @@ async function saveQuick(){
   var tm=[].slice.call(document.querySelectorAll('#qMills input:checked')).map(function(c){ return c.value; });
   if(tm.length>=mills.length) tm=[];
   var lt=parseFloat($('#qLoadTo').value); lt=isFinite(lt) && lt>0 && lt<=60 ? Math.round(lt*10)/10 : null;   /* 2026-12-07 (.3) */
+  var tw=parseFloat($('#qTare').value); tw=isFinite(tw) && tw>=5 && tw<=40 ? Math.round(tw*100)/100 : null;   /* 2026-12-07 (.5): its own tare */
   try{
     if(S.quick.id){
       var t=truckById(S.quick.id); if(!t) return;
-      await dref('trucks/'+t.id).update({ no:raw, mills:tm, loadTo:lt });
+      await dref('trucks/'+t.id).update({ no:raw, mills:tm, loadTo:lt, tare:tw });
       toast('Truck '+raw+' saved'+(tm.length?' · '+tm.join(' / ')+' only':'')); S.quick=null; last.board=''; schedule(); return;
     }
     var nums=raw.split(/[,\s]+/).filter(Boolean), made=0, skipped=0, restored=0, now=Date.now();
@@ -5594,7 +5632,7 @@ async function saveQuick(){
       var n=nums[i];
       var ex=S.trucks.filter(function(t){ return t.farm===farm && String(t.no)===n; })[0];
       if(ex){ if(!truckVisible(ex)){ await dref('trucks/'+ex.id).update({ addedDay:today() }); ex.addedDay=today(); restored++; } else skipped++; continue; }
-      await col('trucks').doc(newId('t')).set({ no:n, farm:farm, hauler:'', mills:tm, loadTo:lt, createdAt:now+i, addedDay:today() });
+      await col('trucks').doc(newId('t')).set({ no:n, farm:farm, hauler:'', mills:tm, loadTo:lt, tare:tw, createdAt:now+i, addedDay:today() });
       made++;
     }
     toast((made?made+' truck'+(made>1?'s':'')+' added'+(tm.length?' · '+tm.join(' / ')+' only':''):'')+(restored?(made?', ':'')+restored+' brought back':'')+(skipped?(made?', ':'')+skipped+' already on the roster':''));
@@ -7208,7 +7246,10 @@ var ES = {
  'is already in line, number':'ya está en la fila, número','in line, number':'en la fila, número','It starts loading when the truck ahead is sent.':'Empieza a cargar cuando se manda el camión de adelante.',
  'is next in line: pick the mill, then tap Load now.':'es el siguiente en la fila: escoja el ingenio y toque Cargar ahora.',
  'Load now':'Cargar ahora','Move up':'Subir','Take out of line':'Sacar de la fila','Load to':'Cargar a','load to':'cargar a','to go':'faltan','over by':'pasado por','right on':'justo','in so far':'cargadas',
- 'Load to (tons)':'Cargar a (toneladas)','What this truck should be loaded to. The Board shows it while the truck loads, with how much is still to go.':'A cuánto se debe cargar este camión. La pizarra lo muestra mientras carga, con lo que falta.',
+ 'Load to (tons)':'Cargar a (toneladas)','set on the truck':'puesto en el camión','gross minus tare':'bruto menos tara','Wagons':'Carretas','on':'en','last wagon':'última carreta','next':'siguientes','wagons, each':'carretas, cada una','short':'falta',
+ 'Tare (tons)':'Tara (toneladas)','The empty truck\'s weight. Leave blank to use its tare on the mill tickets.':'El peso del camión vacío. Déjelo en blanco para usar su tara de los boletos del ingenio.','Leave blank to use its tare on the mill tickets':'Déjelo en blanco para usar su tara de los boletos del ingenio','newest':'el más nuevo',
+ 'Leave blank to load to':'Déjelo en blanco para cargar a','gross minus its tare on the mill tickets':'bruto menos su tara en los boletos del ingenio','tickets':'boletos','came in at the':'llegaron al','cap':'tope','Type a number only to load it to something else.':'Escriba un número solo para cargarlo a otra cosa.',
+ 'Leave blank to load to 50 t gross minus the truck\'s tare, once the mill has weighed it. Type a number to load it to something else.':'Déjelo en blanco para cargar a 50 t bruto menos la tara del camión, cuando el ingenio lo haya pesado. Escriba un número para cargarlo a otra cosa.','What this truck should be loaded to. The Board shows it while the truck loads, with how much is still to go.':'A cuánto se debe cargar este camión. La pizarra lo muestra mientras carga, con lo que falta.',
  'Harvesters':'Cosechadoras',
   'is down for repair':'está en reparación',"'s Edge 101 is sending its wagons. Add a wagon by hand anyway?":": su Edge 101 está mandando sus carretas. ¿Agregar una carreta a mano de todos modos?",'Working on':'Trabajando en','Can switch to':'Puede cambiar a','Switching farm…':'Cambiando de finca…','Removed':'Quitado','Machines':'Máquinas','No Edge 101 wagons this day.':'No hay carretas del Edge 101 este día.','avg':'prom.','Mill: no weights for these wagons yet':'Molino: todavía no hay pesos para estas carretas','wagons weighed':'carretas pesadas','wagon weighed':'carreta pesada','mill over Edge':'molino sobre Edge','mill under Edge':'molino bajo Edge','Now tap the box on the truck where it goes.':'Ahora toque la caja del camión donde va.','New wagons: tap where each one goes':'Carretas nuevas: toque a dónde va cada una','in':'en','Line':'Fila','Stays in line':'Se queda en la fila','Right':'Bien','Wrong place? Hold the wagon and drag it to where it really is.':'¿En mal lugar? Mantenga la carreta y arrástrela a donde de verdad está.','was already sent at':'ya se mandó a las','Is this a new load?':'¿Es una carga nueva?','Today':'Hoy','3 days':'3 días','7 days':'7 días','30 days':'30 días','Season':'Zafra','Getting the yield map…':'Cargando el mapa de rendimiento…','The yield map could not load. Check your signal and try again.':'No se pudo cargar el mapa de rendimiento. Revise la señal e intente otra vez.','No yield map sent yet for these days. The cab iPad sends it every hour (Edge 101 v0.4.7.3, Send from this iPad on).':'Todavía no hay mapa de rendimiento para estos días. El iPad de la cabina lo manda cada hora (Edge 101 v0.4.7.3, Enviar desde este iPad encendido).','under':'menos de','points from the Edge 101, at the cal each was cut at. Zoom in on a field to see the rows.':'puntos del Edge 101, con la calibración con que se cortó cada uno. Acérquese a un campo para ver los surcos.','Wagon t/ac':'Carreta t/ac','Each wagon where it was cut, by its tons per acre:':'Cada carreta donde se cortó, por sus toneladas por acre:','path too short to judge':'camino muy corto para juzgar','with mill tons (the rest Edge 101 tons)':'con toneladas del ingenio (las demás del Edge 101)','Tap a wagon for its Edge and mill t/ac.':'Toque una carreta para ver su t/ac del Edge y del ingenio.','Add or take off fields':'Agregar o quitar campos','Clear':'Borrar','Machine and mill':'Máquina y molino','This field':'Este campo','Together':'Juntos','Field':'Campo','Edge t':'t Edge','Acres cut':'Acres cortados','Edge t/ac':'t/ac Edge','Wagons':'Carretas','Mill t':'t molino','Mill vs Edge':'Molino vs Edge','Cut by':'Cortado por','days':'días','cane cal':'cal de caña','burnt':'quemada','sugar per acre':'azúcar por acre','cut (Edge 101)':'cortados (Edge 101)','(map)':'(mapa)','No wagons logged from these fields yet.':'Todavía no hay carretas de estos campos.','Done: show them together':'Listo: mostrarlos juntos','Select fields':'Escoger campos','Fix it':'Arreglar','Hold a wagon (or an empty box) to change it: pick the right one from each machine\'s wagons, newest on top.':'Mantenga presionada una carreta (o una caja vacía) para cambiarla: escoja la correcta de las carretas de cada máquina, la más nueva arriba.','More: the Board now, not placed, wagons.csv':'Más: el tablero ahora, sin poner, wagons.csv','here now':'aquí ahora','Now':'Ahora','Tap the wagon that really went here: it comes off the truck it is on now.':'Toque la carreta que de verdad fue aquí: sale del camión donde está ahora.','No Edge wagons that day.':'No hay carretas del Edge ese día.','Or':'O','hand wagon':'carreta a mano','Empty this box':'Vaciar esta caja','Hold the wagon to change it.':'Mantenga presionada la carreta para cambiarla.','Loading wagon':'Cargando carreta','last':'última','Wrong wagon? Pick the one really here':'¿Carreta equivocada? Escoja la que está aquí','Which wagon went here? Tap it':'¿Qué carreta va aquí? Tóquela','Reading the wagons…':'Leyendo las carretas…','No Edge wagons in the last 14 hours.':'No hay carretas del Edge en las últimas 14 horas.','missing':'perdida','in line':'en la fila','not placed':'sin poner','(sent)':'(enviado)','Or a wagon put in by hand':'O una carreta puesta a mano','hand':'a mano','Next field':'Siguiente campo','Open field':'Abrir campo','More':'Más','Less':'Menos','Close field':'Cerrar campo','Weigh wagon':'Pesar carreta','Remove one waiting':'Quitar una en espera','Down for repair':'En reparación','No field open':'Sin campo abierto','Down for repair since':'En reparación desde','last wagon':'última carreta','Not active (quota made)':'No activa (cuota hecha)','Edge 101 not heard for':'Edge 101 sin oír por','check the cab iPad':'revise el iPad de la cabina','No wagons sent':'No manda carretas','reload the recorder page on its iPad':'recargue la página del registrador en su iPad','Cutting':'Cortando','opened':'abierto','filled':'llena','came in but is on no truck and not in the line.':'llegó pero no está en ningún camión ni en la fila.','Put back':'Regresar','Leave it out':'Dejarla fuera','Tap again to leave it out for good.':'Toque otra vez para dejarla fuera.','Put back on a hand wagon from its time.':'Regresada a una carreta a mano de su hora.','Put back in the waiting line.':'Regresada a la fila.','Put back in Not placed (Tools > Wagon fix).':'Regresada a Sin poner (Herramientas > Arreglar carretas).','Left out.':'Dejada fuera.','down for repair':'en reparación','not active (quota made)':'no activa (cuota hecha)','down for repair since':'en reparación desde','Its field stays open; it counts as running again when its Edge 101 sends a wagon.':'Su campo sigue abierto; vuelve a contar como trabajando cuando su Edge 101 manda una carreta.','Back running':'Trabajando otra vez','down for repair. Its field stays open.':'en reparación. Su campo sigue abierto.','running again.':'trabajando otra vez.',
   'Load a recorder\'s wagons.csv':'Cargar el wagons.csv de un registrador','For wagons the iPad never sent. On the cab iPad: recorder page > Wagon log > Download. Pick the harvester, then the file: its wagons from the day picked go on that harvester\'s hand wagons, in order. Wagons already in the truck log are skipped.':'Para carretas que el iPad nunca mandó. En el iPad de la cabina: página del registrador > Wagon log > Download. Escoja la cosechadora y luego el archivo: sus carretas del día escogido van en las carretas a mano de esa cosechadora, en orden. Las que ya están en el Truck Log se saltan.','Choose wagons.csv':'Escoger wagons.csv','No wagons from that day in that file.':'No hay carretas de ese día en ese archivo.','wagons in the file':'carretas en el archivo','already in the truck log':'ya en el Truck Log','put on hand wagons':'puestas en carretas a mano','not placed (below)':'sin poner (abajo)',
@@ -7818,7 +7859,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-07.3', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-07.5', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
