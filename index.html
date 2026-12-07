@@ -6602,7 +6602,7 @@ function rsDefaultFrom(){ var L=rsDayLoads(), now=Date.now(), f=Infinity;
   Object.keys(S.wag||{}).forEach(function(tid){ (hvWagons(tid)||[]).forEach(function(x){ if(x && x.wid){ var a=rsFill(x, now); if(now-a>=30*60000 && a<f) f=a; } }); });
   waitList().forEach(function(x){ if(x.kind==='e' && x.at && now-x.at>=30*60000 && x.at<f) f=x.at; });
   var first=L.filter(function(l){ return l.loadedAt>f; })[0]; return first ? first.loadedAt : (L.length ? L[L.length-1].loadedAt+1 : 0); }
-function rsPlan(from, ov){
+function rsPlan(from, ov, anchor){
   var td=today(), trucks=[], pool=[], seen={}; ov=ov||{};
   rsDayLoads().filter(function(l){ return l.loadedAt>=(from||0); }).sort(function(a,b){ return a.loadedAt-b.loadedAt; }).forEach(function(l){
     trucks.push({ kind:'load', l:l, no:l.no, at:l.loadedAt, only:l.only||'', before:l.dumps.slice(), want:(ov[l.id]||l.dumps).slice() }); });
@@ -6612,10 +6612,19 @@ function rsPlan(from, ov){
   waitList().forEach(function(x){ var it=x.item; if(x.kind!=='e' || !it || !it.wid || seen[it.wid]) return; seen[it.wid]=1;
     var b=Object.assign({}, it, { h:x.h }); delete b.at; b.eu=rsFill(it, x.at); pool.push({ wid:it.wid, h:x.h, box:b, at:b.eu, from:'line' }); });
   pool.sort(function(a,b){ return a.at-b.at; });
-  trucks.forEach(function(T){ T.after=T.want.map(function(x){
+  /* 2026-12-06 (.6): an anchor = the wagon typed into a box. That box and the boxes before it on its truck stay as they are; the
+     typed harvester's older wagons are not used after it; from there on every box (both machines) takes its machine's next wagon. */
+  var A=null, AI=-1;
+  if(anchor){ A=trucks.filter(function(T){ return anchor.key===(T.kind==='board'?'board:'+T.tid:'load:'+T.l.id); })[0]||null;
+    if(A){ AI=anchor.i; var aw=pool.filter(function(q){ return q.wid===anchor.wid; })[0];
+      if(!aw || !A.before[AI] || A.before[AI].wid!==anchor.wid){ A=null; AI=-1; }
+      else { for(var j=0;j<=AI;j++){ var x0=A.before[j]; if(x0 && x0.wid) pool.forEach(function(q){ if(q.wid===x0.wid) q.used=true; }); }
+        pool.forEach(function(q){ if(!q.used && q.h===aw.h && q.at<aw.at) q.skip=true; }); } } }
+  trucks.forEach(function(T){ T.after=T.want.map(function(x, j){
+      if(T===A && j<=AI) return T.before[j]||null;           /* the typed box and the ones before it */
       if(!x) return null;                                    /* an empty box stays empty (the truck went short) */
       /* 2026-12-03 (2): each box keeps the machine it came from; that machine's wagons go in, oldest first */
-      var p=pool.find(function(q){ return !q.used && q.h===x.h && q.at<=T.at+3*60000; });
+      var p=pool.find(function(q){ return !q.used && !q.skip && q.h===x.h && q.at<=T.at+3*60000; });
       if(p){ p.used=true; return Object.assign({}, p.box, { eu:p.at }); }
       if(!x.wid) return x;                                   /* a hand wagon with no Edge wagon left for it stays */
       return { h:x.h, track:x.track||'', field:x.field||'', variety:x.variety||'' };   /* the machine's wagon, not sent by its Edge 101 */
@@ -6626,15 +6635,16 @@ function rsChip(x){ if(!x) return '<span class="rsc rse">—</span>'; return '<s
 async function rsOpen(){ if(!S.canWrite || needName() || !isLead()) return; S.edit=null; S.hv=null; S.wgEdit=null; S.rs={ busy:true }; $('#sheetWrap').hidden=false; rsRender();
   var f0=S.farmId; try{ var m=await rpc('wag_times',{ p_farm:f0 }); if(m && f0===S.farmId) WTIMES.map=m; }catch(e){}
   if(!S.rs || f0!==S.farmId) return; var fr=rsDefaultFrom(); S.rs={ from:fr, plan:rsPlan(fr) }; rsRender(); }
-function rsFrom(v){ if(!S.rs || S.rs.busy) return; S.rs.from=Number(v)||0; S.rs.plan=rsPlan(S.rs.from); rsRender(); }
+function rsFrom(v){ if(!S.rs || S.rs.busy) return; S.rs.from=Number(v)||0; S.rs.plan=rsPlan(S.rs.from, null, S.rs.anchor); rsRender(); }
 function rsRender(){ var r=S.rs; if(!r) return;
   var h='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Re-sync wagons')+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>';
   if(r.busy){ $('#sheet').innerHTML=h+'<p class="small">'+tr('Reading the wagons…')+'</p>'; return; }
   var P=r.plan, ch=P.trucks.filter(function(T){ return T.changed; }), L=rsDayLoads();
   h+='<label class="small" style="display:block;margin:4px 0 8px">'+tr('Re-sync from truck')+' <select onchange="rsFrom(this.value)" style="width:auto;display:inline-block;padding:4px 8px">'+L.map(function(l){ return '<option value="'+l.loadedAt+'"'+(l.loadedAt===r.from?' selected':'')+'>'+esc(l.no)+' · '+esc(timeOf(l.loadedAt))+'</option>'; }).join('')+
     '<option value="'+(L.length?L[L.length-1].loadedAt+1:0)+'"'+(!L.some(function(l){ return l.loadedAt===r.from; })?' selected':'')+'>'+tr('the truck loading now only')+'</option></select></label>';
-  h+='<p class="small">'+tr('From that truck on, in the order they were loaded, each truck gets the oldest wagons filled before it (both machines; a truck logged for one machine only gets that machine\'s). Trucks before it are not touched. Nothing changes until Apply.')+'</p>';
-  if(!ch.length && !P.toLine.length && !P.fromLine.length){ $('#sheet').innerHTML=h+'<p><b>'+tr('Every truck already has the right wagons.')+'</b></p><button class="btn ghost" type="button" data-act="closeSheet">'+tr('Done')+'</button>'; return; }
+  if(r.anchor) h+='<p><b>'+esc(r.anchor.label)+'</b> '+tr('is in. After it, each box takes its harvester\'s next wagon, in order, truck by truck (both harvesters). Nothing more changes until Apply.')+'</p>';
+  else h+='<p class="small">'+tr('From that truck on, in the order they were loaded, each truck gets the oldest wagons filled before it (both machines; a truck logged for one machine only gets that machine\'s). Trucks before it are not touched. Nothing changes until Apply.')+'</p>';
+  if(!ch.length && !P.toLine.length && !P.fromLine.length){ $('#sheet').innerHTML=h+'<p><b>'+tr(r.anchor?'The wagons after it are already in order.':'Every truck already has the right wagons.')+'</b></p><button class="btn ghost" type="button" data-act="closeSheet">'+tr('Done')+'</button>'; return; }
   h+=ch.map(function(T){ return '<div style="border-top:1px solid var(--line);padding:6px 0"><b>'+tr('Truck')+' '+esc(T.no)+'</b> <span class="small">'+(T.kind==='board'?tr('loading now'):esc(timeOf(T.at)))+(T.only?' · '+esc(hvCode(T.only))+' '+tr('only'):'')+'</span>'+
     '<div class="rsrow"><span class="small">'+tr('now')+'</span>'+T.before.map(rsChip).join('')+'</div><div class="rsrow"><span class="small"><b>'+tr('after')+'</b></span>'+T.after.map(rsChip).join('')+'</div></div>'; }).join('');
   if(P.toLine.length) h+='<p class="small" style="margin-top:8px"><b>'+tr('Back to the waiting line')+':</b> '+P.toLine.map(function(q){ return rsChip(q.box); }).join(' ')+'</p>';
@@ -6650,7 +6660,7 @@ function rsApplyPlan(P, what){ var plan={ what:what||'Re-sync', loads:[], board:
     plan.loads.push({ path:loadsPath(T.l.farm||S.farmId, T.l.day||today())+'/'+T.l.id, dumps:nd, patch:pt }); });
   return rpc('wag_resync_apply',{ p_farm:S.farmId, p_plan:plan }); }
 async function rsApply(){ var r=S.rs; if(!r || !r.plan || r.saving) return; r.saving=true; rsRender(); var P=r.plan;
-  try{ var m=await rsApplyPlan(P, 'Re-sync'); toast(String(m||tr('Done.'))); closeEdit(); if(typeof undoInfo==='function') undoInfo(); }
+  try{ var m=await rsApplyPlan(P, r.anchor?('Put in order from '+r.anchor.label):'Re-sync'); toast(String(m||tr('Done.'))); closeEdit(); if(typeof undoInfo==='function') undoInfo(); }
   catch(e){ r.saving=false; rsRender(); if(/wag_resync_apply/.test(String(e&&e.message))) toast(tr('Run wag-resync.sql in Supabase first.')); else fail(e); return; }
   S.missSig=''; poke(); FT.wagCache=null; last.board=''; schedule(); }
 /* 2026-12-03: a truck for one machine only (or back to both): its wagons go back to the line and it takes them again */
@@ -6793,21 +6803,40 @@ function wgTypeRow(tid, i, boxH){ if(!isLead()) return ''; var t=truckById(tid);
   return '<div class="card" style="padding:10px;margin-bottom:10px;border:2px solid var(--line)"><div class="lbl" style="margin-top:0">'+tr('Type the wagon number that went here')+'</div>'+
     '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">'+hs.map(function(x){ return '<button type="button" class="fchip" data-wgth="'+esc(x)+'" aria-pressed="'+(WGT.h===x)+'" style="border-left:6px solid '+hvColor(x)+'">'+esc(hvCode(x))+'</button>'; }).join('')+
     '<input id="wgTypeNo" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="#" style="width:90px;font-size:20px;font-weight:700;text-align:center">'+
-    '<button type="button" class="btn sm" data-wgtype="'+esc(tid)+'" data-i="'+i+'">'+tr('Put it here')+'</button></div>'+
+    '<button type="button" class="btn sm" data-wgtype="'+esc(tid)+'" data-i="'+i+'">'+tr('Put it here')+'</button>'+
+    '<button type="button" class="btn sm ghost" data-wgtype="'+esc(tid)+'" data-i="'+i+'" data-order="1">'+tr('Put it here + the next ones in order')+'</button></div>'+
     '<p class="small" style="margin:6px 0 0">'+tr('The number on that harvester\'s Run screen. Whatever is in this box now goes back to waiting.')+'</p></div>'; }
-async function wgTypePut(tid, i){ var t=truckById(tid), el=$('#wgTypeNo'), n=el?String(el.value||'').replace(/\D/g,''):''; if(!t) return;
+async function wgTypePut(tid, i, order){ var t=truckById(tid), el=$('#wgTypeNo'), n=el?String(el.value||'').replace(/\D/g,''):''; if(!t) return;
   if(!n){ toast(tr('Type the wagon number.')); if(el) el.focus(); return; }
   var list=(S.wgPick && S.wgPick.tid===tid && S.wgPick.list)||null;
   if(!list){ try{ list=await rpc('wag_day_list',{ p_farm:t.farm, p_day:today() })||[]; }catch(x){ fail(x); return; } }
   var hit=list.filter(function(z){ return z.h===WGT.h && String(z.wid||'').split(':').pop().replace(/b$/,'')===n; }).sort(function(a,b){ return (Number(b.at)||0)-(Number(a.at)||0); });
   var z=hit.filter(function(q){ return String(q.wid).split(':').pop()===n; })[0]||hit[0];
   if(!z){ toast(hvCode(WGT.h)+' #'+n+': '+tr('no wagon with that number today. Check the number and the harvester.')); return; }
-  try{ var r=await rpc('wag_put_box',{ p_farm:t.farm, p_truck:t.id, p_wid:z.wid, p_box:i }); toast(hvCode(WGT.h)+' #'+n+' · '+String(r||tr('Done.'))); closeEdit(); }catch(x){ fail(x); }
-  S.missSig=''; if(typeof missCheck==='function') missCheck(); poke(); last.board=''; schedule(); }
+  var tg=order?wgTarget(t.id):null;
+  try{ var r=await rpc('wag_put_box',{ p_farm:t.farm, p_truck:t.id, p_wid:z.wid, p_box:i }); toast(hvCode(WGT.h)+' #'+n+' · '+String(r||tr('Done.'))); closeEdit(); }catch(x){ fail(x); return; }
+  S.missSig=''; if(typeof missCheck==='function') missCheck(); poke(); last.board=''; schedule();
+  if(order) wgOrderAfter(t, i, z.wid, hvCode(WGT.h)+' #'+n, tg); }
+/* 2026-12-06 (.6): which truck a box tap means, the same way the database decides (wag_put_box): the truck loading now if its
+   boxes changed after its last logged load, else its last logged load today */
+function wgTarget(tid){ var L=rsDayLoads(), mine=L.filter(function(l){ return l.truck===tid; }), last=mine[mine.length-1], b=S.wag&&S.wag[tid], bAt=Number(b&&b.at)||0;
+  var after=L.length?L[L.length-1].loadedAt+1:0;
+  if(!last || (b && bAt>last.loadedAt)) return { key:'board:'+tid, from:after };
+  return { key:'load:'+last.id, from:last.loadedAt }; }
+/* after the typed wagon is in: wait for it to show, then the preview of the order after it (Apply, or Cancel to stop here) */
+async function wgOrderAfter(t, i, wid, label, tg){ if(!tg) return;
+  var has=function(){ if(tg.key.indexOf('board:')===0){ var w=hvWagons(t.id)||[]; return w[i] && w[i].wid===wid; }
+    var id=tg.key.slice(5), l=(S.loads||[]).filter(function(x){ return x.id===id; })[0]; return l && l.dumps && l.dumps[i] && l.dumps[i].wid===wid; };
+  for(var k=0;k<20 && !has();k++){ await new Promise(function(res){ setTimeout(res, 300); }); if(k%3===2) poke(); }
+  if(!has()){ toast(tr('Put in. To put the next ones in order, open Re-sync.')); return; }
+  var f0=S.farmId; try{ var m=await rpc('wag_times',{ p_farm:f0 }); if(m && f0===S.farmId) WTIMES.map=m; }catch(e){}
+  if(f0!==S.farmId) return;
+  var an={ key:tg.key, i:i, wid:wid, label:label };
+  S.edit=null; S.hv=null; S.wgEdit=null; S.wgPick=null; S.rs={ from:tg.from, anchor:an, plan:rsPlan(tg.from, null, an) }; $('#sheetWrap').hidden=false; rsRender(); }
 document.addEventListener('click',function(ev){ var b=ev.target.closest && ev.target.closest('[data-wgth],[data-wgtype]'); if(!b || !S.canWrite || needName() || !isLead()) return;
   if(b.hasAttribute('data-wgth')){ WGT.h=b.getAttribute('data-wgth'); [].forEach.call(document.querySelectorAll('[data-wgth]'), function(x){ x.setAttribute('aria-pressed', String(x===b)); }); var el=$('#wgTypeNo'); if(el) el.focus(); return; }
-  wgTypePut(b.getAttribute('data-wgtype'), Number(b.getAttribute('data-i'))); });
-document.addEventListener('keydown',function(ev){ if(ev.key!=='Enter' || !ev.target || ev.target.id!=='wgTypeNo') return; var b=document.querySelector('[data-wgtype]'); if(b){ ev.preventDefault(); b.click(); } });
+  wgTypePut(b.getAttribute('data-wgtype'), Number(b.getAttribute('data-i')), b.hasAttribute('data-order')); });
+document.addEventListener('keydown',function(ev){ if(ev.key!=='Enter' || !ev.target || ev.target.id!=='wgTypeNo') return; var b=document.querySelector('[data-wgtype]:not([data-order])'); if(b){ ev.preventDefault(); b.click(); } });
 function wgPickSheet(tid,i){ S.edit=null; S.hv=null; S.wgEdit=null; S.wgPick={ tid:tid, i:i, list:null }; $('#sheetWrap').hidden=false; wgPickRender();
   rpc('wag_day_list',{ p_farm:(truckById(tid)||{}).farm||S.farmId, p_day:today() }).then(function(r){ if(S.wgPick && S.wgPick.tid===tid){ S.wgPick.list=r||[]; wgPickRender(); } }).catch(function(x){ if(S.wgPick){ S.wgPick.list=[]; S.wgPick.err=1; wgPickRender(); } }); }
 function wgPickRender(){ var p=S.wgPick; if(!p) return; var t=truckById(p.tid); if(!t){ closeEdit(); return; }
@@ -8014,7 +8043,7 @@ var VY_M={   /* what the map can be colored by; b = band edges from the field av
   day:{ n:'Cut day', u:'', cat:true, b:[], f:function(v){ return String(v); } }   /* 2026-12-06: which day each part was cut, a color per day */
 };
 var VY_DC=['#2563eb','#e8590c','#16a34a','#9333ea','#db2777','#0891b2','#ca8a04','#64748b'];   /* the day colors, as on the graphs: newest day blue */
-Object.assign(ES, { '(sent by itself)':'(se mandó solo)', 'Cut day':'Día de corte', 'Map: Cut day':'Mapa: día de corte', 'Smooth':'Suavizado', 'Raw data':'Datos sin procesar', 'Maps: Smooth':'Mapas: suavizado',
+Object.assign(ES, { '(sent by itself)':'(se mandó solo)', 'Put it here + the next ones in order':'Ponerla aquí + las siguientes en orden', 'is in. After it, each box takes its harvester\'s next wagon, in order, truck by truck (both harvesters). Nothing more changes until Apply.':'ya está. Después, cada casilla toma la siguiente carreta de su cosechadora, en orden, camión por camión (las dos cosechadoras). No cambia nada más hasta Aplicar.', 'The wagons after it are already in order.':'Las carretas después ya están en orden.', 'Put in. To put the next ones in order, open Re-sync.':'Puesta. Para poner las siguientes en orden, abra Re-sync.', 'Cut day':'Día de corte', 'Map: Cut day':'Mapa: día de corte', 'Smooth':'Suavizado', 'Raw data':'Datos sin procesar', 'Maps: Smooth':'Mapas: suavizado',
   'Maps: Raw data':'Mapas: datos sin procesar', 'View report':'Ver reporte', 'Days cut':'Días cortados', 'Each color is the day that part of the field was cut.':'Cada color es el día en que se cortó esa parte del campo.',
   'Turn on Smooth or Raw data for the maps.':'Active Suavizado o Datos sin procesar para los mapas.', 'Back':'Atrás',
   'Share PDF':'Compartir PDF', 'Print PDF':'Imprimir PDF', 'Average':'Promedio',
