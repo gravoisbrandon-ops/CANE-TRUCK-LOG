@@ -1866,7 +1866,7 @@ function sbHeld(){ var out=[], lim=Date.now()-18*3600000;   /* today's wagons on
   return out.sort(function(a,b){ return a.at-b.at; }); }
 function sbHtml(waiting, enRoute, mills, tile, needPick){
   tliLoad();
-  var h='', items=waitList(), lead=isLead()&&S.canWrite, n=wagN(), hs=harvOf(S.farmId), cut=hvOpen().map(function(o){ return o.name; });
+  var h='', items=waitList(), lead=isLead()&&S.canWrite, n=wagN(), hs=harvOf(S.farmId), cut=hvRunNames();
   /* 1. the machines */
   h+='<div class="card sbm">'+hs.map(function(hn){ var a=hvState(hn), st=hvStatus(hn);
       return '<div class="sbmr"><span class="hvchip" style="background:'+hvColor(hn)+';min-height:34px;padding:0 12px">'+esc(hvCode(hn))+'</span><span class="sbmt"><b>'+esc(a?hvFields(a):tr('No field open'))+'</b><span class="small" style="display:block;'+(st.red?'color:#b00;font-weight:700':st.man?'color:#8a5a00;font-weight:700':st.ok?'color:#1e7a3a':'')+'">'+esc(st.t||'')+'</span></span>'+
@@ -1939,7 +1939,12 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
 /* pick the truck being loaded: for both machines, or one of them when they load separately */
 function sbOwn(skip){ var o={}, lb=S.loadingBy||{}; Object.keys(lb).forEach(function(k){ if(k!==skip) (lb[k]||[]).forEach(function(x){ if(x!=='*') o[x]=1; }); }); return o; }   /* the machines that have a truck of their own now */
 /* 2026-12-03 (5): the machines load one truck together, or each its own truck (Separate). One choice for the whole farm, kept for the day: every phone follows the last one tapped. */
-function sbMode(){ var m=S.loadMode; return (hvOpen().length>1 && m && m.mode==='sep' && m.day===today()) ? 'sep' : '*'; }
+/* 2026-12-07 (.7): a machine marked Down for repair takes no truck. Edgard A was down from 10:34, the Board was on Separate,
+   and truck 393 was tapped at 12:32: it went to A only (the one machine with no truck), so B's wagons had nowhere to go.
+   With one machine running, Separate is the same as Both machines. */
+function hvRunning(){ return hvOpen().filter(function(o){ return !hvDown(o.name); }); }
+function hvRunNames(){ return hvRunning().map(function(o){ return o.name; }); }
+function sbMode(){ var m=S.loadMode; return (hvRunning().length>1 && m && m.mode==='sep' && m.day===today()) ? 'sep' : '*'; }
 function sbModeSet(v){ if(!S.canWrite || needName() || !S.farmId) return; S.loadMode={ mode:v==='sep'?'sep':'both', day:today(), at:Date.now(), by:byName() }; S.loadModeAt=Date.now();
   dref('farms/'+S.farmId+'/active/loadmode').set(S.loadMode).catch(function(){}); last.board=''; schedule(); if(S.sbPick) sbPickRender(); }
 function sbModeChips(cut){ if(cut.length<2) return ''; var m=sbMode();
@@ -1958,7 +1963,7 @@ function sbTiles(any, cut){ var per={}, now=Date.now(), routeMs=S.route*60000, p
   if(all.length>here.length) h+='<button type="button" class="linkbtn" data-sbpick="1" style="align-self:flex-start">'+tr('Other trucks')+' ('+(all.length-here.length)+')</button>';
   return h+'</div>'; }
 function sbPickOpen(){ if(!S.canWrite || needName()) return; S.edit=null; S.hv=null; S.wgEdit=null; S.sbWho=null; S.sbPick={ all:false }; $('#sheetWrap').hidden=false; sbPickRender(); }
-function sbPickRender(){ var p=S.sbPick; if(!p) return; var cut=hvOpen().map(function(o){ return o.name; }), per={}, now=Date.now(), routeMs=S.route*60000, prev=prevUseDay(S.farmId);
+function sbPickRender(){ var p=S.sbPick; if(!p) return; var cut=hvRunNames(), per={}, now=Date.now(), routeMs=S.route*60000, prev=prevUseDay(S.farmId);
   S.loads.forEach(function(l){ if(l.loadedAt) per[l.truck]=Math.max(per[l.truck]||0, l.loadedAt); });
   var avail=farmTrucks().filter(function(t){ return !(per[t.id] && now-per[t.id]<routeMs); }), vis=p.all?avail:avail.filter(function(t){ return truckVisible(t,prev); }), mills=millsOf(S.farmId);
   var h='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Which truck is being loaded?')+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>';
@@ -1973,7 +1978,7 @@ function sbPickRender(){ var p=S.sbPick; if(!p) return; var cut=hvOpen().map(fun
   if(avail.length>vis.length) h+='<p style="text-align:center;margin-top:10px"><button type="button" class="linkbtn" data-sbfor="all">'+tr('Show all trucks')+' ('+(avail.length-vis.length)+')</button></p>';
   $('#sheet').innerHTML=h; }
 function sbEnds(tid, forH){   /* the trucks that stop loading when truck tid is picked for forH ('' = every machine) */
-  var lb=S.loadingBy||{}, cutN=hvOpen().map(function(o){ return o.name; });
+  var lb=S.loadingBy||{}, cutN=hvRunNames();
   return Object.keys(lb).filter(function(x){ var l=lb[x]||[]; if(x===tid || !l.length) return false;
     if(!forH || (l.indexOf(forH)>=0 && l.indexOf('*')<0)) return true;                       /* one truck for everybody; or this machine's truck until now */
     if(l.indexOf('*')>=0){ var own=sbOwn(x); own[forH]=1; return !cutN.some(function(hn){ return !own[hn]; }); }   /* the shared truck, once every machine has its own */
@@ -1999,7 +2004,7 @@ function tqList(){ var q=S.tq, lb=S.loadingBy||{}; if(!q || q.day!==today() || !
 function tqSave(list){ if(!S.farmId) return; S.tq={ day:today(), list:list, at:Date.now(), by:byName() }; S.tqAt=Date.now();
   dref('farms/'+S.farmId+'/active/queue').set(S.tq).catch(function(){}); last.board=''; schedule(); }
 function tqDrop(tid){ var l=tqList(); if(l.indexOf(tid)>=0) tqSave(l.filter(function(x){ return x!==tid; })); }
-function tqBusy(tid){ var lb=S.loadingBy||{}, cut=hvOpen().map(function(o){ return o.name; });
+function tqBusy(tid){ var lb=S.loadingBy||{}, cut=hvRunNames();
   if(!Object.keys(lb).some(function(k){ return k!==tid && (lb[k]||[]).length; })) return false;   /* nothing loading: the truck tapped loads now */
   if(sbMode()!=='sep' || cut.length<2) return true;
   var own=sbOwn(tid); return cut.every(function(hn){ return own[hn]; }); }   /* separate: in line only when every machine has a truck */
@@ -2009,7 +2014,7 @@ function tqAdd(tid){ var t=truckById(tid); if(!t) return; var l=tqList(), k=l.in
 function tqDo(a, tid){ if(!S.canWrite || needName()) return; var l=tqList(), k=l.indexOf(tid); if(k<0) return;
   if(a==='del'){ l.splice(k,1); tqSave(l); }
   else if(a==='up' && k>0){ l.splice(k,1); l.splice(k-1,0,tid); tqSave(l); }
-  else if(a==='now'){ var cut=hvOpen().map(function(o){ return o.name; }); if(sbMode()==='sep' && cut.length>1) sbWhoOpen(tid, cut); else sbPickDo(tid, '*'); } }
+  else if(a==='now'){ var cut=hvRunNames(); if(sbMode()==='sep' && cut.length>1) sbWhoOpen(tid, cut); else sbPickDo(tid, '*'); } }
 /* the truck ahead was sent: the first truck in line starts loading, for the same machine(s) */
 async function tqAdvance(t, lb){ var l=tqList().filter(function(x){ return x!==t.id; }); if(!l.length) return;
   var nt=truckById(l[0]); if(!nt) return;
@@ -2037,7 +2042,7 @@ function loadTo(t){ var i=loadToInfo(t); return i ? i.net : null; }
 /* what the truck is to be loaded to, how far along it is, and what the wagons still to go should weigh on each recorder */
 function loadToHtml(t, w){ var i=loadToInfo(t); if(!i) return ''; var g=i.net, n=wagN(t.farm), a=(w||[]).filter(function(x){ return x && typeof x==='object'; });
   var mill=0; a.forEach(function(x){ var tt=Number(x.t); if(tt>0) mill+=tt; else { var ht=wgHandT(x); if(ht && ht.t) mill+=ht.t; } });   /* the recorders' tons (a hand wagon: its estimate) */
-  var left=g-mill, k=Math.max(0, n-a.length), lb=(S.loadingBy||{})[t.id]||[], hs=lb.indexOf('*')>=0||!lb.length ? hvOpen().map(function(o){ return o.name; }) : lb.slice();
+  var left=g-mill, k=Math.max(0, n-a.length), lb=(S.loadingBy||{})[t.id]||[], hs=lb.indexOf('*')>=0||!lb.length ? hvRunNames() : lb.slice();
   var recOf=function(tons){ return f1(tons)+' t'; };
   var h='<div class="sbgoal"><div>'+tr('Load to')+' <b>'+f1(g)+' t</b> <span class="small">('+(i.hand?tr('set on the truck'):f1(i.gross)+' t '+tr('gross minus tare')+' '+Number(i.tare).toFixed(2))+')</span></div>';
   if(!a.length && k>0) h+='<div class="small">'+tr('Wagons')+': '+k+' × <b>'+recOf(g/k)+'</b></div>';
@@ -2049,7 +2054,7 @@ function loadToHtml(t, w){ var i=loadToInfo(t); if(!i) return ''; var g=i.net, n
     else h+='<b>'+f1(left)+' t</b> '+tr('short');
     h+='</div>'; }
   return h+'</div>'; }
-function sbTapTruck(tid){ if(!S.canWrite || needName()) return; var cut=hvOpen().map(function(o){ return o.name; });
+function sbTapTruck(tid){ if(!S.canWrite || needName()) return; var cut=hvRunNames();
   if(tqBusy(tid)){ tqAdd(tid); return; }
   if(sbMode()!=='sep' || cut.length<2){ sbPickDo(tid, '*'); return; }
   var own=sbOwn(tid), lack=cut.filter(function(hn){ return !own[hn]; });   /* the machines with no truck of their own (not counting this one) */
@@ -7859,7 +7864,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-07.6', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-07.7', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
