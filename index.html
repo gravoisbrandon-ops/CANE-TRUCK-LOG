@@ -1839,7 +1839,7 @@ function sbBox(d, i, n, key, mini){ var lbl=i===n-1?tr('Top'):String(i+1);
   var f=mini?'':wgFields(d), t=d.t?Number(d.t).toFixed(1)+' t':'', tag=key?'button type="button" data-sbbox="'+esc(key)+'|'+i+'"':'span', ht=wgHandT(d), c=hvColor(d.h), sty='background:'+wgBg(d), lab=sbLab(d);
   if(ht && !d.h2){   /* 2026-12-04 (.3): a hand wagon: dashed while it has an estimate, tan once the mill's weight is shared out */
     sty=hvHandSty(d.h, ht.mill);
-    lab=wgLab(d)+(wgHandNo(d)?' #'+wgHandNo(d):'')+' ✋'; t=ht.t?(ht.mill?f1(ht.t)+' t '+tr('mill'):'~'+f1(ht.t)+' t '+tr('est')):tr('hand'); }
+    lab=wgLab(d)+(d.miss?' '+tr('missed'):(wgHandNo(d)?' #'+wgHandNo(d):''))+' ✋'; t=ht.t?(ht.mill?f1(ht.t)+' t '+tr('mill'):'~'+f1(ht.t)+' t '+tr('est')):tr('hand'); }   /* 2026-12-08 (.10): missed by the recorder: never filled */
   else if(d.wasHand) lab+=' ✓';
   return '<'+tag+' class="sbbx" style="'+sty+'"'+(d.wasHand?' title="'+esc(tr('was a hand wagon: the recorder sent it'))+'"':'')+'><b>'+esc(lab)+'</b><span>'+esc([f,t].filter(Boolean).join(' · '))+'</span></'+(key?'button':'span')+'>'; }
 function sbBoxes(arr, n, key, mini){ var a=arr||[], m=Math.max(n, a.length); return '<div class="sbbxs">'+wgOrder(m).map(function(i){ return sbBox(a[i]||null, i, m, key, mini); }).join('')+'</div>'; }
@@ -6771,6 +6771,7 @@ function rsPlan(from, ov, anchor){
   trucks.forEach(function(T){ T.after=T.want.map(function(x, j){
       if(T===A && j<=AI) return T.before[j]||null;           /* the typed box and the ones before it */
       if(!x) return null;                                    /* an empty box stays empty (the truck went short) */
+      if(x.miss && !x.wid) return x;                         /* 2026-12-08 (.10): missed by the recorder: stays a hand wagon */
       /* 2026-12-03 (2): each box keeps the machine it came from; that machine's wagons go in, oldest first */
       var p=pool.find(function(q){ return !q.used && !q.skip && q.h===x.h && q.at<=T.at+3*60000; });
       if(p){ p.used=true; return Object.assign({}, p.box, { eu:p.at }); }
@@ -7007,12 +7008,17 @@ function wgPickRender(){ var p=S.wgPick; if(!p) return; var t=truckById(p.tid); 
   else if(!p.list.length) h+='<p class="small">'+tr('No Edge wagons in the last 14 hours.')+'</p>';
   else h+=wagPickListHtml(p.list, null, 'data-wgpick');
   h+='<div class="lbl" style="margin-top:14px">'+tr('Or a wagon put in by hand')+'</div><div class="row" style="gap:8px">'+hs.map(function(x){ return '<button type="button" class="btn ghost sm" data-wghand="'+esc(x)+'" style="border-left:6px solid '+hvColor(x)+'">+ '+esc(hvCode(x))+' '+tr('hand')+'</button>'; }).join('')+'</div>';
+  /* 2026-12-08 (.10): the Board one wagon behind the trucks: a hand wagon the recorder's next wagon would fill keeps it behind.
+     This one stays a hand wagon (never filled), so the recorder's next wagon goes where it really went. */
+  h+='<div class="lbl" style="margin-top:14px">'+tr('Recorder missed this wagon (Board one behind)')+'</div><div class="row" style="gap:8px">'+hs.map(function(x){ return '<button type="button" class="btn ghost sm" data-wgmiss="'+esc(x)+'" style="border-left:6px solid '+hvColor(x)+'">+ '+esc(hvCode(x))+' '+tr('missed')+'</button>'; }).join('')+'</div>'+
+    '<p class="small" style="margin:4px 0 0">'+tr('Kept as a hand wagon. The recorder\'s next wagon does not fill it.')+'</p>';
   h+='<div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost sm" type="button" data-act="closeSheet">'+tr('Done')+'</button></div>';
   $('#sheet').innerHTML=h; }
-document.addEventListener('click',async function(ev){ var b=ev.target.closest && ev.target.closest('[data-wgpick],[data-wghand],[data-wgpickopen]'); if(!b || !S.canWrite || needName()) return;
+document.addEventListener('click',async function(ev){ var b=ev.target.closest && ev.target.closest('[data-wgpick],[data-wghand],[data-wgmiss],[data-wgpickopen]'); if(!b || !S.canWrite || needName()) return;
   if(b.hasAttribute('data-wgpickopen')){ var e0=S.wgEdit; if(e0) wgPickSheet(e0.tid,e0.i); return; }
   var p=S.wgPick; if(!p) return; var t=truckById(p.tid); if(!t) return;
   if(b.hasAttribute('data-wghand')){ var hn=b.getAttribute('data-wghand'); closeEdit(); await hvWagonTap(t.id,p.i,hn); return; }
+  if(b.hasAttribute('data-wgmiss')){ var hm=b.getAttribute('data-wgmiss'); closeEdit(); await hvWagonTap(t.id,p.i,hm,true); toast(hvCode(hm)+': '+tr('missed wagon in. The recorder\'s next wagon goes on the next box.')); return; }
   try{ var r=await rpc('wag_put_box',{ p_farm:t.farm, p_truck:t.id, p_wid:b.getAttribute('data-wgpick'), p_box:p.i }); toast(String(r||tr('Done.'))); closeEdit(); }catch(x){ fail(x); }
   S.missSig=''; if(typeof missCheck==='function') missCheck(); poke(); last.board=''; schedule(); });
 function wgSheet(tid,i){ S.edit=null; S.hv=null; S.wgEdit={ tid:tid, i:i }; $('#sheetWrap').hidden=false; wgRenderSheet(); }
@@ -7032,6 +7038,9 @@ function wgRenderSheet(){
   var wl2=waitList(); if(wl2.length) h+='<div class="lbl" style="margin-top:12px">'+tr('A different wagon dumped here: swap with')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+wl2.slice(0,12).map(function(z){ return '<button type="button" class="wq" data-wqswap="'+esc(z.key)+'" style="background:'+hvColor(z.h)+'"><b>'+esc(hvCode(z.h))+(wgNo(z.item)?' #'+esc(wgNo(z.item)):'')+'</b><span>'+(z.item.t?Number(z.item.t).toFixed(1)+' t':'')+'</span><small>'+esc(wgFields(z.kind==='e'?{ h:z.h, sp:z.item.sp }:z.item)||'')+'</small></button>'; }).join('')+'</div>';
   h+='<button class="btn sm" type="button" data-wgpickopen="1" style="margin-top:12px">'+tr('Wrong wagon? Pick the one really here')+'</button><br>';
   h+='<button class="btn ghost sm" type="button" data-wge="park" style="margin-top:12px">'+tr('Truck not here: its wagons back to waiting')+'</button>';
+  if(!x.wid && !(Number(x.t)>0)) h+='<div class="card" style="margin-top:12px;padding:10px;background:#fff7e6;border-color:#e8c98a">'+(x.miss
+      ? '<b>'+tr('Missed by the recorder')+'</b>: '+tr('kept as a hand wagon, never filled.')+' <button class="btn ghost sm" type="button" data-wge="unmiss" style="margin-top:6px">'+tr('Let the recorder fill it')+'</button>'
+      : tr('Board one wagon behind the trucks? The recorder\'s next wagon fills this hand wagon and stays behind.')+'<br><button class="btn sm" type="button" data-wge="miss" style="margin-top:6px">'+tr('Recorder missed this wagon: never fill it')+'</button>')+'</div>';   /* 2026-12-08 (.10) */
   h+=wedHtml(x);
   h+='<div class="row" style="gap:8px;margin-top:14px"><button class="btn warn sm" type="button" data-wge="out">'+tr('Take it out')+'</button><button class="btn ghost sm" type="button" data-act="closeSheet">'+tr('Done')+'</button></div>';
   $('#sheet').innerHTML=h;
@@ -7053,11 +7062,13 @@ document.addEventListener('click',async function(ev){
       await wgSet(t2,j,x); await wgSet(t,e.i,null); await wagHere(t2); toast(tr('Moved to truck')+' '+t2.no+'.'); closeEdit();
       var w3=hvWagons(t2.id); if(w3 && w3.every(Boolean) && wagCfg(t2.farm).mode!=='auto') await logLoad(t2); }
     else if(a==='out'){ await wgSet(t,e.i,null); toast(tr('Wagon taken out.')); closeEdit(); }
+    else if(a==='miss' || a==='unmiss'){ var ym=Object.assign({}, x); if(a==='miss'){ ym.miss=1; delete ym.hn; } else delete ym.miss; await wgSet(t,e.i,ym);
+      toast(a==='miss'?tr('Missed wagon: the recorder\'s next wagon goes on the next box.'):tr('The recorder\'s next wagon fills it.')); }   /* 2026-12-08 (.10) */
     else if(a==='park'){ var pr=await rpc('wag_park',{ p_farm:t.farm, p_truck:t.id }); delete S.wag[t.id]; if(S.loadingBy) delete S.loadingBy[t.id]; if(S.loadingMine) delete S.loadingMine[t.id]; toast((pr&&pr.n||0)+' '+tr('wagons back to waiting.')); closeEdit(); }
   }catch(err){ fail(err); }
   poke(); last.board=''; schedule(); if(S.wgEdit) wgRenderSheet();
 });
-async function hvWagonTap(tid,i,hand){
+async function hvWagonTap(tid,i,hand,miss){
   var t=truckById(tid); if(!t || !S.canWrite || needName()) return;
   var cw=hvWagons(tid); if(cw && cw[i]){ wgSheet(tid,i); return; }   /* a filled box: check or fix it */
   if(!hand && wagCfg(t.farm).mode==='auto'){ wgPickSheet(tid,i); return; }   /* 2026-11-27: an empty box: pick the wagon from the list */
@@ -7067,8 +7078,8 @@ async function hvWagonTap(tid,i,hand){
   if(hand) pick=hand;
   var pa=pick?hvState(pick):null, was=cur[i], slot=null, fromQ=false, preview=null;
   if(!was){
-    if(pick && hvQ(pick).length){ fromQ=true; preview=hvQ(pick)[0]; }        /* that harvester's full wagons waiting go in first */
-    else if(pa) slot=hvHandSlot(pick, pa);
+    if(pick && hvQ(pick).length && !miss){ fromQ=true; preview=hvQ(pick)[0]; }        /* that harvester's full wagons waiting go in first */
+    else if(pa){ slot=hvHandSlot(pick, pa); if(miss){ slot.miss=1; delete slot.hn; } }   /* 2026-12-08 (.10): a wagon the recorder missed: kept, never filled */
     else if(qd.length){ fromQ=true; preview=qd[0]; }
     else if(S.active.field||S.active.track){ var hs1=harvOf(S.farmId); slot={ h:(hs1.length===1?hs1[0]:''), s:'', track:S.active.track||'', field:S.active.field||'', variety:S.active.variety||'', stubble:'' }; }   /* 2026-11-26: no harvester open: the fields set on the Board */
     else { toast(tr('Pick the fields being cut first (Fields cutting now, or Open field on a harvester).')); return; }
@@ -7384,6 +7395,15 @@ var ES = {
   'Came in, but on no truck and not waiting':'Llegó, pero no está en ningún camión ni esperando',
   'Leave out':'Dejar fuera',
   'Start fresh':'Empezar de nuevo',
+  'missed':'perdida','Recorder missed this wagon (Board one behind)':'El registrador no vio esta carreta (pizarra una atrás)',
+  'Kept as a hand wagon. The recorder\'s next wagon does not fill it.':'Queda como carreta a mano. La siguiente carreta del registrador no la llena.',
+  'missed wagon in. The recorder\'s next wagon goes on the next box.':'carreta perdida puesta. La siguiente carreta del registrador va en la próxima caja.',
+  'Missed by the recorder':'El registrador no la vio','kept as a hand wagon, never filled.':'queda como carreta a mano, nunca se llena.',
+  'Let the recorder fill it':'Que el registrador la llene',
+  'Board one wagon behind the trucks? The recorder\'s next wagon fills this hand wagon and stays behind.':'¿La pizarra va una carreta atrás de los camiones? La siguiente carreta del registrador llena esta carreta a mano y sigue atrás.',
+  'Recorder missed this wagon: never fill it':'El registrador no vio esta carreta: no llenarla',
+  'Missed wagon: the recorder\'s next wagon goes on the next box.':'Carreta perdida: la siguiente carreta del registrador va en la próxima caja.',
+  'The recorder\'s next wagon fills it.':'La siguiente carreta del registrador la llena.',
   'Sent today':'Mandados hoy',
   'Show fewer':'Mostrar menos',
   'Show all':'Mostrar todos',
@@ -7872,7 +7892,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-07.9', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-08.10', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
