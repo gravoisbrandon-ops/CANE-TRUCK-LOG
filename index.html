@@ -7893,7 +7893,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-08.11', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-14.1', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -9077,7 +9077,12 @@ function ymTip(o,a,FSt){ var mt=fmVal('tpa',o,a), trs=fmVal('trs',o,a), fs=FSt&&
 /* 2026-12-01: the yield map can color the Edge 101 path by Tons/acre, TRS, Lb sugar/acre, Brix or Fiber. The mill numbers go on the
    path by the truck its wagon went in (that harvester's next wagon after the piece came in). Each field shows its average as a label,
    a color bar like Yote's, a line graph through the day, Print, and the points as a CSV (whole farm or one field). */
-var YM_V={ tpa:{ n:'Tons/acre', u:'t/ac', d:1 }, trs:{ n:'TRS', u:'TRS', d:1 }, sug:{ n:'Lb sugar/acre', u:'lb sugar/ac', d:0 }, brix:{ n:'Brix', u:'brix', d:2 }, fiber:{ n:'Fiber', u:'% fiber', d:2, rev:true } };
+var YM_V={ tpa:{ n:'Tons/acre', u:'t/ac', d:1 }, trs:{ n:'TRS', u:'TRS', d:1 }, sug:{ n:'Lb sugar/acre', u:'lb sugar/ac', d:0 }, brix:{ n:'Brix', u:'brix', d:2 }, fiber:{ n:'Fiber', u:'% fiber', d:2, rev:true },
+  /* 2026-12-14: the harvester's own numbers, point by point (CM5 recorder v0.5.2.0 and later: [fan rpm, fuel gal/hr, mph, t/hr] beside each point) */
+  gpt:{ n:'Fuel gal/ton', u:'gal/ton', d:2, rev:true, mx:true }, fan:{ n:'Fan rpm', u:'rpm', d:0, mx:true }, mph:{ n:'Speed', u:'mph', d:1, mx:true } };
+function ymMx(k, m){ if(!m) return null; var v=null;
+  if(k==='fan') v=m[0]; else if(k==='mph') v=m[2]; else if(k==='gpt') v=(m[1]!=null&&m[3]!=null&&m[3]>5)?m[1]/m[3]:null;
+  return v!=null&&isFinite(v)&&v>0?v:null; }
 function ymV(){ return YM_V[FMY.v]?FMY.v:'tpa'; }
 function ymFmt(v, k){ var d=YM_V[k||ymV()].d; return d===0?Math.round(v).toLocaleString():v.toFixed(d); }
 /* 2026-12-05.3: when a wagon in a truck was cut. A truck's wagons never carried "at" (only eu: the recorder's own time,
@@ -9103,8 +9108,9 @@ function ymLineHtml(farm, k, YD){   /* the value through the day: time of day ac
   var P=[], d0=addDays(today(), -(FMY.days-1));
   if(k==='sug') return '';
   if(k==='tpa'){ ((YD&&YD.t)||[]).forEach(function(c){ var s=0, n=0; (c.pts||[]).forEach(function(p){ if(p[2]!=null&&p[2]>0){ s+=p[2]; n++; } }); if(n>=5 && c.at) P.push({ t:c.at, v:s/n, d:dayOf(c.at) }); }); }
+  else if(YM_V[k].mx){ ((YD&&YD.t)||[]).forEach(function(c){ var s=0, n=0; (c.mx||[]).forEach(function(m){ var v=ymMx(k, m); if(v!=null){ s+=v; n++; } }); if(n>=5 && c.at) P.push({ t:c.at, v:s/n, d:dayOf(c.at) }); }); }
   else (FT.loads[farm]||[]).forEach(function(l){ if(!l.loadedAt || (l.day||'')<d0 || (k==='trs' && !isSampled(l))) return; var v=l[k]!=null&&l[k]!==''?Number(l[k]):null; if(v!=null&&isFinite(v)) P.push({ t:Number(l.loadedAt), v:v, d:l.day||dayOf(l.loadedAt) }); });
-  if(P.length<2) return '<p class="small">'+(k==='tpa'?tr('Not enough of the path for a graph yet.'):tr('No mill numbers for these days yet. They come with the mill report.'))+'</p>';
+  if(P.length<2) return '<p class="small">'+(k==='tpa'||YM_V[k].mx?tr('Not enough of the path for a graph yet.'):tr('No mill numbers for these days yet. They come with the mill report.'))+'</p>';
   var hr=function(t){ var d=new Date(t); return d.getHours()+d.getMinutes()/60; };
   P.forEach(function(p){ p.x=hr(p.t); }); P.sort(function(a,b){ return a.t-b.t; });
   var days=[]; P.forEach(function(p){ if(days.indexOf(p.d)<0) days.push(p.d); }); var DC=['#2563eb','#e8590c','#16a34a','#9333ea','#db2777','#0891b2','#ca8a04','#64748b'];
@@ -9119,7 +9125,7 @@ function ymLineHtml(farm, k, YD){   /* the value through the day: time of day ac
     g+='<polyline fill="none" stroke="'+c+'" stroke-opacity="0.6" stroke-width="1.4" points="'+Q.map(function(p){ return X(p.x).toFixed(1)+','+Y(p.v).toFixed(1); }).join(' ')+'"/>';
     Q.forEach(function(p){ g+='<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="2.6" fill="'+c+'"/>'; }); });
   var key=days.slice().reverse().map(function(d){ return '<span style="white-space:nowrap"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+dc(d)+';margin-right:4px;vertical-align:-1px"></span>'+esc(mrDay(d).replace(/^[A-Za-z]+,\s*/,''))+'</span>'; }).join(' &nbsp;');
-  return '<div class="small" style="margin-top:8px"><b>'+esc(YM_V[k].n)+' '+tr('through the day')+'</b> · '+(k==='tpa'?tr('each dot is a stretch of path'):tr('each dot is a truck'))+' · <span style="color:#1e7a3a">'+tr('dashed: average')+' '+ymFmt(avg,k)+'</span></div>'+
+  return '<div class="small" style="margin-top:8px"><b>'+esc(YM_V[k].n)+' '+tr('through the day')+'</b> · '+(k==='tpa'||YM_V[k].mx?tr('each dot is a stretch of path'):tr('each dot is a truck'))+' · <span style="color:#1e7a3a">'+tr('dashed: average')+' '+ymFmt(avg,k)+'</span></div>'+
     '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:640px;height:auto;display:block">'+g+'</svg><div class="small" style="line-height:1.8">'+key+'</div>';
 }
 function ymFieldOf(G){   /* lat,lon -> the field it is in */
@@ -9131,10 +9137,10 @@ function ymFieldOf(G){   /* lat,lon -> the field it is in */
 /* the Edge 101 points as a CSV: every value for each point, the field it is in, its time, harvester and truck. One field, or the whole farm. */
 function ymExport(farm, chunks, onlyKey, name){
   var G=ftGroups(farm), fo=ymFieldOf(G), W=ymMillIdx(farm), q=function(v){ v=v==null?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  var lines=['farm,track,field,acres,variety,stubble,time,harvester,truck,lat,lon,tons_ac,trs,brix,fiber,sugar_lb_ac'], n=0;
+  var lines=['farm,track,field,acres,variety,stubble,time,harvester,truck,lat,lon,tons_ac,trs,brix,fiber,sugar_lb_ac,fan_rpm,fuel_gal_hr,mph,tons_hr'], n=0;
   (chunks||[]).forEach(function(c){ var m=ymMillOf(W, c.h, c.at), tm=c.at?new Date(c.at).toISOString():'';
-    (c.pts||[]).forEach(function(p){ if(!p || p[0]==null) return; var o=fo(p[0],p[1]); if(!o || (onlyKey && o.key!==onlyKey)) return; var tp=p[2]!=null&&p[2]>0?p[2]:null;
-      lines.push([farmName(farm), o.track, o.id, o.acres?f1(o.acres):'', o.variety, o.stub&&o.stub.text, tm, c.h, m?m.no:'', p[0], p[1], tp!=null?tp.toFixed(1):'', m&&m.trs!=null?m.trs:'', m&&m.brix!=null?m.brix:'', m&&m.fiber!=null?m.fiber:'', tp!=null&&m&&m.trs!=null?Math.round(tp*m.trs):''].map(q).join(',')); n++; }); });
+    (c.pts||[]).forEach(function(p, pi){ if(!p || p[0]==null) return; var o=fo(p[0],p[1]); if(!o || (onlyKey && o.key!==onlyKey)) return; var tp=p[2]!=null&&p[2]>0?p[2]:null, mx=(c.mx&&c.mx[pi])||[];
+      lines.push([farmName(farm), o.track, o.id, o.acres?f1(o.acres):'', o.variety, o.stub&&o.stub.text, tm, c.h, m?m.no:'', p[0], p[1], tp!=null?tp.toFixed(1):'', m&&m.trs!=null?m.trs:'', m&&m.brix!=null?m.brix:'', m&&m.fiber!=null?m.fiber:'', tp!=null&&m&&m.trs!=null?Math.round(tp*m.trs):'', mx[0]!=null?mx[0]:'', mx[1]!=null?mx[1]:'', mx[2]!=null?mx[2]:'', mx[3]!=null?mx[3]:''].map(q).join(',')); n++; }); });
   if(!n){ toast(tr('No points to export for this yet.')); return; }
   var blob=new Blob([lines.join('\n')+'\n'],{ type:'text/csv' }), fn=String(name||farmName(farm)||'farm').replace(/\W+/g,'_')+'_points_'+today()+'.csv', file=null;
   try{ file=new File([blob],fn,{ type:'text/csv' }); }catch(e){}
@@ -9299,6 +9305,7 @@ function fmDraw(){
     var YT=[], YL={}, FSt=null, FStT=null;   /* 2026-11-29: the yield layers shown: the live Edge 101 map and the files picked, one color scale for all */
     var YV=ymV(), YWI=YV!=='tpa'?ymMillIdx(farm):null;
     if(mode==='ymap'){ if(FMY.live && YD && YD.t) YD.t.forEach(function(c){ if(YV==='tpa'){ YT.push({ h:c.h, pts:c.pts, L:'live', at:c.at }); return; }
+        if(YM_V[YV].mx){ if(c.mx && c.mx.length) YT.push({ h:c.h, at:c.at, L:'live', pts:(c.pts||[]).map(function(p,i){ return [p[0],p[1],ymMx(YV, c.mx[i])]; }) }); return; }   /* 2026-12-14: machine layers */
         var m=ymMillOf(YWI, c.h, c.at); YT.push({ h:c.h, at:c.at, L:'live', pts:(c.pts||[]).map(function(p){ return [p[0],p[1],ymValOf(YV, p[2]!=null&&p[2]>0?p[2]:null, m)]; }) }); });
       if(YV==='tpa') ymOnIds(farm).forEach(function(id){ var fp=FMY.pts[id]; if(FMY.on[id] && fp && fp.pts) YT.push({ h:'file', pts:fp.pts, L:id }); });   /* uploaded maps have tons only */
       YT.forEach(function(c){ var a=YL[c.L]||(YL[c.L]=[]); (c.pts||[]).forEach(function(p){ if(p[2]!=null) a.push(p[2]); }); });
@@ -9326,7 +9333,7 @@ function fmDraw(){
         var ll=p.g.map(function(r){ return r.map(function(pt){ return [pt[1],pt[0]]; }); });
         ll.forEach(function(r){ r.forEach(function(x){ bounds.push(x); }); });
         var poly=L.polygon(ll,{ color:sel?'#ffffff':'#1a2a1f', weight:sel?4:1, fillColor:fill, fillOpacity:(sel && op>=0.3)?Math.min(0.9,op+0.25):op });
-        poly.bindTooltip('Field '+o.id+(o.track?' · '+o.track:'')+(mode==='ymap'?ymTip(o,a,FSt):mode==='mvm'&&v!=null?' · machine '+f1(MM.t[o.key])+' t · mill '+f1(a.tw)+' t · mill '+fmFmt(mode,v):mode!=='cut'?' · '+fmFmt(mode,v):(cut?' · cut':'')),{ sticky:true });
+        poly.bindTooltip('Field '+o.id+(o.track?' · '+o.track:'')+(mode==='ymap'?ymTip(o,a,FStT):mode==='mvm'&&v!=null?' · machine '+f1(MM.t[o.key])+' t · mill '+f1(a.tw)+' t · mill '+fmFmt(mode,v):mode!=='cut'?' · '+fmFmt(mode,v):(cut?' · cut':'')),{ sticky:true });
         poly.on('click',function(){ if(HVPICK){ pkToggle(o.key); return; } ftSelTap(o.key); });   /* 2026-12-04: a tap picks the field (a tap again takes it off); what is picked shows under the map */
         FM.layer.addLayer(poly); if(sel) try{ poly.bringToFront(); }catch(e){}
       });
@@ -9415,7 +9422,7 @@ function fmDraw(){
         (isLead()?'<div><button type="button" class="btn ghost sm" data-ymup>'+tr('Upload a yield map (GeoJSON or zipped shapefile)')+'</button><input type="file" id="ymFile" accept=".geojson,.json,.zip,application/geo+json,application/json,application/zip" style="display:none"></div>':'')+'</div>'+ymFormHtml();
       lg.innerHTML=dayB+lay+(!YD&&FMY.live?tr('Getting the yield map…'):YD&&YD.err&&FMY.live?tr('The yield map could not load. Check your signal and try again.'):!(YS&&YS.n)?tr('Nothing to show: turn on a layer above, or the Edge 101 has not sent a yield map for these days.'):
         ymBar(YS, ymV())+
-        '<div class="small" style="margin-top:4px">'+YS.n.toLocaleString()+' '+tr('points shown. The number on each field is its average. Zoom in on a field to see the rows.')+(ymV()!=='tpa'?' '+tr('The mill numbers go on the path by the truck its wagon went in, core-sampled trucks only (the rest carry the tract\'s TRS).'):'')+'</div>')+ymLineHtml(farm, ymV(), YD)+ymTableHtml(G,A,FStT); }
+        '<div class="small" style="margin-top:4px">'+YS.n.toLocaleString()+' '+tr('points shown. The number on each field is its average. Zoom in on a field to see the rows.')+(YM_V[ymV()].mx?' '+tr('From the harvester\'s own machine (CM5 box), point by point. Harvesters without the CM5 box do not show here.'):ymV()!=='tpa'?' '+tr('The mill numbers go on the path by the truck its wagon went in, core-sampled trucks only (the rest carry the tract\'s TRS).'):'')+'</div>')+ymLineHtml(farm, ymV(), YD)+ymTableHtml(G,A,FStT); }
     else if(mode==='wyld'){ var yq2=FM.yldCuts?FM.yldCuts[0]:[], yc2=FM.yldCuts?FM.yldCuts[1]:[], nm2=FM.yldCuts?FM.yldCuts[2]:0, nw2=FM.yldCuts?FM.yldCuts[3]:0;
       lg.innerHTML=!nw2?tr('No wagons with GPS yet. They show once the Edge 101 (v0.4.6.0) sends where each wagon was cut.'):
         tr('Each wagon where it was cut, by its tons per acre:')+' '+(yq2.length?FM_RAMP.map(function(c,i){ var lo=i?yc2[i-1]:yq2[0], hi=i<yc2.length?yc2[i]:yq2[yq2.length-1]; return '<span class="fmk" style="background:'+c+'"></span>'+lo.toFixed(0)+(hi.toFixed(0)!==lo.toFixed(0)?'–'+hi.toFixed(0):''); }).join(' '):'')+
