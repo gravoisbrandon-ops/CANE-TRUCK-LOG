@@ -1408,7 +1408,7 @@ async function logLoad(t, auto){
   try{
     await ref.set(rec);
     markUsed(t,wd);
-    if(tapped){ delete S.wag[t.id]; dref('farms/'+t.farm+'/active/w_'+t.id)['delete']().catch(function(){}); }
+    if(tapped) wagBoxClear(t);   /* 2026-12-14: tried again until it goes (398 stayed full on the Board after it was sent at 12:15) */
     if(S.loadingBy && S.loadingBy[t.id]){ delete S.loadingBy[t.id]; if(S.loadingTruck===t.id) S.loadingTruck=''; rpc('wag_loading_done',{ p_farm:t.farm, p_truck:t.id }).catch(function(){}); }
     if(lbq.length) setTimeout(function(){ tqAdvance(t, lbq).catch(function(){}); }, 400);
     if(hold5){ S.held=(S.held||[]).concat([Object.assign({ id:ref.id }, rec)]); last.board=''; schedule(); }
@@ -6929,6 +6929,12 @@ function wagSendHtml(t){
   return rt+'<span class="small" style="'+sty+'">'+tr('Sending in')+' <b data-wgcd="'+esc(t.id)+'"></b></span><button type="button" class="btn ghost sm" data-wghold="'+esc(t.id)+'" style="min-height:32px;padding:2px 8px">'+tr('Hold')+'</button>';
 }
 var WAG_SENDING={};
+/* 2026-12-14: clear a sent truck's boxes; a phone with no signal at that moment tries again (every 20 s, 10 times) */
+function wagBoxClear(t, n){ n=n||0; delete S.wag[t.id];
+  dref('farms/'+t.farm+'/active/w_'+t.id)['delete']().catch(function(){ if(n<10) setTimeout(function(){ wagBoxClear(t, n+1); }, 20000); }); }
+/* a full truck whose wagons are already on a load (sent, but its boxes were not cleared): clear them, never send it again */
+function wagAlreadySent(t, raw){ var ids={}; ((raw&&raw.d)||[]).forEach(function(x){ if(x && x.wid) ids[x.wid]=1; }); if(!Object.keys(ids).length) return false;
+  return (S.loads||[]).some(function(l){ return l.truck===t.id && (l.dumps||[]).some(function(x){ return x && x.wid && ids[x.wid]; }); }); }
 function wagAutoLog(){
   if(!S.farmId || !HV_WAGONS || !S.canWrite) return;
   farmTrucks().forEach(function(t){
@@ -6937,6 +6943,7 @@ function wagAutoLog(){
     if(el && left!=null){ var sec=Math.ceil(left/1000); el.textContent=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2); }
     if(left==null || left>0) return;
     var raw=S.wag[t.id], k=t.id+'|'+(raw&&raw.at); if(WAG_SENDING[k]) return; WAG_SENDING[k]=1;
+    if(wagAlreadySent(t, raw)){ wagBoxClear(t); return; }   /* 2026-12-14 */
     rpc('wag_send_claim',{ p_farm:t.farm, p_truck:t.id, p_at:Number(raw.at)||0 }).then(function(ok){ if(ok){ if(S.loadingMine) delete S.loadingMine[t.id]; logLoad(t, true); toast(tr('Truck')+' '+t.no+' '+tr('sent by itself.')); } }).catch(function(){ delete WAG_SENDING[k]; });
   });
 }
@@ -7893,7 +7900,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-14.1', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-14.2', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
