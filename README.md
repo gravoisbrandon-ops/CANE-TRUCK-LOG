@@ -5,6 +5,20 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-15.6: the whole app in the v2 layout and the new look
+Layout only: every button, number and database call is the same.
+- **Every page:** the farm switcher is one compact line under the header. The choices under a tab (This farm / All farms / Mill reports, Tools / Setup / Settings) are one segmented bar.
+- **Board:** Add truck, Fields and tracks, Add missed load, Edit trucks and mills and Wagon fix sit behind **Tools ▾**; Refresh stays in sight. While editing trucks the tools stay open so Done editing is always there. The quota shows as a big number.
+- **Today:** bigger daily numbers (three across on phones). Each breakdown table (by hour, mill, track, variety, field, truck) has a bar under each name, the most in blue. **End of day totals** is a closed panel; tap it to type totals.
+- **Season:** the farm, Fetch tons and TRS, and the harvested-to-date numbers first. Then closed panels: **Enter numbers** (liquidation, grower share, each mill, cutting for another farm), **Checkpoints**, **Estimate and projections**, **Saved numbers**. Enter numbers opens by itself when no tons are entered yet. All farms combined keeps its own card, with Settings for every mill in a panel.
+- **More › Tools:** the tools are cards with a line on what each does.
+- Spanish added for the new labels. No database change.
+
+## Build 2026-12-15.5: Map opens on your farm, one more zoom
+- The Map opens on the farm you are on, which is your main farm when the app starts (set it in Settings or the Map's Export / Import panel). "All farms ›" at the top shows every farm.
+- Tapping a small field zooms one step further before a tap picks it.
+- No database change.
+
 ## Build 2026-12-15.4: the Map page in the mockup's look
 - **Sheets over the map:** Record, Burn, Compare and More slide up from the bottom over the map instead of opening further down the page or on the Tools page. Close with ✕, by tapping outside, or Escape. The fields stay picked.
 - **Burn** opens the full Burn log in the sheet (weather, category day, Standing cane / Trash mat, smoke map, saved burns), with the picked fields, the date and time now and the smoke drawn right there. Tools › Burn log still has it as before.
