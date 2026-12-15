@@ -5,6 +5,32 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-15.3: the new Map page
+- **All farms first:** administrators with more than one farm open the Map on all their farms at once. Touch a farm to open it. "All farms ›" at the top goes back. Managers and crew open on their own farm, as before.
+- **Tap to zoom, then tap to pick:** each tap on a small field zooms in until it is big enough, then a tap picks it. Pinch and one-finger drag move the map. The little ← → arrows on each side go back and forward through where you have looked.
+- **A bar at the bottom** shows the fields picked (acres, t/ac, TRS) with **Record** (the field records with the tank mix), **Burn** (managers and administrators), **Compare** (2 or more fields) and **More** (harvest, variability).
+- **Map colors in four rows:** Harvest (cut, t/ac, which machine cut it, wagons, yield), Machine (throughput, fuel per ton, fan rpm, speed), Quality, and Field (variety, stubble, burned, records). Machine numbers come only from the harvesters that send them (the CM5 box and the 570); the rest show nothing.
+- **Breakdown** under the map: by machine, variety, stubble, burned, track or field, with Yield, Quality or Machine numbers.
+- **Burn from the map:** the date and time are now, the weather fetches by itself (when a weather station is set), the smoke shows once the fields are in, and there is a Standing cane / Trash mat choice that is saved with the burn. The trash-mat burns don't color fields as burned.
+- **Wagon fix** is a button on the Board (managers and administrators, owner's operation) and is off the Tools list.
+- **Export / Import** sits at the top of the Map (crew: Export).
+- Machine colors, Which machine, Machine numbers and Wagon fix stay on the owner's operation only.
+- Spanish added for the new labels. No database change: upload `index.html` and `README.md` only.
+
+## Build 2026-12-15.2: recorders on the owner's operation only
+- The **Live** tab, **Mill vs machine** on Today and the **Mill vs machine** color on the Map show only on the site owner's operation, like the wagon map colors, Wagon fix and the Edge 101 details already did. Other growers' portals see Board, Map, Today, Season and More (crew: Board, Map, Today, Trucks).
+- No database change: upload `index.html` and `README.md` only.
+
+## Build 2026-12-15.1: new tab layout (layout only)
+- **Tabs:** Board, Map, Live, Today, Season, More. Map is the old Farm page, Today the old Report, Season the old Cane Track. Same pages, same buttons, same data. Crew see Board, Map, Live, Today and Trucks. Mill field managers still see their Report only.
+- **The Board opens first**, all year (before, the Farm page opened after harvest).
+- **Live (new):** one card per harvester: what it is doing, the field it is in, tons in the last hour and today, wagons, and minutes since its last Edge 101 wagon. Then the quota and today's loads. It reads only what the Board and the Report's Machines already read; nothing new is stored.
+- **Today:** Mill vs machine moved here from the Farm page. "Avg between loads" is now "Truck turnaround".
+- **Map:** the color buttons sit in three rows (Harvest, Quality, Compare). Export, the field map upload and the main farm are in one panel at the bottom, closed until tapped.
+- **Addresses:** each page has its own (#board, #map, #live, #today, #today-all, #today-mill, #season, #season-years, #tools-burn, #setup …), so Back, bookmarks and shared links work.
+- **Phones held upright:** the tabs sit at the bottom of the screen. iPads and phones turned sideways keep them at the top.
+- Spanish added for every new label. No database change: upload `index.html` and `README.md` only.
+
 ## Set it up (about 15 minutes)
 
 1. **Supabase.** Make a new project (supabase.com).
