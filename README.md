@@ -5,6 +5,11 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-15.7: where each machine cut; acres to harvest
+- **Which machine** (Map › Harvest) now draws, inside each field, the paths each harvester cut, in its color: the Edge 101 wagon paths, or the recorder's own path where no wagon path was saved (only where it was cutting). The field color underneath is lighter: the machines that cut it. Today, 3 days, 7 days, 30 days or Season (the first time: Season).
+- **Acres:** each farm on All farms and the Breakdown show acres to harvest (fields in cane for this harvest), acres left to cut and the percent cut. The Breakdown's first column is To harvest, with left to cut and the percent under each.
+- Live is unchanged for now. No database change.
+
 ## Build 2026-12-15.6: the whole app in the v2 layout and the new look
 Layout only: every button, number and database call is the same.
 - **Every page:** the farm switcher is one compact line under the header. The choices under a tab (This farm / All farms / Mill reports, Tools / Setup / Settings) are one segmented bar.
