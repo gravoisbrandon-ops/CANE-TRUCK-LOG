@@ -5,6 +5,14 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-15.4: the Map page in the mockup's look
+- **Sheets over the map:** Record, Burn, Compare and More slide up from the bottom over the map instead of opening further down the page or on the Tools page. Close with ✕, by tapping outside, or Escape. The fields stay picked.
+- **Burn** opens the full Burn log in the sheet (weather, category day, Standing cane / Trash mat, smoke map, saved burns), with the picked fields, the date and time now and the smoke drawn right there. Tools › Burn log still has it as before.
+- **Field list:** each picked field is a row with a tick (tap to take it off), the field and track, a bar for its tons per acre, variety, stubble, acres, cut date and loads, and t/ac and TRS on the right. Tap the row for Harvest, Variability, Burn and Records.
+- **All farms:** one row per farm with fields, acres in cane and, once its loads are in, % cut, t/ac and TRS. The field search and Export show once you open a farm.
+- **Bars:** the Breakdown has a bar under each name, the best in blue. Compare shows bars side by side (tons per acre, TRS, sugar per acre, brix, fiber; on the owner's operation also throughput, fuel per ton and fan rpm from the CM5 and the 570), the best in blue, then the table and each field's days as before.
+- Spanish added for the new labels. No database change: upload `index-2026-12-15.4.html` (preview) or, once you are happy, rename it `index.html`. Upload `README.md` too.
+
 ## Build 2026-12-15.3: the new Map page
 - **All farms first:** administrators with more than one farm open the Map on all their farms at once. Touch a farm to open it. "All farms ›" at the top goes back. Managers and crew open on their own farm, as before.
 - **Tap to zoom, then tap to pick:** each tap on a small field zooms in until it is big enough, then a tap picks it. Pinch and one-finger drag move the map. The little ← → arrows on each side go back and forward through where you have looked.
