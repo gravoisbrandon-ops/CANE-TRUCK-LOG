@@ -5,6 +5,30 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-15.9: the Burn log on the Map with a smoke cone; one set of numbers
+**Burn on the Map (More › Tools no longer lists Burn log)**
+- **Pick the fields on the Map, tap Burn.** A short panel opens under the map and the **smoke cone draws on the map itself**, from the fields picked: where the smoke heads, how far the thick smoke and the ash should reach, mile rings, and how well it clears (good, fair, poor). The panel says the wind (from and mph), fire out and smoke gone times, lift, fog by morning, and the category day with the best time to burn.
+- **Hour strip:** each hour of the day with its wind and clearing. Tap an hour to see the cone for that time. Standing cane / Trash mat changes it too (trash mat: 2 hours of fire, no ash).
+- **Weather:** the wind is the forecast for that hour at the fields. The nearest weather station is found from the fields the first time, and its reading goes in for the first hour once it arrives. With no station reading, the burn is saved with the forecast's wind.
+- **Save burn** saves the fields, time, weather, where the fire was and the smoke estimate (with its picture for the PDF). **All the numbers** opens the full form (weather boxes, category day, notes, weather station).
+- **Burns** (top of the Map, managers and administrators): the saved burns, CSV and PDF as before. **Smoke on the map** on a saved burn draws its cone from the weather logged with it. **New burn: type the field** is for a farm with no field map.
+- Tapping more fields while the panel is up adds them to the burn. The crew have a **Smoke** button in place of Burn (the cone, nothing to save).
+- Old links to the Burn log open the Map with the saved burns. `smoke-trial.html` is no longer used by this build (leave it in place for the live `index.html` until this one replaces it).
+
+**One set of numbers**
+- **Map:** every tons per acre on the Map (field rows, the bar under the map, a field's Harvest line, Variability, Compare) is over the acres that count for the field: its path while a machine has it open, the whole field once closed. **Compare's Acres column** shows those acres, with the whole field beside it when they differ.
+- **Mill tons with no logged truck** (a truck nobody tapped; the mill report lists it unmatched): on the owner's operation, on farms with recorders, those tons go to the fields cut that day (else the fields a machine had open), like a load with no field. On other farms they stay off the fields. The Breakdown says how many tons either way, and a field's Harvest line says its share. Administrators and managers only: the crew's Map does not read the mill reports.
+- **Season › Enter numbers:** under Acres harvested so far, "The Map counts X ac cut so far of Y ac to harvest", counted the same way as the Map, with **Use the Map's acres** (a typed number is replaced only on a second tap; total acres to harvest fills in only when it is empty).
+- **Quota in tons:** the Board names the loads not weighed yet, and about what they hold once 3 loads are weighed. When the quota counts as made is unchanged.
+- Spanish added for the new labels and for the Burn form.
+
+**Database (already applied on 15 Dec, nothing to run)**
+- `_mr_apply`: a load the mill split over several tracts (the same receipt in several tract reports) keeps each report's share in `millParts` and carries their sum, TRS weighted by tons. Before, each tract's report overwrote the load with its own share. Match again now keeps a report's weather. New helper `_mr_parts_sum`. The old function and rows are in `fix_backup`.
+- **Armant, Lafourche, Nov 16 and Nov 24:** the 31 reports were matched again. Nov 16 is 747.35 t on 27 loads, Nov 24 is 848.77 t on 30 loads (they showed 24.89 t and 443.08 t). Every other load is unchanged.
+- The SQL is in `db-2026-12-15-mill-split-loads.sql` for the record.
+
+Upload `index-2026-12-15.9.html` (preview at `/index-2026-12-15.9`) and `README.md`. When you are happy, rename it `index.html`.
+
 ## Build 2026-12-15.8: the machines open and close the fields; map zoom and scroll
 - **Acres cut (owner's operation, Edge 101 / CM5 machines):** a field a machine still has open counts the acres its path has covered so far. Once the machine leaves it for another field, or closes it, the whole field boundary counts, and tons per acre is the mill's tons over the whole field. A closed field the machine only touched in passing (under 15% of it) counts its path acres only, unless its tons show it was really cut (a dropped recorder).
 - **Loads with no field on them** (a recorder dropped, a wagon not recorded): the mill's tons go to the fields cut that day, shared by what each field got that day. When nothing was recorded that day, they go to the fields a machine had open that day, by acres.
@@ -124,7 +148,7 @@ Run the latest `supabase/schema.sql` once so the Tools data is shared between ad
 
 - **Tank mix**: product list without prices. Prices are added by uploading a CSV (product, price, per, year, optional category), pasting rows, or typing them. Prices are never included when a mix is sent.
 - **Cane Track** (first chip; the old Sugar per acre):  per mill (tons x TRS x liquidation), combined per farm and for all farms, with a date, saved sets, a progress table, edit and CSV. Tons and TRS can be fetched from the truck log.
-- **Burn log**: farm, track and field, date and time, and weather. Fetch weather fills in the category day, mixing height and transport wind from the National Weather Service fire weather forecast for the burn's zone, plus the readings from the nearest weather station. Each farm has its own list and its own CSV. Wind shows the compass point (N, NNE, SW…) with the degrees, and either can be edited.
+- **Burn log** (on the Map since build 2026-12-15.9, not in Tools): farm, track and field, date and time, and weather. Fetch weather fills in the category day, mixing height and transport wind from the National Weather Service fire weather forecast for the burn's zone, plus the readings from the nearest weather station. Each farm has its own list and its own CSV. Wind shows the compass point (N, NNE, SW…) with the degrees, and either can be edited.
 
 ## Notes
 
@@ -165,7 +189,7 @@ Setup > **Backup** (administrators) has **Save to phone**, which downloads every
 Import past years (columns above) and the weekly sheet (**Import weekly history**: date, farm, acres, total_acres, tons, trs, est_tons_per_acre, projected_trs, projected_tons, projected_lb_sugar_per_acre). **Week by week** shows this season against last year at the same week. Saving a set in Cane Track adds that week by itself. The Seasons PDF opens with the charts.
 
 ## Burn log and smoke map
-The smoke map is part of the Burn log now, shown inline. Choosing a burn from the Board fills in the track and field being harvested.
+Since build 2026-12-15.9 the Burn log is on the Map: pick fields, tap Burn, and the smoke cone draws on the map. Saved burns are under Burns at the top of the Map. See that build's notes above.
 
 ## Yield check and administrators
 Yield check data is shared, so administrators see every farm's samples and all Tools data. Managers see their own farm's.
