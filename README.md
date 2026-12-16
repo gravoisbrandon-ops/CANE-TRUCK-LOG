@@ -5,6 +5,12 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-16.3: gentler zoom, the bar over the tabs, the hour strip first
+- **Picking fields:** each tap on a small field zooms in a smaller step (two levels far out, then one), and a tap picks the field once it is about the size of a fingertip (48 px). It no longer zooms in as tight (17 at most).
+- **On phones, the bar with Record, Burn, Compare and More covers the bottom tab row** while fields are picked, so the map keeps its room. Clear brings the tabs back.
+- **Burn panel:** the hour strip (each hour's wind and clearing) is the first thing under the title, then the smoke summary, Standing cane / Trash mat, date and time, and the buttons.
+- No database change.
+
 ## Build 2026-12-16.2: a harvest map decides which fields are cut
 - **Upload it:** Map › Harvest › Yield map › upload a GeoJSON or zipped shapefile (Deere, Yote or the recorders). Tick **Harvest map: use it for which fields are cut**, and set Harvested to the last day it covers. Several can be ticked (they add up). Owner's operation only, like the other yield tools.
 - **Fields it covers count as cut, tons or no tons** (no truck or mill report yet: "Cut by the harvest map (53%), no tons yet"). Its covered acres count until 80% of the field is covered; then the whole field counts. A field a recorder has open or closed keeps the recorder's rule (the larger of the two paths).
