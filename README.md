@@ -5,6 +5,11 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-16.1: 15.9 blended into the redesign
+- Everything in 15.9 below (Burn on the Map with the smoke cone, one set of numbers), on top of the redesigned Map, Board, Today, Season and More (15.3 to 15.8).
+- **Burn panel and the map together:** when Burn opens, the map moves up above the panel right away and fits the picked fields, with the fire spot showing, so the smoke cone draws where you can see it. Before, the map only moved once the weather and the cone came in; with a weak signal the panel covered the map.
+- No database change. Upload `index-2026-12-16.1.html` (preview at `/index-2026-12-16.1`) and `README.md`; you can skip `index-2026-12-15.9.html`. When you are happy, rename it `index.html`.
+
 ## Build 2026-12-15.9: the Burn log on the Map with a smoke cone; one set of numbers
 **Burn on the Map (More › Tools no longer lists Burn log)**
 - **Pick the fields on the Map, tap Burn.** A short panel opens under the map and the **smoke cone draws on the map itself**, from the fields picked: where the smoke heads, how far the thick smoke and the ash should reach, mile rings, and how well it clears (good, fair, poor). The panel says the wind (from and mph), fire out and smoke gone times, lift, fog by morning, and the category day with the best time to burn.
