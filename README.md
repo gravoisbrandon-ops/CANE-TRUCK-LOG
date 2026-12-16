@@ -5,6 +5,15 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-15.8: the machines open and close the fields; map zoom and scroll
+- **Acres cut (owner's operation, Edge 101 / CM5 machines):** a field a machine still has open counts the acres its path has covered so far. Once the machine leaves it for another field, or closes it, the whole field boundary counts, and tons per acre is the mill's tons over the whole field. A closed field the machine only touched in passing (under 15% of it) counts its path acres only, unless its tons show it was really cut (a dropped recorder).
+- **Loads with no field on them** (a recorder dropped, a wagon not recorded): the mill's tons go to the fields cut that day, shared by what each field got that day. When nothing was recorded that day, they go to the fields a machine had open that day, by acres.
+- **Loads typed with a field that is not on the map** stay off the Map's numbers (they used to be shared into that day's fields and raised their tons per acre). The Breakdown says how many are left out.
+- **Farms with no yield harvester (Armant, Sweethome and other growers):** nothing changes. A field with loads counts as cut, whole field.
+- **A field's Harvest panel** says Open or Closed by the machine, the acres that count and the path acres.
+- **Map:** a tap that zooms now zooms in on the spot you touched (it stays under your finger). On phones and iPads a strip on the right of the map scrolls the page: drag it, or tap its arrows.
+- Spanish added for the new labels. No database change for this build: upload `index-2026-12-15.8.html` (preview) or, once you are happy, rename it `index.html`. Upload `README.md` too.
+
 ## Build 2026-12-15.7: where each machine cut; acres to harvest
 - **Which machine** (Map › Harvest) now draws, inside each field, the paths each harvester cut, in its color: the Edge 101 wagon paths, or the recorder's own path where no wagon path was saved (only where it was cutting). The field color underneath is lighter: the machines that cut it. Today, 3 days, 7 days, 30 days or Season (the first time: Season).
 - **Acres:** each farm on All farms and the Breakdown show acres to harvest (fields in cane for this harvest), acres left to cut and the percent cut. The Breakdown's first column is To harvest, with left to cut and the percent under each.
