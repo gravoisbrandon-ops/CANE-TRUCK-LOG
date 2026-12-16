@@ -8252,7 +8252,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-16.6', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-16.7', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -9902,7 +9902,7 @@ function fmDrawAll(){
   fmLeaflet().then(function(){
     if(!$('#ftMapBox')) return;
     if(!FM.map || !document.body.contains(FM.map.getContainer())){
-      FM.map=L.map('ftMapBox',{ zoomControl:true, attributionControl:true, tap:true });
+      FM.map=L.map('ftMapBox',{ zoomControl:false, attributionControl:true, tap:true }); L.control.zoom({ position:'bottomright' }).addTo(FM.map);   /* 2026-12-16.7: + and - in the bottom right corner */
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{ maxZoom:19, attribution:'Imagery © Esri' }).addTo(FM.map);
       FM.layer=L.layerGroup().addTo(FM.map); FM.fit=''; FM.viewFarm='';
     }
@@ -9937,7 +9937,7 @@ function fmDraw(){
   fmLeaflet().then(function(){
     if(!$('#ftMapBox')) return;
     if(!FM.map || !document.body.contains(FM.map.getContainer())){
-      FM.map=L.map('ftMapBox',{ zoomControl:true, attributionControl:true, tap:true });
+      FM.map=L.map('ftMapBox',{ zoomControl:false, attributionControl:true, tap:true }); L.control.zoom({ position:'bottomright' }).addTo(FM.map);   /* 2026-12-16.7: + and - in the bottom right corner */
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{ maxZoom:19, attribution:'Imagery © Esri' }).addTo(FM.map);
       FM.layer=L.layerGroup().addTo(FM.map); FM.fit=''; FM.viewFarm='';
     }

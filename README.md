@@ -5,6 +5,10 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-16.7: zoom buttons bottom right
+- The map's + and − zoom buttons are in the bottom right corner of the map (they were top left), on every farm and on All farms.
+- No database change.
+
 ## Build 2026-12-16.6: More is Tools
 - The **More** tab is now **Tools** (Spanish: Herramientas). Inside it: **Farm tools** (tank mix, harvest by field, yield check, day counter), **Setup** (managers: Trucks) and **Settings**, as before.
 - No database change.
