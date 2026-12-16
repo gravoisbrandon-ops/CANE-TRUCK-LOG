@@ -5,6 +5,15 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-16.4: Live is the day's report by machine
+- **Today** at the top: the day's tons and wagons, acres cut, tons per acre, the last hour, and the varieties cut today with their tons.
+- **Each harvester:** what it is doing now, then tons (wagons), acres cut, t/ac and the last hour; throughput, and from the harvesters that send them (the CM5 box, the 570) fuel (gal/hr and gal/ton), fan rpm and speed, averaged while cutting. Then its variety today, the fields it cut and its cutting hours.
+- A harvester without machine numbers shows a throughput from its tons over the time between its first and last wagon (marked *).
+- **Today's weather** at the farm's fields under the Today numbers: temperature now with the day's high and low, wind (from, mph, gusts), humidity, and rain today with its chance (Open-Meteo, the same service as the Burn panel; every 15 minutes).
+- Acres cut come from the machines' field sessions for today. Tons are the recorders' (the mill report is final).
+- The quota and today's loads are off Live (they are on the Board).
+- Spanish added. No database change.
+
 ## Build 2026-12-16.3: gentler zoom, the bar over the tabs, the hour strip first
 - **Picking fields:** each tap on a small field zooms in a smaller step (two levels far out, then one), and a tap picks the field once it is about the size of a fingertip (48 px). It no longer zooms in as tight (17 at most).
 - **On phones, the bar with Record, Burn, Compare and More covers the bottom tab row** while fields are picked, so the map keeps its room. Clear brings the tabs back.
