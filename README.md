@@ -5,6 +5,13 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-16.2: a harvest map decides which fields are cut
+- **Upload it:** Map › Harvest › Yield map › upload a GeoJSON or zipped shapefile (Deere, Yote or the recorders). Tick **Harvest map: use it for which fields are cut**, and set Harvested to the last day it covers. Several can be ticked (they add up). Owner's operation only, like the other yield tools.
+- **Fields it covers count as cut, tons or no tons** (no truck or mill report yet: "Cut by the harvest map (53%), no tons yet"). Its covered acres count until 80% of the field is covered; then the whole field counts. A field a recorder has open or closed keeps the recorder's rule (the larger of the two paths).
+- **Fields with loads that it shows not cut** (and whose loads are on or before its Harvested day) show not cut on the Map with a warning to check their loads. Their acres and tons stay off the acres cut, tons per acre and the farm's numbers until the loads are fixed; the Breakdown says how many fields and tons. The loads themselves are not changed.
+- How covered is worked out: the field on a 20 m grid; a square counts once a map point falls in it.
+- Spanish added. No database change: the tick is saved with the file.
+
 ## Build 2026-12-16.1: 15.9 blended into the redesign
 - Everything in 15.9 below (Burn on the Map with the smoke cone, one set of numbers), on top of the redesigned Map, Board, Today, Season and More (15.3 to 15.8).
 - **Burn panel and the map together:** when Burn opens, the map moves up above the panel right away and fits the picked fields, with the fire spot showing, so the smoke cone draws where you can see it. Before, the map only moved once the weather and the cone came in; with a weak signal the panel covered the map.
