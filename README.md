@@ -5,6 +5,15 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-16.6: More is Tools
+- The **More** tab is now **Tools** (Spanish: Herramientas). Inside it: **Farm tools** (tank mix, harvest by field, yield check, day counter), **Setup** (managers: Trucks) and **Settings**, as before.
+- No database change.
+
+## Build 2026-12-16.5: Today is Daily
+- The **Today** tab is now **Daily** (Spanish: Diario). Its addresses are `#daily`, `#daily-all` and `#daily-mill` (Mill reports); the old `#today` links still open the same pages.
+- **Mill report straight from Mail (iPhone Shortcut):** Share the PDF from Mail to a Shortcut that sends it to the mill report address (Setup › Mill reports) and opens `#daily-mill`. Nothing is saved on the phone. Steps are in the chat of 16 Dec 2026.
+- No database change.
+
 ## Build 2026-12-16.4: Live is the day's report by machine
 - **Today** at the top: the day's tons and wagons, acres cut, tons per acre, the last hour, and the varieties cut today with their tons.
 - **Each harvester:** what it is doing now, then tons (wagons), acres cut, t/ac and the last hour; throughput, and from the harvesters that send them (the CM5 box, the 570) fuel (gal/hr and gal/ton), fan rpm and speed, averaged while cutting. Then its variety today, the fields it cut and its cutting hours.
