@@ -5,6 +5,12 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-17.4: tons per acre only on acres with data
+The app started mid-season, and a field cut today is not weighed until the next morning. Tons per acre now counts a field only once it has data: acres cut (for an open field, what its machine has covered so far) and the mill's weight for nearly all of it (90% of its loads). Fields with no data are left out instead of pulling the number down.
+- **Map › Breakdown:** T/ac and Lb/ac by variety, stubble, burned, machine or field use only those fields. A line says how many: "T/ac and Lb/ac count only fields with weighed tons: 48 of 58 fields cut, 622 ac." The cut % still counts every cut acre. Belmont by variety: 299 went from 14.0 to 33.0 t/ac, plant cane from 21.5 to 28.9.
+- **The same everywhere tons per acre shows:** the Tons/ac and Sugar/ac map colors, the field list, a field's details ("t/ac once weighed" until it is), the bar under picked fields, Compare, the Variability report (summary and Field by field) and the CSV export.
+- Carries 17.1 to 17.3. Not 16.11.
+
 ## Build 2026-12-17.3: Live: numbers fit their boxes, varieties under the description
 - **Live:** the units (t, t/hr, gal/hr, rpm, mph) are small next to the number, so Fuel no longer runs out of its box on a phone.
 - **Varieties:** each machine's "Variety today" (each variety with its tons) is now right under its description line (field · track · variety · stubble), above the boxes, instead of under the boxes.

@@ -7640,6 +7640,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- language (English / Spanish) ---------- */
 var ES = {
+ /* 2026-12-17.4 */ 't/ac once weighed':'t/ac cuando se pese','T/ac and Lb/ac count only fields with weighed tons:':'T/ac y Lb/ac cuentan solo los campos con toneladas pesadas:','fields cut':'campos cortados',
  /* 2026-12-17.2 */ 'Set to the mill\'s tons per acre for this ground. The machine read':'Ajustado a las toneladas por acre del ingenio para este terreno. La máquina marcó','The machine reads':'La máquina marca','here, the trucks logged to it':'aquí, los camiones anotados a él','Some of its loads may be logged to another field, or it is not all cut.':'Puede que algunas cargas estén anotadas a otro campo, o que no esté todo cortado.',
  /* 2026-12-17.1 */ 'lower is better':'menos es mejor','The longer bar is the better one. Best in blue.':'La barra más larga es la mejor. Lo mejor en azul.','Fuel, gallons per ton':'Combustible, galones por tonelada',
  /* 2026-12-16.10 */ 'day of loads did not come in (weak signal).':'día de cargas no llegó (señal débil).','days of loads did not come in (weak signal).':'días de cargas no llegaron (señal débil).','Fields cut on those days show not cut until they do.':'Los campos cortados esos días se muestran sin cortar hasta que lleguen.',
@@ -8292,7 +8293,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-17.3', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-17.4', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -8560,6 +8561,10 @@ function ftWagonsMultiHtml(farm, L){ if(!S.home) return '';
    - A load typed with a field that is not on the map stays off the map's numbers (it used to be shared into that day's fields). */
 document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-ftreload]'); if(!b || !S.farmId) return; ftLoadLoads(S.farmId, true); });   /* 2026-12-16.10 */
 function ftAc(o, a){ return (a&&a.ac)||o.acres||0; }
+/* 2026-12-17.4: a field's tons per acre only counts once it has data: cut acres and the mill's weight for nearly all of it (90% of its
+   loads). The app started mid-season, and a field cut today is not weighed until tomorrow: without this, both read low. */
+function ftHasData(a){ if(!a || !(a.tw>0)) return false; var nA=0, nW=0; (a.rows||[]).forEach(function(q){ nA+=q.sh; if(Number(q.x.tons)>0) nW+=q.sh; }); return nA>0 && nW/nA>=0.9; }
+function ftTpa(o, a){ var ac=ftAc(o,a); return ftHasData(a) && ac>0 ? a.tw/ac : null; }
 /* 2026-12-16.8: the app was not used from the start of harvest, so a farm's season numbers come from the Season page
    (acres harvested, and the mill's tons and TRS from Cane Track) when they are there; the fields show what was logged */
 function ftSeason(farm){ if(typeof SG==='undefined') return null; if(!SG.logLoaded){ if(!FT.sgAsk){ FT.sgAsk=1; try{ Promise.resolve(sgLoad()).then(function(){ FT.sig=''; if(S.tab==='farm') ftRender(); }); }catch(e){} } }
@@ -8914,7 +8919,8 @@ function vyGroup(farm, L){
   L.forEach(function(o){ var x=A[o.key]; if(!x) return; ['n','tons','tw','cT','trs','bT','brix','fT','fiber'].forEach(function(k){ a[k]+=x[k]; }); Object.assign(a.days, x.days);
     x.rows.forEach(function(r){ a.rows.push(Object.assign({ fid:o.id+(o.track?' '+o.track:'') }, r)); }); });
   /* 2026-12-17.2: the acres each field counts on the Map (an open field: what is cut so far), not every field's whole boundary */
-  a.ac=L.reduce(function(t,o){ return t+ftAc(o, A[o.key]||{}); },0); a.millT=L.reduce(function(t,o){ return t+((A[o.key]||{}).millT||0); },0);
+  a.ac=L.reduce(function(t,o){ return t+ftAc(o, A[o.key]||{}); },0);
+  a.dac=0; a.dtw=0; L.forEach(function(o){ var x=A[o.key]; if(ftHasData(x)){ a.dac+=ftAc(o,x); a.dtw+=x.tw; } });   /* 2026-12-17.4 */ a.millT=L.reduce(function(t,o){ return t+((A[o.key]||{}).millT||0); },0);
   return { key:'grp:'+L.map(function(o){ return o.key; }).join(','), keys:L.map(function(o){ return o.key; }), grp:true, id:L.map(function(o){ return o.id; }).join(', '), track:'',
     parts:[].concat.apply([], L.map(function(o){ return o.parts; })), acres:L.reduce(function(t,o){ return t+(o.acres||0); },0), c:L[0].c, list:L, agg:a };
 }
@@ -8935,12 +8941,13 @@ async function vyReport(farm, o, a){
   if(S.home){ var nd=Math.min(400, dayDiff(days[days.length-1], today())+2), k=farm+'|'+nd; for(var i=0;i<60 && !VY.data[k]; i++){ if(!VY.busy[k]) vyLoad(farm, nd); await new Promise(function(r){ setTimeout(r,250); }); } }
   var cell=function(lbl,val){ return '<div class="vstat"><div class="small">'+lbl+'</div><b>'+val+'</b></div>'; };
   var TT=(a && a.tw>F.t) ? a.tw : F.t;   /* 2026-12-17.2: was the logged trucks only: the mill's tons with no truck tapped were left out */
+  if(o.grp && a){ TT=a.dtw||0; ac=a.dac||0; } else if(!ftHasData(a)) TT=0;   /* 2026-12-17.4: the fields with data only */
   var h=''; if(vrOn('sum')) h+='<h3>'+(o.grp?tr('These fields together'):tr('Whole field'))+' ('+ftN(F.n)+' '+tr('loads')+', '+days.length+' '+tr(days.length===1?'day':'days')+', '+f1(ac)+' ac)</h3><div>'+
     cell('Avg TRS', F.TRS!=null?F.TRS.toFixed(1):'–')+cell('Tons/acre', TT&&ac?f1(TT/ac):'–')+cell('Tons/load', F.TPL?f1(F.TPL):'–')+
     cell('Lb sugar/ac', F.TRS!=null&&ac?Math.round(TT*F.TRS/ac).toLocaleString():'–')+cell('Brix', F.BRIX!=null?F.BRIX.toFixed(1):'–')+cell('Fiber', F.FIB!=null?F.FIB.toFixed(1):'–')+'</div>';
   if(o.grp && vrOn('sum')){ var A=ftAgg(farm, ftGroups(farm));
     h+='<h3>'+tr('Field by field')+'</h3>'+ftVaryTable(['Field','Acres','Days','Loads','T/ac','TRS','Lb/ac','Brix','Fiber'], o.list.map(function(f){ var x=A[f.key]||{ tw:0, n:0, days:{} }, fa=ftAc(f,x), tr2=x.cT?x.trs/x.cT:null;   /* 2026-12-17.2: the acres the Map counts */
-      return [esc(f.id+(f.track?' '+f.track:'')), fa?f1(fa):'–', String(Object.keys(x.days||{}).length), ftN(x.n||0), x.tw&&fa?f1(x.tw/fa):'–', tr2!=null?tr2.toFixed(1):'–', tr2!=null&&x.tw&&fa?Math.round(x.tw*tr2/fa).toLocaleString():'–', x.bT?(x.brix/x.bT).toFixed(1):'–', x.fT?(x.fiber/x.fT).toFixed(1):'–']; })); }
+      return [esc(f.id+(f.track?' '+f.track:'')), fa?f1(fa):'–', String(Object.keys(x.days||{}).length), ftN(x.n||0), ftHasData(x)&&fa?f1(x.tw/fa):'–', tr2!=null?tr2.toFixed(1):'–', tr2!=null&&ftHasData(x)&&fa?Math.round(x.tw*tr2/fa).toLocaleString():'–', x.bT?(x.brix/x.bT).toFixed(1):'–', x.fT?(x.fiber/x.fT).toFixed(1):'–']; })); }
   if(vrOn('day')) h+='<h3>'+tr('By day')+'</h3>'+ftVaryTable(['Day','Loads','Tons','TRS','Brix','Fiber'], days.map(function(d){ var D=ftVaryStats(rows.filter(function(q){ return q.x.day===d; }));
     return [esc(mrDay(d)), ftN(D.n), D.t?f1(D.t):'–', D.TRS!=null?D.TRS.toFixed(1):'–', D.BRIX!=null?D.BRIX.toFixed(1):'–', D.FIB!=null?D.FIB.toFixed(1):'–']; }));
   if(S.home){ var keep=[FT.vymode, FT.vysmooth]; VY_PRINT=true;
@@ -9018,6 +9025,7 @@ function ftVaryHtml(farm, o, a){
   if(!days.length) return h+'<p class="small">Not cut this harvest yet.</p>';
   var cell=function(lbl,val){ return '<div class="vstat" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px;min-width:88px"><div class="small">'+lbl+'</div><b style="font-size:18px">'+val+'</b></div>'; };
   var TT=(a && a.tw>F.t) ? a.tw : F.t;   /* 2026-12-17.2: the field's whole tons, like the Map */
+  if(o.grp && a){ TT=a.dtw||0; ac=a.dac||0; } else if(!ftHasData(a)) TT=0;   /* 2026-12-17.4: the fields with data only */
   h+=vrChips();
   h+='<p style="margin:10px 0 6px"><b>'+(o.grp?'These '+o.list.length+' fields together':'Whole field so far')+'</b> <span class="small">('+ftN(F.n)+' loads, '+days.length+' day'+(days.length===1?'':'s')+')</span></p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px">'+
@@ -9146,12 +9154,12 @@ function ftList(){
   if(foc){ var L1=G.filter(function(o){ return o.key===FT.open; }); if(L1.length) L=L1; else foc=false; }
   var lim=FT.showAll||q||foc||onMap?L.length:Math.min(L.length,40), h='';
   var nl=!HVPICK && !FT.selMode, bestT=0;   /* 2026-12-15.4: the mockup's list: a tick, the field, a t/ac bar, t/ac and TRS */
-  if(nl) L.forEach(function(o){ var a0=A[o.key]; if(a0.tw && ftAc(o,a0)) bestT=Math.max(bestT, a0.tw/ftAc(o,a0)); });
+  if(nl) L.forEach(function(o){ var t0=ftTpa(o,A[o.key]); if(t0!=null) bestT=Math.max(bestT, t0); });
   L.slice(0,lim).forEach(function(o){
     var a=A[o.key], days=Object.keys(a.days).sort(), st=o.stub, op=FT.open===o.key;
     if(nl){ var l2n=[o.variety+(o.mixedVar?' +':''), st.text, (Math.round(o.acres*10)/10)+' ac', ftMi(o.d)].filter(Boolean).join(' · '), nrn=ftRecsOf(farm,o.key).length;
       var l3n=a.noMap?'⚠ '+tr('Loads logged here, but the harvest map shows it not cut. Check its loads.')+' ('+ftN(a.n)+' '+tr(Math.abs(a.n-1)<0.01?'load':'loads')+')':(a.st==='map'&&!a.n?tr('Cut by the harvest map')+' ('+Math.round((a.covShare||0)*100)+'%), '+tr('no tons yet'):days.length?tr('Cut')+' '+mrDay(days[days.length-1])+(days.length>1?' ('+days.length+' '+tr('days')+')':'')+' · '+ftN(a.n)+' '+tr(Math.abs(a.n-1)<0.01?'load':'loads'):tr('Not cut this harvest'))+(nrn?' · '+nrn+' '+tr(nrn===1?'record':'records'):'')+(Object.keys(a.blend||{}).length?' · '+tr('blended'):'');
-      var tp=a.tw&&ftAc(o,a)?a.tw/ftAc(o,a):null, tsn=a.cT?a.trs/a.cT:null, on=!!FT.sel[o.key];
+      var tp=ftTpa(o,a), tsn=a.cT?a.trs/a.cT:null, on=!!FT.sel[o.key];
       h+='<div class="frow'+(on?' on':'')+(onMap?'':' nt')+'" id="ftRow-'+o.key.replace(/[^a-z0-9]/gi,'_')+'">'+
         (onMap?'<button class="tick" type="button" data-fs="pick" data-k="'+esc(o.key)+'" aria-pressed="'+on+'" aria-label="'+esc(tr(on?'Take this field off':'Pick this field'))+'"><span>'+(on?'✓':'')+'</span></button>':'')+
         '<button class="open" type="button" data-ft="sect" data-k="'+esc(o.key)+'" data-v="'+(op&&FT.sect?FT.sect:'harvest')+'" aria-expanded="'+(op&&!!FT.sect)+'"><b>'+tr('Field')+' '+esc(o.id)+(o.track?' · '+esc(o.track):'')+'</b>'+
@@ -9162,7 +9170,7 @@ function ftList(){
       return; }
     var l2=[o.variety+(o.mixedVar?' +':''), st.text, (Math.round(o.acres*10)/10)+' ac', ftMi(o.d)].filter(Boolean).join(' · ');
     var nrec=ftRecsOf(farm,o.key).length;
-    var l3=(days.length?'Cut '+mrDay(days[days.length-1])+(days.length>1?' ('+days.length+' days)':'')+' · '+ftN(a.n)+' load'+(Math.abs(a.n-1)<0.01?'':'s')+(a.tw?' · '+f1(a.tons/(ftAc(o,a)||1))+' t/ac':''):'Not cut this harvest')+(nrec?' · '+nrec+' record'+(nrec===1?'':'s'):'')+(Object.keys(a.blend||{}).length?' · blended':'');
+    var l3=(days.length?'Cut '+mrDay(days[days.length-1])+(days.length>1?' ('+days.length+' days)':'')+' · '+ftN(a.n)+' load'+(Math.abs(a.n-1)<0.01?'':'s')+(ftTpa(o,a)!=null?' · '+f1(ftTpa(o,a))+' t/ac':''):'Not cut this harvest')+(nrec?' · '+nrec+' record'+(nrec===1?'':'s'):'')+(Object.keys(a.blend||{}).length?' · blended':'');
     var offB=(onMap && FT.sel[o.key] && !foc)?'<button type="button" class="btn ghost sm" data-fs="pick" data-k="'+esc(o.key)+'" aria-label="Take this field off" style="align-self:start">✕</button>':'';
     h+='<div class="ros-row" id="ftRow-'+o.key.replace(/[^a-z0-9]/gi,'_')+'" style="grid-template-columns:minmax(0,1fr)'+(offB?' auto':'')+'"><div class="info"><span class="l1">Field '+esc(o.id)+(o.track?' · '+esc(o.track):'')+(o.parts.length>1?' <span class="small">('+o.parts.length+' parts)</span>':'')+'</span><span class="l2" style="white-space:normal">'+esc(l2)+'</span><span class="l2" style="white-space:normal">'+esc(l3)+'</span></div>'+
       offB+(HVPICK?'<div class="fchips" style="margin-top:6px"><button type="button" class="fchip" data-ft="pickField" data-k="'+esc(o.key)+'" aria-pressed="'+!!(HVPICK.sel&&HVPICK.sel[o.key])+'">'+(HVPICK.sel&&HVPICK.sel[o.key]?'✓ Picked':'Pick')+'</button></div></div>':FT.selMode?'<div class="fchips" style="margin-top:6px"><button type="button" class="fchip" data-fs="pick" data-k="'+esc(o.key)+'" aria-pressed="'+(!!FT.sel[o.key])+'">'+(FT.sel[o.key]?'✓ Selected':'Select')+'</button></div></div>':
@@ -9179,7 +9187,7 @@ function ftList(){
 function ftSection(farm, o, a){
   var h='', tons=a.tw, trs=a.cT?a.trs/a.cT:null;
   if(o.c) h+='<p class="small" data-wxnow="'+o.c[0]+','+o.c[1]+'">Getting the weather…</p>';
-  var sum=ftN(a.n)+' loads · '+(tons?f1(tons)+' tons · '+f1(tons/(ftAc(o,a)||1))+' t/ac':'no mill tons yet')+(trs!=null?' · TRS '+Math.round(trs)+' · '+Math.round(tons*trs/(ftAc(o,a)||1)).toLocaleString()+' lb sugar/ac':'')+(a.bT?' · brix '+(a.brix/a.bT).toFixed(1):'')+(a.fT?' · fiber '+(a.fiber/a.fT).toFixed(1):'');
+  var sum=ftN(a.n)+' loads · '+(tons?f1(tons)+' tons'+(ftHasData(a)?' · '+f1(tons/(ftAc(o,a)||1))+' t/ac':' · '+tr('t/ac once weighed')):'no mill tons yet')+(trs!=null?' · TRS '+Math.round(trs)+(ftHasData(a)?' · '+Math.round(tons*trs/(ftAc(o,a)||1)).toLocaleString()+' lb sugar/ac':''):'')+(a.bT?' · brix '+(a.brix/a.bT).toFixed(1):'')+(a.fT?' · fiber '+(a.fiber/a.fT).toFixed(1):'');
   if(FT.sect==='vary') return h+ftVaryHtml(farm, o, a);   /* 2026-12-01 */
   if(FT.sect==='harvest'){
     if(S.canWrite) h+='<div class="addrow"><button class="btn sm" type="button" data-ft="cutNow" data-k="'+esc(o.key)+'">Cutting this field now: set on the Board</button></div>';
@@ -9426,7 +9434,7 @@ function fxRows(farm){
     var apps=recs.filter(function(r){ return r.data && (r.data.type==='Spray'||r.data.type==='Fertilizer'); }).length;
     return { o:o, props:{
       Field_ID:o.id, Farm:o.track, Variety:o.variety||'', Stubble:o.big.stubble||'', Stub_now:o.stub.text||'', Acres:+fxR(ac,2)||0,
-      Loads:+fxR(a.n,1)||0, Tons:tons?+fxR(tons,2):null, Tons_ac:tons&&ftAc(o,a)?+fxR(tons/ftAc(o,a),2):null, TRS:trs!=null?+fxR(trs,1):null,
+      Loads:+fxR(a.n,1)||0, Tons:tons?+fxR(tons,2):null, Tons_ac:ftTpa(o,a)!=null?+fxR(ftTpa(o,a),2):null, TRS:trs!=null?+fxR(trs,1):null,
       Lbs_ac:trs!=null&&tons&&ac?Math.round(tons*trs/ac):null, Brix:a.bT?+fxR(a.brix/a.bT,2):null, Fiber:a.fT?+fxR(a.fiber/a.fT,2):null,
       Cut_first:days[0]||'', Cut_last:days[days.length-1]||'', Apps:apps,
       Last_rec:last?(last.date+' '+last.type+((last.products||[]).length?': '+last.products.map(function(p){ return p.name; }).join(' + '):'')).slice(0,250):'',
@@ -9794,9 +9802,10 @@ function fmVal(mode, o, a, mm){
   var ac=ftAc(o,a), tons=a.tw, trs=a.cT?a.trs/a.cT:null;
   if(mode==='mvm'){ var mt=mm&&mm.t[o.key]; if(a.blend && Object.keys(a.blend).length) return null;   /* a blended day is shared by acres, not by what the harvester cut */
     return (mt>0 && tons>0) ? (tons/mt-1)*100 : null; }
-  if(mode==='tpa') return tons&&ac?tons/ac:null;
+  var dt=ftHasData(a);   /* 2026-12-17.4 */
+  if(mode==='tpa') return dt&&tons&&ac?tons/ac:null;
   if(mode==='trs') return trs;
-  if(mode==='sug') return trs!=null&&tons&&ac?tons*trs/ac:null;
+  if(mode==='sug') return dt&&trs!=null&&tons&&ac?tons*trs/ac:null;
   if(mode==='brix') return a.bT?a.brix/a.bT:null;
   if(mode==='fiber') return a.fT?a.fiber/a.fT:null;
   return null;
@@ -9889,7 +9898,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape' && $('#ftSh
 function ftAbar(){ var el=$('#ftAbar'); if(!el) return; var farm=S.farmId, L=(S.tab==='farm' && !HVPICK && !FT.all)?ftSelList(farm):[];
   if(!L.length || FTS.burn){ el.classList.remove('show'); return; }   /* 2026-12-15.9: out of the way while the Burn panel is up */
   var ac=0; L.forEach(function(o){ ac+=o.acres||0; }); var G=ftGroups(farm), A=FT.loads[farm]?ftAgg(farm,G):null, t=0, cT=0, trs=0;
-  var cA=0; if(A) L.forEach(function(o){ var a=A[o.key]; t+=a.tw; cT+=a.cT; trs+=a.trs; cA+=ftAc(o,a); });   /* 2026-12-15.9: tons over the acres that count */
+  var cA=0; if(A) L.forEach(function(o){ var a=A[o.key]; cT+=a.cT; trs+=a.trs; if(ftHasData(a)){ t+=a.tw; cA+=ftAc(o,a); } });   /* 2026-12-17.4: fields with data only */   /* 2026-12-15.9: tons over the acres that count */
   var who=L.length===1?tr('Field')+' '+L[0].id+(L[0].track?' · '+L[0].track:''):L.length+' '+tr('fields');
   var burnOk=isOffice() || S.isMgr;
   var h='<div class="in"><div class="sum"><span><b>'+esc(who)+'</b> · '+f1(ac)+' ac'+(t&&cA?' · '+f1(t/cA)+' t/ac':'')+(cT?' · TRS '+Math.round(trs/cT):'')+'</span><button type="button" data-fs="clear">'+tr('Clear')+'</button></div>'+
@@ -9915,10 +9924,14 @@ function ftBdRender(){ var el=$('#ftBd'); if(!el) return; var farm=S.farmId, h='
     var key=BY.filter(function(b){ return b[0]===BD.by; })[0][2], grp={};
     L.forEach(function(o){ var k=key(o); (grp[k]=grp[k]||[]).push(o); });
     var MX=BD.cols==='mach'?ftBdMach(farm,G):null;
-    var rows=Object.keys(grp).map(function(k){ var r={ k:k, ac:0, cut:0, tw:0, cT:0, trs:0, bT:0, brix:0, fT:0, fiber:0, mx:{} };
-      grp[k].forEach(function(o){ r.ac+=o.acres||0; var a=A&&A[o.key]; if(a && a.noMap) return; if(a){ r.cut+=a.cutAc||0; r.tw+=a.tw; r.cT+=a.cT; r.trs+=a.trs; r.bT+=a.bT; r.brix+=a.brix; r.fT+=a.fT; r.fiber+=a.fiber; }
+    /* 2026-12-17.4: tons per acre only on the acres that have data: a field counts once it has cut acres AND weighed tons for
+       nearly all of it (90% of its loads). A field cut but not weighed yet, or tons with no acres, left out of T/ac and Lb/ac. */
+    var hasData=function(a){ return !!a && (a.cutAc||0)>0 && ftHasData(a); };
+    var dN=0, dAc=0, dCut=0;
+    var rows=Object.keys(grp).map(function(k){ var r={ k:k, ac:0, cut:0, dac:0, tw:0, cT:0, trs:0, bT:0, brix:0, fT:0, fiber:0, mx:{} };
+      grp[k].forEach(function(o){ r.ac+=o.acres||0; var a=A&&A[o.key]; if(a && a.noMap) return; if(a){ r.cut+=a.cutAc||0; if(Object.keys(a.days||{}).length) dCut++; if(hasData(a)){ r.dac+=a.cutAc; r.tw+=a.tw; dN++; dAc+=a.cutAc; } r.cT+=a.cT; r.trs+=a.trs; r.bT+=a.bT; r.brix+=a.brix; r.fT+=a.fT; r.fiber+=a.fiber; }
         if(MX && MX[o.key]) Object.keys(MX[o.key]).forEach(function(v){ var m=r.mx[v]||(r.mx[v]={ s:0, n:0 }); m.s+=MX[o.key][v].s; m.n+=MX[o.key][v].n; }); });
-      r.tpa=r.tw&&r.cut?r.tw/r.cut:null; r.TRS=r.cT?r.trs/r.cT:null; r.lb=r.tpa!=null&&r.TRS!=null?r.tpa*r.TRS:null; r.BRIX=r.bT?r.brix/r.bT:null; r.FIB=r.fT?r.fiber/r.fT:null;
+      r.tpa=r.tw&&r.dac?r.tw/r.dac:null;   /* 2026-12-17.4: over the acres with data only; the cut % still counts every cut acre */ r.TRS=r.cT?r.trs/r.cT:null; r.lb=r.tpa!=null&&r.TRS!=null?r.tpa*r.TRS:null; r.BRIX=r.bT?r.brix/r.bT:null; r.FIB=r.fT?r.fiber/r.fT:null;
       ['tph','gpt','fan','mph'].forEach(function(v){ r[v]=r.mx[v]&&r.mx[v].n?r.mx[v].s/r.mx[v].n:null; }); return r; });
     var C=BD.cols==='mach'?[['t/hr','tph',0],['Gal/t','gpt',2],['Fan','fan',0],['Mph','mph',1]]:BD.cols==='qual'?[['TRS','TRS',0],['Brix','BRIX',1],['Fiber','FIB',1],['Lb/ac','lb',0]]:[['To harvest','ac',0],['T/ac','tpa',1],['TRS','TRS',0],['Lb/ac','lb',0]];
     var lead=BD.cols==='mach'?'tph':BD.cols==='qual'?'TRS':'tpa', best=Math.max.apply(null,rows.map(function(r){ return r[lead]||0; }));
@@ -9928,7 +9941,7 @@ function ftBdRender(){ var el=$('#ftBd'); if(!el) return; var farm=S.farmId, h='
     var szB=!ftSelList(farm).length?ftSeason(farm):null, bdSrc=szB&&szB.ac?'season':(A&&tC>0?'app':''); if(bdSrc==='season') tC=szB.ac;   /* 2026-12-16.8 */
     h='<div class="card col ftbd"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>'+tr('Breakdown')+'</h2><span class="small">'+esc(title)+'</span></div>'+
       '<p class="small" style="margin:2px 0 0"><b>'+f1(tA)+' ac</b> '+tr('to harvest')+(A?' · <b>'+f1(Math.max(0,tA-tC))+' ac</b> '+tr('left to cut')+' · <b>'+(tA?Math.round(Math.min(1,tC/tA)*100):0)+'%</b> '+tr('cut'):'')+(bdSrc==='season'?' ('+tr('acres harvested from Season')+(szB.tons?', '+f1(szB.tons/szB.ac)+' t/ac':'')+(szB.trs?', TRS '+Math.round(szB.trs):'')+')':bdSrc==='app'?' ('+tr('logged in the app only')+')':'')+'</p>'+
-      (A?'<p class="small" style="margin:2px 0 0">'+tr('The rows below are the fields as logged in the app.')+'</p>':'')+
+      (A?'<p class="small" style="margin:2px 0 0">'+tr('The rows below are the fields as logged in the app.')+(BD.cols!=='mach'?' '+tr('T/ac and Lb/ac count only fields with weighed tons:')+' '+dN+' '+tr('of')+' '+dCut+' '+tr('fields cut')+', '+f1(dAc)+' ac.':'')+'</p>':'')+
       '<div class="fchips" role="group" aria-label="Break down by">'+BY.map(function(b){ return '<button type="button" class="fchip" data-bdby="'+b[0]+'" aria-pressed="'+(BD.by===b[0])+'">'+tr(b[1])+'</button>'; }).join('')+'</div>'+
       '<div class="fmseg" role="group" aria-label="Numbers" style="margin:8px 0 0">'+[['yield','Yield'],['qual','Quality']].concat(S.home?[['mach','Machine']]:[]).map(function(c){ return '<button type="button" data-bdcols="'+c[0]+'" aria-pressed="'+(BD.cols===c[0])+'">'+tr(c[1])+'</button>'; }).join('')+'</div>'+
       (!A?'<p class="small">'+tr('Reading this harvest\'s loads…')+'</p>':
@@ -10241,7 +10254,7 @@ function fmPop(o, mode){
   FM.popup.on('remove',function(){ if(FM.pop===o.key){ FM.pop=''; FM.sig=''; setTimeout(fmDraw,0); } });
 }
 function ftCmpBars(farm, L){   /* 2026-12-15.4: the mockup's side-by-side bars */
-  var V=L.map(function(o){ var st=fmDayStats(o), a=st.a||{ tw:0 }, ac=ftAc(o,a), tp=a.tw&&ac?a.tw/ac:null; return { o:o, tons:a.tw>0?a.tw:null, tpa:tp, trs:st.TRS, lb:st.TRS!=null&&tp!=null?tp*st.TRS:null, fib:st.FIB, brix:st.BRIX }; });
+  var V=L.map(function(o){ var st=fmDayStats(o), a=st.a||{ tw:0 }, ac=ftAc(o,a), tp=ftHasData(a)&&ac?a.tw/ac:null; return { o:o, tons:a.tw>0?a.tw:null, tpa:tp, trs:st.TRS, lb:st.TRS!=null&&tp!=null?tp*st.TRS:null, fib:st.FIB, brix:st.BRIX }; });
   /* 2026-12-17.1: [label, key, decimals, which way is better: 1 higher, -1 lower, 0 neither] */
   var M=[['Tons','tons',0,1],['Tons per acre','tpa',1,1],['TRS','trs',0,1],['Lb sugar per acre','lb',0,1],['Brix','brix',1,1],['Fiber %','fib',1,-1]];
   if(S.home){ var MX=ftBdMach(farm, ftGroups(farm)); if(MX && !MX.__busy){ V.forEach(function(v){ var m=MX[v.o.key]||{}; ['tph','gpt','fan'].forEach(function(k){ v[k]=m[k]&&m[k].n?m[k].s/m[k].n:null; }); });
