@@ -5,6 +5,24 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-16.10: tab row stuck mid-screen, Louque's on the Map, weak signal, switching back to wagons
+- **iPhone: the tab row in the middle of the screen.** After typing (a record, a burn, Season numbers) the iPhone can leave the page pushed up by the keyboard's height: the tab row sat in the middle of the Map and the header was gone. Once the keyboard closes the page now settles itself, and while the screen still reports the shift the tab row, the header, the field bar and the panels move with it. Could not be reproduced off an iPhone: tested against a stand-in for the stuck screen.
+- **Map: Louque's.** Loads logged on "Louque's" (straight apostrophe) did not match the map's "Louque’s" (curly), so 75 Belmont loads (2,116 t, 9 fields) were on no field. They match now.
+- **Map on a weak signal.** The Map reads the harvest one day at a time. A day that did not come in was left out without a word, so its fields showed not cut. Each missed day is now asked for again (twice); if one is still missing the Map says so, with Try again.
+- **Switching a farm from One tap a truck back to wagons** (Tools › Settings › Trucks and wagons): the switch time is saved (`wagons.since`), and wagons cut before it are no longer listed as "older wagons were never put on a truck". Clearing that list would have taken them out of the machine tons.
+- Carries 16.8 and 16.9 (farm numbers on the Map from the Season page and its latest checkpoint), which were not uploaded.
+- Database, 16 Dec: Belmont's last 6 wagons (B 506, 507, 508 and K 628, 629, 630) were left waiting and held for 17 Dec; old rows in `fix_backup` 902 to 904. A change to `wag_missing` and `wag_start_fresh` (the same switch rule on the server) is written but NOT applied: it waits on Brandon's word (old definitions saved, `fix_backup` 905 and 906).
+
+## Build 2026-12-16.9: the latest checkpoint counts
+- The Map's farm numbers (16.8) take the Season page's **latest checkpoint** (saved set) when its acres harvested are ahead of what is typed in Enter numbers, with that checkpoint's tons and TRS; otherwise the current Season numbers. Updating acres through Checkpoints reaches the Map.
+- No database change.
+
+## Build 2026-12-16.8: farm numbers from the Season page
+- The app was not used from the start of harvest, so each farm's **acres cut, % cut, t/ac and TRS** on the Map (All farms rows and the Breakdown's farm total) now come from the **Season page**: acres harvested, and the mill's season tons and TRS (Cane Track). Marked "from Season".
+- A farm without Season acres shows only what was logged in the app, marked "logged in the app only". A farm with no field map shows its Season acres harvested, t/ac and TRS.
+- The rows inside a farm's Breakdown (by variety, stubble, field, machine) are still the fields as logged in the app, and say so.
+- No database change (reads the Season numbers already saved).
+
 ## Build 2026-12-16.7: zoom buttons bottom right
 - The map's + and − zoom buttons are in the bottom right corner of the map (they were top left), on every farm and on All farms.
 - No database change.

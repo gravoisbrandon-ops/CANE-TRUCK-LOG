@@ -145,6 +145,11 @@ h1{font:700 30px/1 var(--font-display);letter-spacing:.03em;text-transform:upper
 .ftsheet #ftSel>.card{border:0!important;padding:0;margin:0!important;box-shadow:none;background:none}
 .ftsheet #ftSheetBurn .card{box-shadow:none}
 body.ftsheet-open{overflow:hidden}
+/* 2026-12-16.10: iPhone: after the keyboard closes, the screen can stay pushed up by the keyboard's height: the tab row sat in the
+   middle of the map and the header was gone. While it is like that (html.vvfix), the bars follow the part of the page that shows. */
+.vvfix .top{top:calc(env(safe-area-inset-top,0px) + var(--vvtop,0px))}
+.vvfix .tabs,.vvfix .ftabar.show,.vvfix .ftsheet.show,.vvfix .sheet,.vvfix .scrim,.vvfix .ftscrim{transform:translateY(var(--vvtop,0px))}
+.vvfix .toast{transform:translate(-50%,var(--vvtop,0px))}
 /* 2026-12-15.9: the Burn panel over the Map: short, so the map and the smoke cone stay in sight */
 .ftsheet.burnmode{max-height:47vh;max-height:47dvh;padding-top:8px}
 .ftsheet.burnmode .shead{top:-8px;padding:2px 0}
@@ -1231,7 +1236,8 @@ document.addEventListener('change', function(e){ if(e.target && e.target.id==='s
 document.addEventListener('change', function(e){
   var el=e.target; if(!el || !el.getAttribute || !el.getAttribute('data-wagcfg') || !isLead() || !S.home) return;   /* the site owner's operation only, for now */
   var fid=el.getAttribute('data-farm'), f=farmById(fid); if(!f) return;
-  var w=Object.assign({ mode:'tap1', n:3 }, f.wagons||{}); w[el.getAttribute('data-wagcfg')]=el.getAttribute('data-wagcfg')==='n'?Number(el.value):el.value;
+  var w=Object.assign({ mode:'tap1', n:3 }, f.wagons||{}), was5=wagCfg(fid).mode; w[el.getAttribute('data-wagcfg')]=el.getAttribute('data-wagcfg')==='n'?Number(el.value):el.value;
+  if(el.getAttribute('data-wagcfg')==='mode' && was5==='tap1' && w.mode!=='tap1') w.since=Date.now();   /* 2026-12-16.10: wagons cut before this went on one-tap trucks */
   var before=f.wagons; f.wagons=w; SET_SIG=''; last.farms=''; last.board=''; schedule();
   dref('farms/'+fid).update({ wagons:w }).then(function(){ toast(farmName(fid)+': '+tr({ tap1:'One tap a truck', triangle:'Tap each wagon (wagon triangle)', auto:'Edge 101 fills the wagons' }[w.mode])+' · '+w.n+' '+tr('wagons')); }).catch(function(err){ f.wagons=before; last.farms=''; schedule(); fail(err); });
 });
@@ -1374,6 +1380,9 @@ function multiSplit(track, field){
 function dayShort(d){ if(!d) return 'yesterday'; try{ return new Date(d+'T12:00:00').toLocaleDateString([],{ weekday:'short', month:'short', day:'numeric' }); }catch(e){ return d; } }
 function dayAdd(d,k){ var x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+k); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
 /* the full wagons not on a logged truck: in the boxes of trucks not logged yet, waiting by hand, or released on an Edge 101 */
+/* 2026-12-16.10: wagons that came in but are on no truck. A farm that logged One tap a truck and then went back to wagons: every wagon cut
+   before the switch (wagons.since) went on a one-tap truck, so it is not listed (and Clear cannot take it out of the machine tons). */
+function missList(){ var f=farmById(S.farmId)||{}, s5=Number((f.wagons||{}).since)||0; return (S.missing||[]).filter(function(m){ return !(s5 && Number(m.at)<s5); }); }
 function carryNow(){
   var out={ n:0, trucks:{}, wait:0, fl:{} };
   function fl(x){ var k=(x&&x.h?hvCode(x.h)+' ':'')+wgFields(x); if(k.trim()) out.fl[k]=(out.fl[k]||0)+1; }
@@ -1487,7 +1496,7 @@ function waitHtml(sepT, tileF){
   h+='<p class="small" style="margin-top:6px">'+(isLead()?tr('Hold a wagon and drag it: to another place in line, into a truck box, or from a truck back into line. Tap one to see it or delete it.'):tr('Wrong place? Hold the wagon and drag it to where it really is.'))+'</p>';
   /* (2026-11-27: this harvester line is in the Harvesters card now) */
   /* (2026-11-27: this harvester line is in the Harvesters card now) */
-  h+=(isLead()?(S.missing||[]):[]).filter(function(m){ return harvOf(S.farmId).indexOf(m.h)>=0; }).map(function(m){ var no=String(m.wid||'').split(':').pop();
+  h+=(isLead()?missList():[]).filter(function(m){ return harvOf(S.farmId).indexOf(m.h)>=0; }).map(function(m){ var no=String(m.wid||'').split(':').pop();
     return '<div style="margin-top:8px;padding:8px 10px;border:2px solid #b00;border-radius:8px;background:#fff5f5"><b style="color:#b00">'+esc(hvCode(m.h))+' #'+esc(no)+'</b> <span class="small">('+(m.t?Number(m.t).toFixed(1)+' t, ':'')+tr('filled')+' '+esc(timeOf(m.at))+') '+tr('came in but is on no truck and not in the line.')+'</span>'+
       (S.canWrite?'<div class="addrow" style="margin-top:6px"><button class="btn sm" type="button" data-miss="'+esc(m.wid)+'">'+tr('Put back')+'</button><button class="btn ghost sm" type="button" data-miss="'+esc(m.wid)+'" data-skip="1">'+tr('Leave it out')+'</button></div>':'')+'</div>'; }).join('');
   /* (2026-11-27: this harvester line is in the Harvesters card now) */
@@ -2084,6 +2093,30 @@ function repBars(sel){ var root=$(sel); if(!root) return;
     var v=rows.map(function(r){ return parseFloat(String(r.children[ci].textContent).replace(/,/g,'')); }), ok=v.filter(function(x){ return isFinite(x); }), mx=Math.max.apply(null,ok.concat([0]));
     if(!(mx>0) || ok.length<2) return;
     rows.forEach(function(r,i){ if(!isFinite(v[i]) || /^(total|together|juntos)/i.test(r.children[0].textContent.trim())) return; var sp=document.createElement('span'); sp.className='mini'; sp.style.width=Math.max(3,Math.round(v[i]/mx*100))+'%'; r.children[0].appendChild(sp); if(v[i]===mx) r.classList.add('best'); }); }); }
+/* 2026-12-16.10: iPhone. Typing in a box (above all one in a panel fixed to the screen) pushes the page up to clear the keyboard, and
+   after the keyboard closes the page can stay pushed up: the tab row sits mid-screen. Two cures: once the keyboard is gone the page is
+   told to settle where it already is (the old iPhone cure), and while the screen still reports a shift the bars are moved by it. */
+(function(){
+  var vv=window.visualViewport, de=document.documentElement, lastOff=-1;
+  function typing(){ var a=document.activeElement; if(!a || a===document.body) return false;
+    return a.tagName==='TEXTAREA' || a.tagName==='SELECT' || a.isContentEditable || (a.tagName==='INPUT' && !/^(checkbox|radio|button|submit|reset|range|file|color|image)$/i.test(a.type||'')); }
+  function fix(){
+    var off=0;
+    if(vv){ var zoomed=Math.abs((vv.scale||1)-1)>0.01, kb=typing() && vv.height<window.innerHeight-100;   /* the keyboard is up: leave the page alone */
+      if(!zoomed && !kb) off=Math.round(vv.offsetTop||0); if(off<2) off=0; }
+    if(off===lastOff) return; lastOff=off;
+    de.style.setProperty('--vvtop', off+'px'); de.classList.toggle('vvfix', off>0);
+  }
+  function settle(){ fix(); if(typing()) return;
+    try{ window.scrollTo(window.pageXOffset, window.pageYOffset); }catch(e){}
+    if(window.requestAnimationFrame) requestAnimationFrame(fix); setTimeout(fix,300); setTimeout(fix,1000); }
+  if(vv){ vv.addEventListener('resize', settle); vv.addEventListener('scroll', fix); }
+  document.addEventListener('focusout', function(){ setTimeout(settle,80); }, true);
+  document.addEventListener('focusin', function(){ setTimeout(fix,80); }, true);
+  window.addEventListener('pageshow', function(){ setTimeout(settle,50); });
+  window.addEventListener('orientationchange', function(){ setTimeout(settle,400); });
+  window.VVFIX=fix;
+})();
 /* 2026-12-15.6: the Board's extra tools sit behind Tools (open by itself while editing trucks) */
 var BT_OPEN=false;
 function btSync(){ var m=$('#btMore'), b=$('#btToggle'); if(!m || !b) return; var op=BT_OPEN || !!S.boardEdit; m.hidden=!op; b.setAttribute('aria-expanded', op?'true':'false'); var t=tr('Tools')+(op?' \u25B4':' \u25BE'); if(b.textContent!==t) b.textContent=t; }
@@ -2210,7 +2243,7 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
   var opn=hvOpen();
   if(S.canWrite && opn.length) h+='<div class="sbbtns sbadd">'+opn.map(function(o){ return '<button class="btn sm" type="button" data-hvq="add" data-h="'+esc(o.name)+'" style="'+hvHandSty(o.name,false)+';font-weight:700">+ '+esc(hvCode(o.name))+' '+tr('wagon')+' ✋</button>'; }).join('')+
        (quiet.length?'<span class="small" style="color:#b00">'+tr('Edge 101 quiet: add its wagons by hand')+'</span>':'')+'</div>';
-  var miss=(lead?(S.missing||[]):[]).filter(function(m){ return hs.indexOf(m.h)>=0; }), cutT=Date.now()-90*60000;
+  var miss=(lead?missList():[]).filter(function(m){ return hs.indexOf(m.h)>=0; }), cutT=Date.now()-90*60000;
   var mNew=miss.filter(function(m){ return Number(m.at)>=cutT; }), mOld=miss.filter(function(m){ return !(Number(m.at)>=cutT); });
   if(mNew.length) h+='<p class="small" style="margin:12px 0 4px;color:#b00;font-weight:700">'+tr('Came in, but on no truck and not waiting')+':</p>'+mNew.map(function(m){ var no=String(m.wid||'').split(':').pop();
       return '<div class="sbmiss" style="border-color:'+hvColor(m.h)+'"><span><b>'+esc(hvCode(m.h))+' #'+esc(no)+'</b> <small>'+(m.t?Number(m.t).toFixed(1)+' t · ':'')+esc(timeOf(m.at))+'</small></span><button type="button" class="btn sm" data-miss="'+esc(m.wid)+'">'+tr('Put back')+'</button><button type="button" class="btn ghost sm" data-miss="'+esc(m.wid)+'" data-skip="1">'+tr('Leave out')+'</button></div>'; }).join('');
@@ -3245,7 +3278,7 @@ function wgTime(d){ var w=d&&d.wid; if(!w || !S.home) return ''; var at=WTIMES.m
   var t=new Date(Number(at)), h=t.getHours()%12||12; return h+':'+String(t.getMinutes()).padStart(2,'0'); }
 setInterval(function(){ wagTimesLoad(); }, 60000); setTimeout(function(){ wagTimesLoad(true); }, 3000);
 document.addEventListener('click',async function(e){ var o=e.target.closest && e.target.closest('[data-missold]'); if(!o || !S.canWrite || needName() || !isLead()) return;   /* 2026-12-03: the older ones, all at once */
-  var cutT=Date.now()-90*60000, old=(S.missing||[]).filter(function(m){ return !(Number(m.at)>=cutT); }); if(!old.length) return;
+  var cutT=Date.now()-90*60000, old=missList().filter(function(m){ return !(Number(m.at)>=cutT); }); if(!old.length) return;
   if(!confirmTap('missold')){ toast(tr('Tap again to clear')+' '+old.length+': '+tr('they stay off the Board.')); return; }
   o.disabled=true;
   try{ for(var i=0;i<old.length;i++) await rpc('wag_missing_put',{ p_farm:S.farmId, p_wid:old[i].wid, p_skip:true }); toast(tr('Cleared.')); }catch(x){ fail(x); }
@@ -7605,6 +7638,9 @@ document.addEventListener('change',function(e){
 
 /* ---------- language (English / Spanish) ---------- */
 var ES = {
+ /* 2026-12-16.10 */ 'day of loads did not come in (weak signal).':'día de cargas no llegó (señal débil).','days of loads did not come in (weak signal).':'días de cargas no llegaron (señal débil).','Fields cut on those days show not cut until they do.':'Los campos cortados esos días se muestran sin cortar hasta que lleguen.',
+ 'no field map yet':'sin mapa de campos aún',
+ 'from Season':'de Temporada','logged in the app only':'solo lo registrado en la app','acres harvested from Season':'acres cosechados de Temporada','The rows below are the fields as logged in the app.':'Las filas de abajo son los campos como se registraron en la app.','Acres cut, t/ac and TRS come from the Season page (acres harvested, and the mill tons and TRS from Cane Track) once they are in. Otherwise only what was logged in the app, which started after harvest began.':'Los acres cortados, t/ac y TRS vienen de la página Temporada (acres cosechados, y las toneladas y el TRS del ingenio de Cane Track) cuando están. Si no, solo lo registrado en la app, que empezó después del inicio de la zafra.',
  'Farm tools':'Herramientas de campo',
  'Daily':'Diario',
  'wind from':'viento del',
@@ -8252,7 +8288,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-16.7', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-16.10', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -8355,7 +8391,7 @@ async function bkDownload(btn){
 
 /* ----- the farm's field map ----- */
 function ftBase(f){ return String(f||'').split('-')[0].trim().toLowerCase(); }
-function ftKey(track, field){ return String(track||'').trim().toLowerCase()+'|'+ftBase(field); }
+function ftKey(track, field){ return String(track||'').trim().toLowerCase().replace(/[\u2018\u2019\u02bc\u0060\u00b4]/g,"'").replace(/\s+/g,' ')+'|'+ftBase(field); }   /* 2026-12-16.10: Louque's and Louque\u2019s are one track (75 Belmont loads were on no field) */
 /* Yote's stubble label to the app's number: plant cane 0, 1st stubble 1 ... ; other crops stay text */
 function ftStub(label, next){
   var s=String(label||'').toLowerCase(), n=null;
@@ -8405,11 +8441,16 @@ async function ftLoadMap(farm){
 /* every load this harvest on the farm (for cut dates, tons, TRS, brix and fiber by field) */
 async function ftLoadLoads(farm, force){
   if(FT.loadsBusy[farm] || (FT.loads[farm] && !force)) return; FT.loadsBusy[farm]=true; FT.sig=''; ftRender();
-  var f=farmById(farm), st=harvestStartFor(f), t=today(), days=[], out=[], i=0;
+  var f=farmById(farm), st=harvestStartFor(f), t=today(), days=[], out=[], i=0, bad=[];
   for(var k=0;k<250;k++){ var d=addDays(t,-k); if(d<st) break; days.push(d); }
-  async function w(){ while(i<days.length){ var d=days[i++]; try{ docs(await col(loadsPath(farm,d)).limit(1000).get()).forEach(function(x){ x.day=d; out.push(x); }); }catch(e){} } }
+  async function one(d){ var R=docs(await col(loadsPath(farm,d)).limit(1000).get()); R.forEach(function(x){ x.day=d; out.push(x); }); }
+  async function w(){ while(i<days.length){ var d=days[i++]; try{ await one(d); }catch(e){ bad.push(d); } } }
   await Promise.all([w(),w(),w(),w()]);
-  FT.loads[farm]=out; FT.loadsBusy[farm]=false; FT.sig=''; ftRender();
+  /* 2026-12-16.10: a day that did not come in (weak signal) was left out without a word, so its fields showed not cut. It is asked for
+     again, twice, one at a time; if a day is still missing the Map says so, with Try again. */
+  for(var r5=0;r5<2 && bad.length;r5++){ var again=bad; bad=[]; for(var j5=0;j5<again.length;j5++){ try{ await one(again[j5]); }catch(e){ bad.push(again[j5]); } } }
+  FT.loadsMiss=FT.loadsMiss||{}; FT.loadsMiss[farm]=bad.length;
+  FT.loads[farm]=out; FT.loadsBusy[farm]=false; FT.sig=''; if(typeof FM!=='undefined') FM.sig=''; ftRender();
 }
 /* 2026-12-15.9: each day's mill report tons by mill (administrators and managers), to find what the mill weighed that no logged truck carries */
 async function ftLoadMrs(farm){ if(FT.mrsBusy[farm] || (farm in FT.mrs)) return; FT.mrsBusy[farm]=true; var r=[];
@@ -8513,7 +8554,16 @@ function ftWagonsMultiHtml(farm, L){ if(!S.home) return '';
    - A load with no field on it (a recorder dropped, a wagon not recorded) goes to the fields cut that day, by what each got
      that day; when nothing was recorded that day, to the fields a machine had open that day, by acres.
    - A load typed with a field that is not on the map stays off the map's numbers (it used to be shared into that day's fields). */
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-ftreload]'); if(!b || !S.farmId) return; ftLoadLoads(S.farmId, true); });   /* 2026-12-16.10 */
 function ftAc(o, a){ return (a&&a.ac)||o.acres||0; }
+/* 2026-12-16.8: the app was not used from the start of harvest, so a farm's season numbers come from the Season page
+   (acres harvested, and the mill's tons and TRS from Cane Track) when they are there; the fields show what was logged */
+function ftSeason(farm){ if(typeof SG==='undefined') return null; if(!SG.logLoaded){ if(!FT.sgAsk){ FT.sgAsk=1; try{ Promise.resolve(sgLoad()).then(function(){ FT.sig=''; if(S.tab==='farm') ftRender(); }); }catch(e){} } }
+  var o=SG.f&&SG.f[farm], c=o?sgCalc(o.rows||[]):{ tons:0, sTons:0 }, ac=o?sgN(o.acres):null;
+  var cur={ ac:ac>0?ac:null, tons:c.tons>0?c.tons:null, trs:c.sTons>0?c.trsW/c.sTons:null, from:'entry' };
+  /* the latest checkpoint (a saved set) when it is ahead of what is typed in now: harvested acres only grow */
+  try{ var L=(SG.log||[]).length?sgSetsOf(farm):[], e=L[L.length-1]; if(e){ var t=sgTot(e); if(t && t.ac>0 && !(cur.ac>=t.ac)) cur={ ac:t.ac, tons:t.tons>0?t.tons:null, trs:t.trs>0?t.trs:null, from:'checkpoint', date:t.date }; } }catch(x){}
+  if(!(cur.ac>0) && !(cur.tons>0)) return null; return cur; }
 /* 2026-12-16.2: harvest maps marked "use it for which fields are cut" (an upload on the Map's Yield map). Each field's share covered:
    the field on a 20 m grid, a square counts once a map point falls in it. Worked out once per farm and set of maps. */
 var FT_CUTMAP='cut map';
@@ -8992,6 +9042,7 @@ function ftRender(){
        (Picking a field for a harvester or a burn keeps its nearest-first list.) The tracks are chips over the map now: they zoom it. */
     h+='<div class="addrow"><input type="search" id="ftQ" placeholder="'+(HVPICK?'Field or track':'Find a field by its number')+'" value="'+esc(FT.q)+'" aria-label="Find a field">'+(HVPICK?'<button class="btn ghost sm" type="button" data-ft="near">Nearest first</button>':'')+'</div>';
     var pm5=HVPICK ? (FT.posMsg || (FT.pos?'Nearest to you first.':'')) : ((typeof FM!=='undefined' && FM.zoom==='near') ? (/^Location is off/.test(FT.posMsg||'') ? 'Location is off for this site, so Near me cannot find you.' : FT.posMsg) : '');
+    h+=(FT.loadsMiss&&FT.loadsMiss[farm]&&!FT.loadsBusy[farm]?'<div class="card" style="border-left:8px solid #c98a00;margin:8px 0"><b>'+FT.loadsMiss[farm]+' '+tr(FT.loadsMiss[farm]===1?'day of loads did not come in (weak signal).':'days of loads did not come in (weak signal).')+'</b> <span class="small">'+tr('Fields cut on those days show not cut until they do.')+'</span><div class="addrow" style="margin-top:6px"><button class="btn sm" type="button" data-ftreload="1">'+tr('Try again')+'</button></div></div>':'');   /* 2026-12-16.10 */
     h+='<p class="small" id="ftNote">'+esc(pm5)+(FT.loadsBusy[farm]?' Reading this harvest\'s loads…':'')+(mp.nextSeason?' Stubble shown for this harvest (the map\'s is next season\'s).':'')+'</p>';
     /* 2026-12-15.4: Record, Compare, Harvest and Burns open in the sheet over the map (ftSheetSync) */   /* 2026-12-15.3: opened from the bar under the map */   /* 2026-11-27: the group stays on top until Clear */
     h+='<div id="ftList"></div>';
@@ -9840,8 +9891,10 @@ function ftBdRender(){ var el=$('#ftBd'); if(!el) return; var farm=S.farmId, h='
     rows.sort(function(x,y){ return BD.by==='field'?(y[lead]||0)-(x[lead]||0):y.ac-x.ac; });
     var fv=function(v,d){ return v==null?'–':d===0?Math.round(v).toLocaleString():v.toFixed(d); };
     var tA=0, tC=0; L.forEach(function(o){ tA+=o.acres||0; if(A) tC+=A[o.key].cutAc||0; });   /* 2026-12-15.7 */   /* 2026-12-15.8: the machines' acres */
+    var szB=!ftSelList(farm).length?ftSeason(farm):null, bdSrc=szB&&szB.ac?'season':(A&&tC>0?'app':''); if(bdSrc==='season') tC=szB.ac;   /* 2026-12-16.8 */
     h='<div class="card col ftbd"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>'+tr('Breakdown')+'</h2><span class="small">'+esc(title)+'</span></div>'+
-      '<p class="small" style="margin:2px 0 0"><b>'+f1(tA)+' ac</b> '+tr('to harvest')+(A?' · <b>'+f1(Math.max(0,tA-tC))+' ac</b> '+tr('left to cut')+' · <b>'+(tA?Math.round(tC/tA*100):0)+'%</b> '+tr('cut'):'')+'</p>'+
+      '<p class="small" style="margin:2px 0 0"><b>'+f1(tA)+' ac</b> '+tr('to harvest')+(A?' · <b>'+f1(Math.max(0,tA-tC))+' ac</b> '+tr('left to cut')+' · <b>'+(tA?Math.round(Math.min(1,tC/tA)*100):0)+'%</b> '+tr('cut'):'')+(bdSrc==='season'?' ('+tr('acres harvested from Season')+(szB.tons?', '+f1(szB.tons/szB.ac)+' t/ac':'')+(szB.trs?', TRS '+Math.round(szB.trs):'')+')':bdSrc==='app'?' ('+tr('logged in the app only')+')':'')+'</p>'+
+      (A?'<p class="small" style="margin:2px 0 0">'+tr('The rows below are the fields as logged in the app.')+'</p>':'')+
       '<div class="fchips" role="group" aria-label="Break down by">'+BY.map(function(b){ return '<button type="button" class="fchip" data-bdby="'+b[0]+'" aria-pressed="'+(BD.by===b[0])+'">'+tr(b[1])+'</button>'; }).join('')+'</div>'+
       '<div class="fmseg" role="group" aria-label="Numbers" style="margin:8px 0 0">'+[['yield','Yield'],['qual','Quality']].concat(S.home?[['mach','Machine']]:[]).map(function(c){ return '<button type="button" data-bdcols="'+c[0]+'" aria-pressed="'+(BD.cols===c[0])+'">'+tr(c[1])+'</button>'; }).join('')+'</div>'+
       (!A?'<p class="small">'+tr('Reading this harvest\'s loads…')+'</p>':
@@ -9851,12 +9904,15 @@ function ftBdRender(){ var el=$('#ftBd'); if(!el) return; var farm=S.farmId, h='
         (A&&A.__noMap&&A.__noMap.n?' '+tr('The harvest map shows')+' '+A.__noMap.n+' '+tr(A.__noMap.n===1?'field':'fields')+' '+tr('with loads on them as not cut')+' ('+Math.round(A.__noMap.tons).toLocaleString()+' t): '+tr('they show not cut until their loads are fixed.'):'')+
         (A&&A.__mill&&A.__mill.tons>0.5?' '+tr('The mill weighed')+' '+Math.round(A.__mill.tons).toLocaleString()+' t '+tr('that no logged truck carries')+': '+(A.__mill.put>0.5?Math.round(A.__mill.put).toLocaleString()+' t '+tr('went to the fields cut those days')+(A.__mill.tons-A.__mill.put>0.5?', '+Math.round(A.__mill.tons-A.__mill.put).toLocaleString()+' t '+tr('are on no field'):''):tr('they are on no field'))+'.':''))+'</p>')+'</div>';
   } else if(S.tab==='farm' && FT.all){
-    h='<h2 style="margin:4px 0 8px">'+tr('Farms')+'</h2><div class="flist">'+S.farms.map(function(f){ var G=ftGroups(f.id), ac=0, cut=0, tw=0, cT=0, trs=0, A=FT.loads[f.id]&&G.length?ftAgg(f.id,G):null;   /* 2026-12-15.4: the mockup's farm rows */
+    h='<h2 style="margin:4px 0 8px">'+tr('Farms')+'</h2><p class="small" style="margin:-4px 0 8px">'+tr('Acres cut, t/ac and TRS come from the Season page (acres harvested, and the mill tons and TRS from Cane Track) once they are in. Otherwise only what was logged in the app, which started after harvest began.')+'</p><div class="flist">'+S.farms.map(function(f){ var G=ftGroups(f.id), ac=0, cut=0, tw=0, cT=0, trs=0, A=FT.loads[f.id]&&G.length?ftAgg(f.id,G):null;   /* 2026-12-15.4: the mockup's farm rows */
       G.forEach(function(o){ if(o.stub.n!=null) ac+=o.acres||0; if(A){ var a=A[o.key]; if(a.noMap) return; cut+=a.cutAc||0; tw+=a.tw; cT+=a.cT; trs+=a.trs; } });
-      var pc=A&&ac?Math.min(1,cut/ac):null;
+      var sz=ftSeason(f.id), src='';
+      if(sz && sz.ac){ cut=sz.ac; src='season'; tw=sz.tons||0; } else if(A && cut>0) src='app';
+      if(sz && sz.trs){ cT=1; trs=sz.trs; }
+      var pc=(A||src==='season')&&ac?Math.min(1,cut/ac):null;
       return '<div class="frow nt"><button class="open" type="button" data-ftopen="'+esc(f.id)+'"><b>'+esc(f.name)+'</b>'+(pc!=null?'<span class="fpct" aria-hidden="true"><i style="width:'+Math.round(pc*100)+'%"></i></span>':'')+
-        '<span class="small">'+(G.length?f1(ac)+' ac '+tr('to harvest')+(pc!=null?' · '+f1(Math.max(0,ac-cut))+' ac '+tr('left to cut')+' · '+Math.round(pc*100)+'% '+tr('cut'):''):FT.mapBusy[f.id]?tr('Loading…'):tr('No field map yet'))+'</span></button>'+
-        '<span class="fnum">'+(tw&&cut?'<b>'+f1(tw/cut)+'</b> t/ac<br>TRS <b>'+(cT?Math.round(trs/cT):'–')+'</b>':'')+' ›</span></div>'; }).join('')+'</div>';
+        '<span class="small">'+(G.length?f1(ac)+' ac '+tr('to harvest')+(pc!=null?' · '+f1(Math.max(0,ac-cut))+' ac '+tr('left to cut')+' · '+Math.round(pc*100)+'% '+tr('cut'):'')+(src==='season'?' · '+tr('from Season'):src==='app'?' · '+tr('logged in the app only'):''):FT.mapBusy[f.id]?tr('Loading…'):(sz&&sz.ac?f1(sz.ac)+' ac '+tr('harvested')+' · '+tr('from Season')+' · '+tr('no field map yet'):tr('No field map yet')))+'</span></button>'+
+        '<span class="fnum">'+(tw&&cut?'<b>'+f1(tw/cut)+'</b> t/ac':'')+(cT?(tw&&cut?'<br>':'')+'TRS <b>'+Math.round(trs/cT)+'</b>':'')+' ›</span></div>'; }).join('')+'</div>';
   }
   if(el.getAttribute('data-h')!==h){ el.innerHTML=h; el.setAttribute('data-h',h); } }
 /* the harvesters' own numbers by field, the last 30 days (only harvesters that send them: the CM5 box, the 570) */
