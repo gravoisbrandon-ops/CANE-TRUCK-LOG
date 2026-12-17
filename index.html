@@ -879,7 +879,7 @@ function liveMx(farm){ var k=farm+'|1', YD=FMY.data[k];
 function liveSess(farm, day){ if(!(farm in FT.sess) || Date.now()-LV.at>3*60000){ LV.at=Date.now(); delete FT.sess[farm]; ftLoadSess(farm).then(function(){ if(S.tab==='live') schedule(); }); }
   var out={}, dOf=function(ms){ return ms?ymd(new Date(ms)):''; };
   (FT.sess[farm]||[]).forEach(function(r){ if(!r.harvester) return; if(!(r.day===day || dOf(r.openedAt)===day || dOf(r.closedAt)===day)) return;
-    var key=hvKey(r.harvester), o=out[key]||(out[key]={ ac:0, mt:0 }); o.ac+=Number(r.cutAcres)||0; o.mt+=Number(r.monitorTons)||0; });
+    var key=hvKey(r.harvester), o=out[key]||(out[key]={ ac:0, mt:0 }); o.ac+=Number(r.cutAcres)||Number(r.statAcres)||0; o.mt+=Number(r.monitorTons)||0; });   /* 2026-12-17.1: the CM5 box sends its acres as a stat only (statAcres): shown here, used in no other number */
   return out; }
 /* 2026-12-16.4: today's weather at the farm's fields (Open-Meteo, the same service as the Burn panel), every 15 minutes */
 function liveWx(farm){ var G=ftGroups(farm), c=null; for(var i=0;i<G.length;i++){ if(G[i].c && isFinite(G[i].c[0])){ c=G[i].c; break; } } if(!c) return null;
@@ -8288,7 +8288,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-16.10', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-17.1', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
