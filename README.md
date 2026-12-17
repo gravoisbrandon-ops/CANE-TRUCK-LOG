@@ -5,6 +5,28 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-17.3: Live: numbers fit their boxes, varieties under the description
+- **Live:** the units (t, t/hr, gal/hr, rpm, mph) are small next to the number, so Fuel no longer runs out of its box on a phone.
+- **Varieties:** each machine's "Variety today" (each variety with its tons) is now right under its description line (field · track · variety · stubble), above the boxes, instead of under the boxes.
+- Carries 17.1 and 17.2. Not 16.11.
+
+## Build 2026-12-17.2: Variability report: Smooth and Raw side by side; tons per acre
+- **View report: Smooth and Raw data side by side.** Each map (Tons/acre, TRS, Lb sugar/acre, Brix, Fiber) is one row: its name and average, Smooth on the left, Raw data on the right, one color key under the pair. About half the scrolling. The PDF is laid out as before.
+- **Several fields picked: tons per acre used every field's whole acres.** A field still open counts what is cut so far on the Map, but the report divided by the whole boundary. It now uses the same acres as the Map (also in the Field by field table).
+- **Tons/acre and Lb sugar/ac at the top of the report** counted only the logged trucks. The mill's tons with no truck tapped (put on the fields cut that day, as on the Map) are counted now, so the report and the Map agree.
+- **The maps' tons per acre.** The machine gives the pattern; the level is now set to the field's weighed tons per acre (its tons over the acres the Map counts), once the mill has weighed nearly all of it. On Belmont, where the TRS, sugar, brix and fiber maps came from the wagons' own paths, the sugar map read about a third of the real number (Model 213 + 214: 3,539 lb against about 9,300). Colors do not change (they are % of the average). The note under the map says how far the machine was off.
+- **When the machine and the trucks are far apart** (25% either way), the map keeps the machine's level and says so in red: "The machine reads 39.8 t/ac here, the trucks logged to it 21.3." That usually means loads logged to another field, or a field not all cut (Hester 113 and 114 do this).
+- Spanish for the new words. Carries 17.1 (Compare bars). Not 16.11.
+
+## Build 2026-12-17.1: Compare bars: the longer bar is the better one
+Map › pick fields › Compare. Only the bars changed: the numbers beside them, the table under them and every database call are the same. Build 2026-12-16.11 is NOT in this one.
+- **The best bar was drawn short.** The blue "best" bar shared a style name with the page header, which pushed it 16 pixels to the left. So the highest TRS (243) had a shorter bar than the next one (233), and the same for Brix and the rest. It has its own style name now and the best bar is the full bar.
+- **Lower is better where it is:** Fiber % and Fuel (gallons per ton). The lowest one gets the long blue bar and the heading says "lower is better". Before, the highest fiber was the one in blue, and fuel said "shorter is better".
+- **Higher is better:** Tons (new bar), Tons per acre, TRS, Lb sugar per acre, Brix, Throughput.
+- **The bars show the gap.** TRS 243, 233 and 212 were 100%, 96% and 87% of the bar: the same at a glance. Now the best is the full bar and the others are shorter by how far behind they are (79% and 40% here). Fields within 15% of each other keep bars close together; a field under a third of the best is drawn plain, from zero.
+- **Fan rpm** is neither better nor worse: a plain bar, no blue.
+- Spanish for the new words.
+
 ## Build 2026-12-16.10: tab row stuck mid-screen, Louque's on the Map, weak signal, switching back to wagons
 - **iPhone: the tab row in the middle of the screen.** After typing (a record, a burn, Season numbers) the iPhone can leave the page pushed up by the keyboard's height: the tab row sat in the middle of the Map and the header was gone. Once the keyboard closes the page now settles itself, and while the screen still reports the shift the tab row, the header, the field bar and the panels move with it. Could not be reproduced off an iPhone: tested against a stand-in for the stuck screen.
 - **Map: Louque's.** Loads logged on "Louque's" (straight apostrophe) did not match the map's "Louque’s" (curly), so 75 Belmont loads (2,116 t, 9 fields) were on no field. They match now.
