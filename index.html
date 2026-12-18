@@ -1451,10 +1451,25 @@ function waitList(){
   harvOf(S.farmId).forEach(function(h){ var r=hvRaw(h);
     (r.queue||[]).forEach(function(x,o){ out.push({ key:x.wid||('q:'+h+':'+(x.at==null?'0':x.at)+':'+(o+1)), h:h, kind:'q', at:Number(x.at)||0, ord:o, item:x }); });
     (r.ew||[]).forEach(function(x,o){ if((Number(x.at)||0)<=Date.now()-48*3600000) return; out.push({ key:x.wid||('e:'+h+':'+(o+1)), h:h, kind:'e', at:Number(x.at)||0, ord:o, item:x }); }); });
-  return out.sort(function(a,b){ return a.at-b.at || (a.kind<b.kind?-1:a.kind>b.kind?1:0) || a.ord-b.ord; });
+  out.forEach(function(x){ var k=Number(x.item && x.item.k); x.ok=k>0?k:x.at; });   /* 2026-12-18.1: k = when it reaches the trucks (loading spot) */
+  return out.sort(function(a,b){ return a.ok-b.ok || (a.kind<b.kind?-1:a.kind>b.kind?1:0) || a.ord-b.ord; });
 }
+function wagSpot(fid){ var w=(farmById(fid||S.farmId)||{}).wagons||{}; return w.spot && w.spot.lat!=null ? w.spot : null; }
+/* 2026-12-18.1: where the trucks load, from the phone of whoever stands there */
+function spotSet(clear){ if(!S.canWrite || needName()) return; var fid=S.farmId;
+  var send=function(lat,lon){ rpc('wag_spot_set',{ p_farm:fid, p_lat:lat, p_lon:lon, p_mph:null }).then(function(cfg){ var f=farmById(fid); if(f && cfg) f.wagons=cfg; poke(); last.board=''; SET_SIG=''; schedule();
+      toast(lat==null?tr('Loading spot off: wagons go in the order they were let go.'):tr('Loading spot set. The wagons now line up by when they reach the trucks.')); }).catch(fail); };
+  if(clear){ if(!confirmTap('spotOff')){ toast(tr('Tap again to turn the loading spot off.')); return; } send(null,null); return; }
+  if(!navigator.geolocation){ toast(tr('This phone cannot give its location.')); return; }
+  toast(tr('Finding where you are…'));
+  navigator.geolocation.getCurrentPosition(function(pos){ var c=pos.coords; if(c.accuracy>150){ toast(tr('Location not clear enough yet. Step outside and try again.')); return; } send(c.latitude, c.longitude); },
+    function(){ toast(tr('No location. Let this site use the phone\'s location and try again.')); }, { enableHighAccuracy:true, timeout:20000, maximumAge:0 }); }
+function spotRow(has){ var spt=wagSpot();   /* 2026-12-18.1: where the trucks load; the line goes by when each wagon gets there */
+  if(!(S.home && S.canWrite)) return '';
+  return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:'+(has?'0 0 10px':'8px 0 0')+'"><button class="btn'+(spt?' ghost':'')+' sm" type="button" data-act="spotHere" style="width:auto;white-space:nowrap">&#128205; '+tr('Trucks load here')+'</button>'+
+    (spt?'<span class="small">'+tr('Spot set')+' '+esc(timeOf(spt.at))+(spt.by?' · '+esc(spt.by):'')+'</span>'+(isLead()?'<button class="btn ghost sm" type="button" data-act="spotOff" style="width:auto">'+tr('Off')+'</button>':''):'')+'</div>'; }
 function waitBlock(x){ var it=x.item, no=wgNo(it), f=wgFields(x.kind==='e'?{ h:x.h, sp:it.sp }:it), pk=S.pk && S.pk.key===x.key && Date.now()-S.pk.at<120000;
-  return '<button type="button" class="wq" data-wq="'+esc(x.key)+'" style="background:'+hvColor(x.h)+';position:relative'+(pk?';outline:4px solid #ffd43b;outline-offset:2px':'')+'">'+(x.ord?'<i style="position:absolute;top:2px;right:5px;font-style:normal;font-size:11px;opacity:.85">'+x.ord+'</i>':'')+'<b>'+esc(hvCode(x.h))+(no?' #'+esc(no):'')+'</b><span>'+(it.t?Number(it.t).toFixed(1)+' t':it.wid?'&nbsp;':tr('by hand'))+(it.p?' '+tr('part'):'')+'</span><small>'+esc([it.wid?wgTime(it):(it.at?timeOf(it.at):''), f].filter(Boolean).join(' · '))+'</small></button>'; }   /* 2026-11-30: a wagon put in by hand says so, with the time it went in */
+  return '<button type="button" class="wq" data-wq="'+esc(x.key)+'" style="background:'+hvColor(x.h)+';position:relative'+(pk?';outline:4px solid #ffd43b;outline-offset:2px':'')+'">'+(x.ord?'<i style="position:absolute;top:2px;right:5px;font-style:normal;font-size:11px;opacity:.85">'+x.ord+'</i>':'')+'<b>'+esc(hvCode(x.h))+(no?' #'+esc(no):'')+'</b><span>'+(it.t?Number(it.t).toFixed(1)+' t':it.wid?'&nbsp;':tr('by hand'))+(it.p?' '+tr('part'):'')+'</span><small>'+esc([Number(it.k)>Date.now()+30000?tr('on the way')+' ~'+timeOf(Number(it.k)):(it.wid?wgTime(it):(it.at?timeOf(it.at):'')), f].filter(Boolean).join(' · '))+'</small></button>'; }   /* 2026-11-30: a wagon put in by hand says so, with the time it went in */
 function hvFromChips(){   /* the A / B / Both buttons (auto mode, 2 or more machines) */
   var src=hvSources(); if(!HV_WAGONS || src.length<2 || wagCfg(S.farmId).mode!=='auto') return ''; return '';   /* 2026-12-03: no more A / B / Both chips */ var cA=hvPick();
   return '<div class="hvchips">'+src.map(function(n){ var a=hvState(n);
@@ -1466,8 +1481,9 @@ function waitHtml(sepT, tileF){
   if(!HV_WAGONS) return ''; var items=waitList(), op=hvOpen(), n=wagN();
   if(!items.length && !op.length && !sepT) return '';
   /* 2026-11-26: its own section, apart from the waiting trucks */
-  var h='<div class="sec-head" style="margin-top:22px;padding-top:14px;border-top:2px solid var(--line)"><h2>'+tr('Wagons waiting')+' <b>'+items.length+'</b></h2>'+(items.length?'<span class="small">'+tr('in the order they go')+'</span>':'')+'</div>'+
+  var h='<div class="sec-head" style="margin-top:22px;padding-top:14px;border-top:2px solid var(--line)"><h2>'+tr('Wagons waiting')+' <b>'+items.length+'</b></h2>'+(items.length?'<span class="small">'+tr(wagSpot()?'in the order they reach the trucks':'in the order they go')+'</span>':'')+'</div>'+
     '<div class="card" id="waitLine" style="padding-block:12px;background:#f4f8ff;border-color:#c9d8ee">'+(items.length?'':'<b>'+tr('No full wagons waiting')+'</b>');
+  h+=spotRow(items.length);   /* 2026-12-18.1 */
   if(S.pk && Date.now()-S.pk.at<120000 && isLead()) h+='<p style="margin:0 0 8px;font-weight:700;color:#9a6700">'+tr('Now tap the box on the truck where it goes.')+'</p>';
   var tris=function(list){ var rows=[]; list.forEach(function(x,j){ x.ord=0; if(j%n===0) rows.push([]); rows[rows.length-1].push(x); });
     /* 2026-11-29: each truckload drawn like the truck's own boxes (top over 1 and 2): when that truck shows up, tap its number on the Board and these flow in */
@@ -2193,7 +2209,7 @@ function sbNoTruck(items){   /* machines with a wagon waiting 15 min or more and
   return out; }
 function sbName(h, it){ return hvCode(h)+wgNoTxt(it); }
 function sbChip(x){ var it=x.item||{}, at=sbAt(x), f=wgFields(x.kind==='e'?{ h:x.h, sp:it.sp }:it);
-  return '<button type="button" class="sbch" data-sbwq="'+esc(x.key)+'" style="'+(!it.wid&&!(Number(it.t)>0)?hvHandSty(x.h,false):'background:'+hvColor(x.h))+'"><b>'+esc(hvCode(x.h)+wgNoTxt(it))+'</b><span>'+esc([f, it.t?Number(it.t).toFixed(1)+' t':(Number(it.te)>0?'~'+f1(Number(it.te))+' t '+tr('est'):''), at?timeOf(at):''].filter(Boolean).join(' · '))+'</span></button>'; }
+  return '<button type="button" class="sbch" data-sbwq="'+esc(x.key)+'" style="'+(!it.wid&&!(Number(it.t)>0)?hvHandSty(x.h,false):'background:'+hvColor(x.h))+'"><b>'+esc(hvCode(x.h)+wgNoTxt(it))+'</b><span>'+esc([f, it.t?Number(it.t).toFixed(1)+' t':(Number(it.te)>0?'~'+f1(Number(it.te))+' t '+tr('est'):''), Number(it.k)>Date.now()+30000?tr('on the way')+' ~'+timeOf(Number(it.k)):(at?timeOf(at):'')].filter(Boolean).join(' · '))+'</span></button>'; }
 function sbHeld(){ var out=[], lim=Date.now()-18*3600000;   /* today's wagons on hold (each machine's not-placed list) */
   harvOf(S.farmId).forEach(function(h){ (hvRaw(h).late||[]).forEach(function(y){ if(!y || typeof y!=='object') return; var id=y.hk||y.wid||''; if(!id) return;
     var at=Number(y.heldAt)||Number(y.at)||0; if(at<lim) return; out.push({ h:y.h||h, id:id, item:y, at:Number(y.at)||0 }); }); });
@@ -2230,7 +2246,8 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
       return '<div class="sbqr"><b class="sbqn">'+(k+1)+'</b><b class="sbqt">'+esc(t.no)+'</b><span class="small" style="flex:1;min-width:0">'+esc([truckMill(t)||'', g?tr('load to')+' '+f1(g)+' t':''].filter(Boolean).join(' · '))+'</span>'+
         (S.canWrite?(k?'<button type="button" class="btn ghost sm" data-tq="up" data-id="'+esc(id)+'" aria-label="'+esc(tr('Move up'))+'">↑</button>':'')+'<button type="button" class="btn sm" data-tq="now" data-id="'+esc(id)+'">'+tr('Load now')+'</button><button type="button" class="btn ghost sm" data-tq="del" data-id="'+esc(id)+'" aria-label="'+esc(tr('Take out of line'))+'">×</button>':'')+'</div>'; }).join('')+'</div>';
   /* 3. the wagons waiting, in the order they go */
-  h+='<div class="sec-head"><h2>'+tr('Wagons waiting')+' <b>'+items.length+'</b></h2>'+(items.length?'<span class="small">'+tr('in the order they go')+'</span>':'')+'</div><div class="card sbw" data-sbline="1">';
+  h+='<div class="sec-head"><h2>'+tr('Wagons waiting')+' <b>'+items.length+'</b></h2>'+(items.length?'<span class="small">'+tr(wagSpot()?'in the order they reach the trucks':'in the order they go')+'</span>':'')+'</div><div class="card sbw" data-sbline="1">';
+  h+=spotRow(items.length);   /* 2026-12-18.1 */
   h+=items.length?'<div class="sbwl">'+items.map(sbChip).join('')+'</div><p class="small" style="margin:8px 0 0">'+tr('Tap a wagon that did not dump, or that already went.')+'</p>':'<p class="small" style="margin:0">'+tr('No full wagons waiting')+'</p>';
   if(S.canWrite) h+='<p class="small" style="margin:6px 0 0">'+tr('To move a wagon: press and hold it, then drag it to another box, another truck, or here to the waiting line.')+'</p>';
   var held=sbHeld();
@@ -6213,6 +6230,8 @@ document.addEventListener('click', function(e){
     case 'scaleCopy': copyText(scaleInstructions(el.getAttribute('data-farm')), 'Instructions copied. Send them to the scale app developer.'); break;
     case 'scaleCopyKey': copyText(S.newKey[el.getAttribute('data-farm')]||'', 'Key copied.'); break;
     case 'quickAdd': openQuick(''); break;
+    case 'spotHere': spotSet(false); break;
+    case 'spotOff': spotSet(true); break;
     case 'quotaOpen': quotaSheet(); break;
     case 'rsOpen': rsOpen(); break;
     case 'sbAll': S.sbAll=!S.sbAll; last.board=''; schedule(); break;
@@ -7640,6 +7659,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- language (English / Spanish) ---------- */
 var ES = {
+ /* 2026-12-18.1 */ 'Loading spot off: wagons go in the order they were let go.':'Lugar de carga apagado: las carretas van en el orden en que se soltaron.','Loading spot set. The wagons now line up by when they reach the trucks.':'Lugar de carga puesto. Las carretas ahora van en el orden en que llegan a los camiones.','Tap again to turn the loading spot off.':'Toque otra vez para apagar el lugar de carga.','This phone cannot give its location.':'Este teléfono no puede dar su ubicación.','Finding where you are…':'Buscando dónde está…','Location not clear enough yet. Step outside and try again.':'La ubicación todavía no es clara. Salga afuera y pruebe otra vez.','No location. Let this site use the phone\'s location and try again.':'Sin ubicación. Deje que este sitio use la ubicación del teléfono y pruebe otra vez.','on the way':'en camino','in the order they reach the trucks':'en el orden en que llegan a los camiones','Trucks load here':'Los camiones cargan aquí','Spot set':'Lugar puesto','Off':'Apagar',
  /* 2026-12-17.4 */ 't/ac once weighed':'t/ac cuando se pese','T/ac and Lb/ac count only fields with weighed tons:':'T/ac y Lb/ac cuentan solo los campos con toneladas pesadas:','fields cut':'campos cortados',
  /* 2026-12-17.2 */ 'Set to the mill\'s tons per acre for this ground. The machine read':'Ajustado a las toneladas por acre del ingenio para este terreno. La máquina marcó','The machine reads':'La máquina marca','here, the trucks logged to it':'aquí, los camiones anotados a él','Some of its loads may be logged to another field, or it is not all cut.':'Puede que algunas cargas estén anotadas a otro campo, o que no esté todo cortado.',
  /* 2026-12-17.1 */ 'lower is better':'menos es mejor','The longer bar is the better one. Best in blue.':'La barra más larga es la mejor. Lo mejor en azul.','Fuel, gallons per ton':'Combustible, galones por tonelada',
@@ -8293,7 +8313,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-17.4', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-18.1', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];

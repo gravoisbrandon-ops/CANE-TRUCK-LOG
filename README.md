@@ -5,6 +5,16 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-18.1: wagons line up by when they reach the trucks
+With one machine close to the trucks and one far, the order the wagons were let go is not the order they get to the trucks. Now the app works out how long each wagon takes and lines them up by when they arrive. The crew still only taps the truck that shows up.
+- **Board › Wagons waiting › 📍 Trucks load here.** Stand where the trucks load and tap it once (the phone needs its location on). Tap it again whenever the trucks move. Only Edgard and Belmont see it, and only you and your own crew.
+- **How the time is figured:** from where the wagon was let go, it goes on the way the machine was heading to the first field edge it reaches, turns, then goes to the trucks (straight line plus a quarter for the roads, at 10 mph). A wagon let go heading away from the trucks has to go to that edge and come all the way back, so a closer wagon can go ahead of it. Harvester A's direction comes from its wagon path; B12's from its path pieces (up to 5 minutes behind; until they come in, it uses the middle of the field).
+- **Each wagon still on its way says "on the way ~12:07".** The heading says "in the order they reach the trucks".
+- **Moving a wagon by hand still wins.** A wagon you drag keeps its spot.
+- **Off** (administrators and managers) puts the line back to the order they were let go.
+- **Database (already applied, nothing to run):** new `_wag_travel`, `_wait_rekey`, `wag_spot_set`; `_wait_list`, `_wait_save` and `_wait_flow` use the arrival time when a loading spot is set. With no spot set, everything works as before. The old versions are saved in fix_backup 908 to 911.
+- Spanish for the new words. Carries 17.1 to 17.4. Not 16.11.
+
 ## Build 2026-12-17.4: tons per acre only on acres with data
 The app started mid-season, and a field cut today is not weighed until the next morning. Tons per acre now counts a field only once it has data: acres cut (for an open field, what its machine has covered so far) and the mill's weight for nearly all of it (90% of its loads). Fields with no data are left out instead of pulling the number down.
 - **Map › Breakdown:** T/ac and Lb/ac by variety, stubble, burned, machine or field use only those fields. A line says how many: "T/ac and Lb/ac count only fields with weighed tons: 48 of 58 fields cut, 622 ac." The cut % still counts every cut acre. Belmont by variety: 299 went from 14.0 to 33.0 t/ac, plant cane from 21.5 to 28.9.
