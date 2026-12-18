@@ -1455,15 +1455,47 @@ function waitList(){
   return out.sort(function(a,b){ return a.ok-b.ok || (a.kind<b.kind?-1:a.kind>b.kind?1:0) || a.ord-b.ord; });
 }
 function wagSpot(fid){ var w=(farmById(fid||S.farmId)||{}).wagons||{}; return w.spot && w.spot.lat!=null ? w.spot : null; }
-/* 2026-12-18.1: where the trucks load, from the phone of whoever stands there */
+/* 2026-12-18.1: where the trucks load. Tap the button: a map opens with a pin; drag the pin (or tap the map) to the spot, then Save. */
+function spotSend(fid, lat, lon, done){ rpc('wag_spot_set',{ p_farm:fid, p_lat:lat, p_lon:lon, p_mph:null }).then(function(cfg){ var f=farmById(fid); if(f && cfg) f.wagons=cfg; poke(); last.board=''; SET_SIG=''; schedule();
+    if(done) done(); toast(lat==null?tr('Loading spot off: wagons go in the order they were let go.'):tr('Loading spot set. The wagons now line up by when they reach the trucks.')); }).catch(fail); }
 function spotSet(clear){ if(!S.canWrite || needName()) return; var fid=S.farmId;
-  var send=function(lat,lon){ rpc('wag_spot_set',{ p_farm:fid, p_lat:lat, p_lon:lon, p_mph:null }).then(function(cfg){ var f=farmById(fid); if(f && cfg) f.wagons=cfg; poke(); last.board=''; SET_SIG=''; schedule();
-      toast(lat==null?tr('Loading spot off: wagons go in the order they were let go.'):tr('Loading spot set. The wagons now line up by when they reach the trucks.')); }).catch(fail); };
-  if(clear){ if(!confirmTap('spotOff')){ toast(tr('Tap again to turn the loading spot off.')); return; } send(null,null); return; }
-  if(!navigator.geolocation){ toast(tr('This phone cannot give its location.')); return; }
+  if(clear){ if(!confirmTap('spotOff')){ toast(tr('Tap again to turn the loading spot off.')); return; } spotSend(fid, null, null); return; }
+  spotSheet(); }
+var SPM={ map:null, pin:null, fid:'' };
+function spotSheet(){ var fid=S.farmId, spt=wagSpot(fid);
+  closeEdit(); $('#sheetWrap').hidden=false; SPM.fid=fid;
+  $('#sheet').innerHTML='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Where the trucks load')+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>'+
+    '<p class="small" style="margin:0 0 8px">'+tr('Drag the pin to where the trucks load, or tap the map there.')+'</p>'+
+    '<div id="spotMap" style="height:340px;border-radius:12px;overflow:hidden;background:#dde"></div>'+
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" type="button" data-act="spotGps" style="flex:1">&#128205; '+tr('Where I am')+'</button><button class="btn" type="button" data-act="spotSave" style="flex:1">'+tr('Save')+'</button></div>';
+  if(!(fid in FT.map)) ftLoadMap(fid);
+  fmLeaflet().then(function(){ var box=$('#spotMap'); if(!box) return;
+    SPM.map=L.map(box,{ zoomControl:true, attributionControl:false, tap:true });
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{ maxZoom:19 }).addTo(SPM.map);
+    var fb=[], lines=L.layerGroup().addTo(SPM.map);
+    var drawFields=function(){ lines.clearLayers(); fb=[]; ftGroups(fid).forEach(function(o){ o.parts.forEach(function(pp){ (pp.g||[]).forEach(function(r){ var ll=r.map(function(pt){ return [pt[1],pt[0]]; }); ll.forEach(function(x){ fb.push(x); }); L.polyline(ll.concat([ll[0]]),{ color:'#ffd43b', weight:1.5, opacity:.9, interactive:false }).addTo(lines); }); }); }); };
+    drawFields();
+    var start=spt?[spt.lat,spt.lon]:null, near=false;
+    if(!start) try{ hvOpen().some(function(o){ var a=hvState(o.name)||o, k=ftKey(a.track||'', String(a.field||'').split(',')[0].trim()), g=ftGroups(fid).filter(function(x){ return x.key===k; })[0];
+        if(g && g.big && g.big.c){ start=[g.big.c[0], g.big.c[1]]; near=true; return true; } return false; }); }catch(x){}   /* no spot yet: open on the field being cut */
+    if(!start && fb.length){ var b=L.latLngBounds(fb).getCenter(); start=[b.lat,b.lng]; }
+    if(!start) start=[30.03,-90.55];
+    var icon=L.divIcon({ className:'', html:'<div style="font-size:42px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))">&#128205;</div>', iconSize:[42,42], iconAnchor:[21,40] });
+    SPM.pin=L.marker(start,{ draggable:true, icon:icon, autoPan:true }).addTo(SPM.map);
+    SPM.map.on('click',function(e){ SPM.pin.setLatLng(e.latlng); });
+    if(spt || near || !fb.length) SPM.map.setView(start, spt?17:16); else SPM.map.fitBounds(L.latLngBounds(fb).pad(0.05));
+    setTimeout(function(){ try{ SPM.map.invalidateSize(); }catch(x){} },250);
+    if(!fb.length) setTimeout(function(){ if(SPM.map && $('#spotMap')){ drawFields(); } },2500);
+  }).catch(function(){ var box=$('#spotMap'); if(box) box.innerHTML='<p class="small" style="padding:12px">'+tr('Map did not load. Tap Where I am to use this phone\'s location.')+'</p>'; });
+}
+function spotGps(){ if(!navigator.geolocation){ toast(tr('This phone cannot give its location.')); return; }
   toast(tr('Finding where you are…'));
-  navigator.geolocation.getCurrentPosition(function(pos){ var c=pos.coords; if(c.accuracy>150){ toast(tr('Location not clear enough yet. Step outside and try again.')); return; } send(c.latitude, c.longitude); },
+  navigator.geolocation.getCurrentPosition(function(pos){ var c=pos.coords; if(c.accuracy>150){ toast(tr('Location not clear enough yet. Step outside and try again.')); return; }
+      if(SPM.pin && SPM.map && $('#spotMap')){ SPM.pin.setLatLng([c.latitude,c.longitude]); SPM.map.setView([c.latitude,c.longitude],17); toast(tr('Pin moved to where you are. Drag it if needed, then Save.')); }
+      else spotSend(SPM.fid||S.farmId, c.latitude, c.longitude, closeEdit); },
     function(){ toast(tr('No location. Let this site use the phone\'s location and try again.')); }, { enableHighAccuracy:true, timeout:20000, maximumAge:0 }); }
+function spotSave(){ if(!SPM.pin){ toast(tr('Map did not load. Tap Where I am to use this phone\'s location.')); return; } var p=SPM.pin.getLatLng();
+  spotSend(SPM.fid||S.farmId, Math.round(p.lat*1e6)/1e6, Math.round(p.lng*1e6)/1e6, function(){ SPM.map=null; SPM.pin=null; closeEdit(); }); }
 function spotRow(has){ var spt=wagSpot();   /* 2026-12-18.1: where the trucks load; the line goes by when each wagon gets there */
   if(!(S.home && S.canWrite)) return '';
   return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:'+(has?'0 0 10px':'8px 0 0')+'"><button class="btn'+(spt?' ghost':'')+' sm" type="button" data-act="spotHere" style="width:auto;white-space:nowrap">&#128205; '+tr('Trucks load here')+'</button>'+
@@ -6232,6 +6264,8 @@ document.addEventListener('click', function(e){
     case 'quickAdd': openQuick(''); break;
     case 'spotHere': spotSet(false); break;
     case 'spotOff': spotSet(true); break;
+    case 'spotGps': spotGps(); break;
+    case 'spotSave': spotSave(); break;
     case 'quotaOpen': quotaSheet(); break;
     case 'rsOpen': rsOpen(); break;
     case 'sbAll': S.sbAll=!S.sbAll; last.board=''; schedule(); break;
@@ -7659,7 +7693,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- language (English / Spanish) ---------- */
 var ES = {
- /* 2026-12-18.1 */ 'Loading spot off: wagons go in the order they were let go.':'Lugar de carga apagado: las carretas van en el orden en que se soltaron.','Loading spot set. The wagons now line up by when they reach the trucks.':'Lugar de carga puesto. Las carretas ahora van en el orden en que llegan a los camiones.','Tap again to turn the loading spot off.':'Toque otra vez para apagar el lugar de carga.','This phone cannot give its location.':'Este teléfono no puede dar su ubicación.','Finding where you are…':'Buscando dónde está…','Location not clear enough yet. Step outside and try again.':'La ubicación todavía no es clara. Salga afuera y pruebe otra vez.','No location. Let this site use the phone\'s location and try again.':'Sin ubicación. Deje que este sitio use la ubicación del teléfono y pruebe otra vez.','on the way':'en camino','in the order they reach the trucks':'en el orden en que llegan a los camiones','Trucks load here':'Los camiones cargan aquí','Spot set':'Lugar puesto','Off':'Apagar',
+ /* 2026-12-18.1 */ 'Where the trucks load':'Dónde cargan los camiones','Drag the pin to where the trucks load, or tap the map there.':'Arrastre el alfiler a donde cargan los camiones, o toque el mapa ahí.','Where I am':'Donde estoy','Pin moved to where you are. Drag it if needed, then Save.':'Alfiler movido a donde está. Arrástrelo si hace falta, luego Guardar.','Map did not load. Tap Where I am to use this phone\'s location.':'El mapa no cargó. Toque Donde estoy para usar la ubicación del teléfono.','Loading spot off: wagons go in the order they were let go.':'Lugar de carga apagado: las carretas van en el orden en que se soltaron.','Loading spot set. The wagons now line up by when they reach the trucks.':'Lugar de carga puesto. Las carretas ahora van en el orden en que llegan a los camiones.','Tap again to turn the loading spot off.':'Toque otra vez para apagar el lugar de carga.','This phone cannot give its location.':'Este teléfono no puede dar su ubicación.','Finding where you are…':'Buscando dónde está…','Location not clear enough yet. Step outside and try again.':'La ubicación todavía no es clara. Salga afuera y pruebe otra vez.','No location. Let this site use the phone\'s location and try again.':'Sin ubicación. Deje que este sitio use la ubicación del teléfono y pruebe otra vez.','on the way':'en camino','in the order they reach the trucks':'en el orden en que llegan a los camiones','Trucks load here':'Los camiones cargan aquí','Spot set':'Lugar puesto','Off':'Apagar',
  /* 2026-12-17.4 */ 't/ac once weighed':'t/ac cuando se pese','T/ac and Lb/ac count only fields with weighed tons:':'T/ac y Lb/ac cuentan solo los campos con toneladas pesadas:','fields cut':'campos cortados',
  /* 2026-12-17.2 */ 'Set to the mill\'s tons per acre for this ground. The machine read':'Ajustado a las toneladas por acre del ingenio para este terreno. La máquina marcó','The machine reads':'La máquina marca','here, the trucks logged to it':'aquí, los camiones anotados a él','Some of its loads may be logged to another field, or it is not all cut.':'Puede que algunas cargas estén anotadas a otro campo, o que no esté todo cortado.',
  /* 2026-12-17.1 */ 'lower is better':'menos es mejor','The longer bar is the better one. Best in blue.':'La barra más larga es la mejor. Lo mejor en azul.','Fuel, gallons per ton':'Combustible, galones por tonelada',

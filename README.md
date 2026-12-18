@@ -7,7 +7,7 @@ Vercel, with Supabase for the database and sign-in.
 
 ## Build 2026-12-18.1: wagons line up by when they reach the trucks
 With one machine close to the trucks and one far, the order the wagons were let go is not the order they get to the trucks. Now the app works out how long each wagon takes and lines them up by when they arrive. The crew still only taps the truck that shows up.
-- **Board › Wagons waiting › 📍 Trucks load here.** Stand where the trucks load and tap it once (the phone needs its location on). Tap it again whenever the trucks move. Only Edgard and Belmont see it, and only you and your own crew.
+- **Board › Wagons waiting › 📍 Trucks load here.** A satellite map opens with a pin (on the saved spot, or on the field being cut). Drag the pin to where the trucks load, or tap the map there, then **Save**. **Where I am** jumps the pin to the phone's location. Open it again whenever the trucks move. Only Edgard and Belmont see it, and only you and your own crew.
 - **How the time is figured:** from where the wagon was let go, it goes on the way the machine was heading to the first field edge it reaches, turns, then goes to the trucks (straight line plus a quarter for the roads, at 10 mph). A wagon let go heading away from the trucks has to go to that edge and come all the way back, so a closer wagon can go ahead of it. Harvester A's direction comes from its wagon path; B12's from its path pieces (up to 5 minutes behind; until they come in, it uses the middle of the field).
 - **Each wagon still on its way says "on the way ~12:07".** The heading says "in the order they reach the trucks".
 - **Moving a wagon by hand still wins.** A wagon you drag keeps its spot.
