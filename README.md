@@ -5,6 +5,12 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-19.1: one field gets Variability and Compare; Zoom out
+- **The bar under the map** now has **Variability** and **Compare** on top, and Record, Burn, More under them. Both work with one field picked.
+- **Compare with one field** sets it against the average of the cut fields with weighed tons: its own variety, and the whole farm (the farm line is left off when it is the same fields). Two or more fields compare side by side as before.
+- **Zoom out.** If the page gets pinched in so far that the map fills the screen, a dark **Zoom out** button shows near the top; tap it and the page goes back to normal size. Double-tap no longer zooms the page (pinch still does).
+- Spanish for the new words. Carries 18.1 (loading spot and wagon order).
+
 ## Build 2026-12-18.1: wagons line up by when they reach the trucks
 With one machine close to the trucks and one far, the order the wagons were let go is not the order they get to the trucks. Now the app works out how long each wagon takes and lines them up by when they arrive. The crew still only taps the truck that shows up.
 - **Board › Wagons waiting › 📍 Trucks load here.** A satellite map opens with a pin (on the saved spot, or on the field being cut). Drag the pin to where the trucks load, or tap the map there, then **Save**. **Where I am** jumps the pin to the phone's location. Open it again whenever the trucks move. Only Edgard and Belmont see it, and only you and your own crew.

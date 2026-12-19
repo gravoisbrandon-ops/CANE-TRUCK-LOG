@@ -107,6 +107,7 @@ h1{font:700 30px/1 var(--font-display);letter-spacing:.03em;text-transform:upper
 .ftabar .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
 .ftabar .acts button{min-height:50px;border-radius:10px;border:0;background:#ffd23f;color:#16211A;font-weight:800;font-size:16px}
 .ftabar .acts button:disabled{opacity:.5}
+.ftabar .acts.a5{grid-template-columns:repeat(6,minmax(0,1fr))} .ftabar .acts.a5 button{grid-column:span 2;min-height:46px} .ftabar .acts.a5 button.w3{grid-column:span 3}   /* 2026-12-19.1: Variability and Compare on top, for one field too */
 .ftbd table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
 .ftbd th{font-size:12px;font-weight:600;color:var(--ink2);text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
 .ftbd th:first-child,.ftbd td:first-child{text-align:left}
@@ -145,6 +146,10 @@ h1{font:700 30px/1 var(--font-display);letter-spacing:.03em;text-transform:upper
 .ftsheet #ftSel>.card{border:0!important;padding:0;margin:0!important;box-shadow:none;background:none}
 .ftsheet #ftSheetBurn .card{box-shadow:none}
 body.ftsheet-open{overflow:hidden}
+/* 2026-12-19.1: page zoomed in so the map filled the screen and no finger could get back out: a Zoom out button shows; no double-tap zoom */
+html{touch-action:manipulation}
+#zoomOut{position:fixed;left:0;top:0;z-index:99;transform-origin:0 0;border:0;border-radius:999px;background:#16211A;color:#fff;font-weight:800;font-size:16px;min-height:46px;padding:0 20px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#zoomOut[hidden]{display:none}
 /* 2026-12-16.10: iPhone: after the keyboard closes, the screen can stay pushed up by the keyboard's height: the tab row sat in the
    middle of the map and the header was gone. While it is like that (html.vvfix), the bars follow the part of the page that shows. */
 .vvfix .top{top:calc(env(safe-area-inset-top,0px) + var(--vvtop,0px))}
@@ -2143,6 +2148,17 @@ function repBars(sel){ var root=$(sel); if(!root) return;
     var v=rows.map(function(r){ return parseFloat(String(r.children[ci].textContent).replace(/,/g,'')); }), ok=v.filter(function(x){ return isFinite(x); }), mx=Math.max.apply(null,ok.concat([0]));
     if(!(mx>0) || ok.length<2) return;
     rows.forEach(function(r,i){ if(!isFinite(v[i]) || /^(total|together|juntos)/i.test(r.children[0].textContent.trim())) return; var sp=document.createElement('span'); sp.className='mini'; sp.style.width=Math.max(3,Math.round(v[i]/mx*100))+'%'; r.children[0].appendChild(sp); if(v[i]===mx) r.classList.add('best'); }); }); }
+/* 2026-12-19.1: the page pinched in: a button that puts it back to normal size, kept the same size on screen */
+(function(){ var vv=window.visualViewport, b=null, meta=document.querySelector('meta[name=viewport]'), orig=meta&&meta.getAttribute('content'), busy=false;
+  function reset(){ if(!meta || busy) return; busy=true; meta.setAttribute('content', orig+', maximum-scale=1');
+    setTimeout(function(){ meta.setAttribute('content', orig); busy=false; place(); },500); }
+  function place(){ var z=vv.scale||1; if(z<1.15){ if(b) b.hidden=true; return; }
+    if(!b){ b=document.createElement('button'); b.type='button'; b.id='zoomOut'; b.addEventListener('click', reset); document.body.appendChild(b); }
+    b.textContent='\u2196 '+tr('Zoom out'); b.hidden=false;
+    var w=b.offsetWidth||140, x=vv.offsetLeft+(vv.width-w/z)/2, y=vv.offsetTop+Math.max(54, vv.height*0.12)/z;
+    b.style.transform='translate('+x+'px,'+y+'px) scale('+(1/z)+')'; }
+  if(vv){ vv.addEventListener('resize', place); vv.addEventListener('scroll', place); }
+})();
 /* 2026-12-16.10: iPhone. Typing in a box (above all one in a panel fixed to the screen) pushes the page up to clear the keyboard, and
    after the keyboard closes the page can stay pushed up: the tab row sits mid-screen. Two cures: once the keyboard is gone the page is
    told to settle where it already is (the old iPhone cure), and while the screen still reports a shift the bars are moved by it. */
@@ -7693,7 +7709,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- language (English / Spanish) ---------- */
 var ES = {
- /* 2026-12-18.1 */ 'Where the trucks load':'Dónde cargan los camiones','Drag the pin to where the trucks load, or tap the map there.':'Arrastre el alfiler a donde cargan los camiones, o toque el mapa ahí.','Where I am':'Donde estoy','Pin moved to where you are. Drag it if needed, then Save.':'Alfiler movido a donde está. Arrástrelo si hace falta, luego Guardar.','Map did not load. Tap Where I am to use this phone\'s location.':'El mapa no cargó. Toque Donde estoy para usar la ubicación del teléfono.','Loading spot off: wagons go in the order they were let go.':'Lugar de carga apagado: las carretas van en el orden en que se soltaron.','Loading spot set. The wagons now line up by when they reach the trucks.':'Lugar de carga puesto. Las carretas ahora van en el orden en que llegan a los camiones.','Tap again to turn the loading spot off.':'Toque otra vez para apagar el lugar de carga.','This phone cannot give its location.':'Este teléfono no puede dar su ubicación.','Finding where you are…':'Buscando dónde está…','Location not clear enough yet. Step outside and try again.':'La ubicación todavía no es clara. Salga afuera y pruebe otra vez.','No location. Let this site use the phone\'s location and try again.':'Sin ubicación. Deje que este sitio use la ubicación del teléfono y pruebe otra vez.','on the way':'en camino','in the order they reach the trucks':'en el orden en que llegan a los camiones','Trucks load here':'Los camiones cargan aquí','Spot set':'Lugar puesto','Off':'Apagar',
+ /* 2026-12-18.1 */ 'Zoom out':'Alejar','One field: set against the average of the cut fields with weighed tons, of its variety and of the whole farm.':'Un campo: comparado con el promedio de los campos cortados con toneladas pesadas, de su variedad y de toda la finca.','Where the trucks load':'Dónde cargan los camiones','Drag the pin to where the trucks load, or tap the map there.':'Arrastre el alfiler a donde cargan los camiones, o toque el mapa ahí.','Where I am':'Donde estoy','Pin moved to where you are. Drag it if needed, then Save.':'Alfiler movido a donde está. Arrástrelo si hace falta, luego Guardar.','Map did not load. Tap Where I am to use this phone\'s location.':'El mapa no cargó. Toque Donde estoy para usar la ubicación del teléfono.','Loading spot off: wagons go in the order they were let go.':'Lugar de carga apagado: las carretas van en el orden en que se soltaron.','Loading spot set. The wagons now line up by when they reach the trucks.':'Lugar de carga puesto. Las carretas ahora van en el orden en que llegan a los camiones.','Tap again to turn the loading spot off.':'Toque otra vez para apagar el lugar de carga.','This phone cannot give its location.':'Este teléfono no puede dar su ubicación.','Finding where you are…':'Buscando dónde está…','Location not clear enough yet. Step outside and try again.':'La ubicación todavía no es clara. Salga afuera y pruebe otra vez.','No location. Let this site use the phone\'s location and try again.':'Sin ubicación. Deje que este sitio use la ubicación del teléfono y pruebe otra vez.','on the way':'en camino','in the order they reach the trucks':'en el orden en que llegan a los camiones','Trucks load here':'Los camiones cargan aquí','Spot set':'Lugar puesto','Off':'Apagar',
  /* 2026-12-17.4 */ 't/ac once weighed':'t/ac cuando se pese','T/ac and Lb/ac count only fields with weighed tons:':'T/ac y Lb/ac cuentan solo los campos con toneladas pesadas:','fields cut':'campos cortados',
  /* 2026-12-17.2 */ 'Set to the mill\'s tons per acre for this ground. The machine read':'Ajustado a las toneladas por acre del ingenio para este terreno. La máquina marcó','The machine reads':'La máquina marca','here, the trucks logged to it':'aquí, los camiones anotados a él','Some of its loads may be logged to another field, or it is not all cut.':'Puede que algunas cargas estén anotadas a otro campo, o que no esté todo cortado.',
  /* 2026-12-17.1 */ 'lower is better':'menos es mejor','The longer bar is the better one. Best in blue.':'La barra más larga es la mejor. Lo mejor en azul.','Fuel, gallons per ton':'Combustible, galones por tonelada',
@@ -8347,7 +8363,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-18.1', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-19.1', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -9081,7 +9097,7 @@ function ftVaryHtml(farm, o, a){
   var TT=(a && a.tw>F.t) ? a.tw : F.t;   /* 2026-12-17.2: the field's whole tons, like the Map */
   if(o.grp && a){ TT=a.dtw||0; ac=a.dac||0; } else if(!ftHasData(a)) TT=0;   /* 2026-12-17.4: the fields with data only */
   h+=vrChips();
-  h+='<p style="margin:10px 0 6px"><b>'+(o.grp?'These '+o.list.length+' fields together':'Whole field so far')+'</b> <span class="small">('+ftN(F.n)+' loads, '+days.length+' day'+(days.length===1?'':'s')+')</span></p>'+
+  h+='<p style="margin:10px 0 6px"><b>'+(o.grp&&o.list.length>1?'These '+o.list.length+' fields together':'Whole field so far')+'</b> <span class="small">('+ftN(F.n)+' loads, '+days.length+' day'+(days.length===1?'':'s')+')</span></p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px">'+
       cell('Avg TRS', F.TRS!=null?F.TRS.toFixed(1):'–')+cell('Tons/acre', TT&&ac?f1(TT/ac):'–')+cell('Tons/load', F.TPL?f1(F.TPL):'–')+
       cell('Lb sugar/ac', F.TRS!=null&&ac?Math.round(TT*F.TRS/ac).toLocaleString():'–')+cell('Brix', F.BRIX!=null?F.BRIX.toFixed(1):'–')+cell('Fiber', F.FIB!=null?F.FIB.toFixed(1):'–')+
@@ -9870,7 +9886,7 @@ function ftSelTap(k){
   if(!k) return;
   if(FT.sel[k]) delete FT.sel[k]; else FT.sel[k]=1;
   FT.open=''; FT.sect=''; FT.q=''; FT.smoke=''; if(FR.form && !FR.form.multi) FR.form=null;
-  if(Object.keys(FT.sel).length<2){ FT.msect=''; if(FR.form && FR.form.multi) FR.form=null; }
+  if(Object.keys(FT.sel).length<1){ FT.msect=''; if(FR.form && FR.form.multi) FR.form=null; }   /* 2026-12-19.1: one field keeps its Variability and Compare */
   if(FTS.burn==='new' && FTS.fromSel && !BN.edit){ var L9=ftSelList(S.farmId); if(L9.length) bqFromSel(L9); else { BN.field=''; BN.track=''; BN.acres=''; } bnRender(); bqSmoke(true); }   /* 2026-12-15.9 */
   FT.sig=''; FM.sig=''; ftRender();
 }
@@ -9956,7 +9972,7 @@ function ftAbar(){ var el=$('#ftAbar'); if(!el) return; var farm=S.farmId, L=(S.
   var who=L.length===1?tr('Field')+' '+L[0].id+(L[0].track?' · '+L[0].track:''):L.length+' '+tr('fields');
   var burnOk=isOffice() || S.isMgr;
   var h='<div class="in"><div class="sum"><span><b>'+esc(who)+'</b> · '+f1(ac)+' ac'+(t&&cA?' · '+f1(t/cA)+' t/ac':'')+(cT?' · TRS '+Math.round(trs/cT):'')+'</span><button type="button" data-fs="clear">'+tr('Clear')+'</button></div>'+
-    '<div class="acts"><button type="button" data-ftact="records">'+tr('Record')+'</button>'+(burnOk?'<button type="button" data-ftact="burn">'+tr('Burn')+'</button>':'<button type="button" data-ftact="smoke">'+tr('Smoke')+'</button>')+'<button type="button" data-ftact="compare"'+(L.length<2?' disabled':'')+'>'+tr('Compare')+'</button><button type="button" data-ftact="harvest">'+tr('More')+'</button></div></div>';
+    '<div class="acts a5"><button type="button" class="w3" data-ftact="vary">'+tr('Variability')+'</button><button type="button" class="w3" data-ftact="compare">'+tr('Compare')+'</button><button type="button" data-ftact="records">'+tr('Record')+'</button>'+(burnOk?'<button type="button" data-ftact="burn">'+tr('Burn')+'</button>':'<button type="button" data-ftact="smoke">'+tr('Smoke')+'</button>')+'<button type="button" data-ftact="harvest">'+tr('More')+'</button></div></div>';
   if(el.getAttribute('data-h')!==h){ el.innerHTML=h; el.setAttribute('data-h',h); } el.classList.add('show'); }
 document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-ftact]'); if(!b) return; var a=b.getAttribute('data-ftact'), farm=S.farmId, L=ftSelList(farm); if(!L.length) return;
   if(a==='burn' || a==='smoke'){ bqStart(L, a==='smoke'); return; }   /* 2026-12-15.9 */
@@ -10308,25 +10324,34 @@ function fmPop(o, mode){
   FM.popup.on('remove',function(){ if(FM.pop===o.key){ FM.pop=''; FM.sig=''; setTimeout(fmDraw,0); } });
 }
 function ftCmpBars(farm, L){   /* 2026-12-15.4: the mockup's side-by-side bars */
-  var V=L.map(function(o){ var st=fmDayStats(o), a=st.a||{ tw:0 }, ac=ftAc(o,a), tp=ftHasData(a)&&ac?a.tw/ac:null; return { o:o, tons:a.tw>0?a.tw:null, tpa:tp, trs:st.TRS, lb:st.TRS!=null&&tp!=null?tp*st.TRS:null, fib:st.FIB, brix:st.BRIX }; });
+  var V=L.map(function(o){ var st=fmDayStats(o), a=st.a||{ tw:0 }, ac=ftAc(o,a), tp=ftHasData(a)&&ac?a.tw/ac:null; return { o:o, tons:a.tw>0&&!o.lbl?a.tw:null, tpa:tp, trs:st.TRS, lb:st.TRS!=null&&tp!=null?tp*st.TRS:null, fib:st.FIB, brix:st.BRIX }; });
   /* 2026-12-17.1: [label, key, decimals, which way is better: 1 higher, -1 lower, 0 neither] */
   var M=[['Tons','tons',0,1],['Tons per acre','tpa',1,1],['TRS','trs',0,1],['Lb sugar per acre','lb',0,1],['Brix','brix',1,1],['Fiber %','fib',1,-1]];
   if(S.home){ var MX=ftBdMach(farm, ftGroups(farm)); if(MX && !MX.__busy){ V.forEach(function(v){ var m=MX[v.o.key]||{}; ['tph','gpt','fan'].forEach(function(k){ v[k]=m[k]&&m[k].n?m[k].s/m[k].n:null; }); });
     M=M.concat([['Throughput, tons per hour','tph',0,1],['Fuel, gallons per ton','gpt',2,-1],['Fan rpm','fan',0,0]]); } }
   var h='';
-  M.forEach(function(m){ var k=m[1], d=m[3], vs=V.filter(function(v){ return v[k]!=null; }); if(!vs.length) return;
+  M.forEach(function(m){ var k=m[1], d=m[3], vs=V.filter(function(v){ return v[k]!=null; }); if(!vs.length || (vs.length<2 && V.some(function(v){ return v.o.lbl; }))) return;
     var all=vs.map(function(v){ return v[k]; }), mx=Math.max.apply(null,all), mn=Math.min.apply(null,all), top=d>0?mx:d<0?mn:null;
     /* the scale: the best is the full bar and the worst about a third of it. Far apart (the worst under a third of the best): plain, from zero.
        Close together (within 15%): the bars stay closer too. */
     var rg=Math.max(mx-mn, Math.abs(d>0?mx:mn)*0.15)/0.7||1, L=Math.max(0, mx-rg), U=mn+rg;
     var wid=function(x){ if(!d) return mx?Math.max(2,Math.round(x/mx*100)):0; var f=d>0?(mx>L?(x-L)/(mx-L):1):(U>mn?(U-x)/(U-mn):1); return Math.max(2,Math.round(100*Math.max(0,Math.min(1,f)))); };
-    h+='<div class="cmph">'+tr(m[0])+(d<0?' <span class="small" style="font-weight:600">· '+tr('lower is better')+'</span>':'')+'</div>'+vs.slice(0,25).map(function(v){ return '<div class="cb"><span>'+tr('Field')+' '+esc(v.o.id)+'</span><span class="t"><i class="'+(vs.length>1&&top!=null&&v[k]===top?'bst':'')+'" style="width:'+wid(v[k])+'%"></i></span><b>'+(m[2]?v[k].toFixed(m[2]):Math.round(v[k]).toLocaleString())+'</b></div>'; }).join(''); });
+    h+='<div class="cmph">'+tr(m[0])+(d<0?' <span class="small" style="font-weight:600">· '+tr('lower is better')+'</span>':'')+'</div>'+vs.slice(0,25).map(function(v){ return '<div class="cb"><span>'+(v.o.lbl?esc(v.o.lbl):tr('Field')+' '+esc(v.o.id))+'</span><span class="t"><i class="'+(vs.length>1&&top!=null&&v[k]===top?'bst':'')+'" style="width:'+wid(v[k])+'%"></i></span><b>'+(m[2]?v[k].toFixed(m[2]):Math.round(v[k]).toLocaleString())+'</b></div>'; }).join(''); });
   return h?h+'<p class="small" style="margin-top:6px">'+tr('The longer bar is the better one. Best in blue.')+(S.home?' '+tr('Machine numbers come from the harvesters that send them (the CM5 box, the 570), the last 30 days.'):'')+'</p>':'<p class="small">'+tr('None of these are cut yet.')+'</p>';
 }
+/* 2026-12-19.1: one field picked: set it against the cut fields with weighed tons, of its own variety and of the whole farm */
+function ftFieldVy(o){ var c={}; (o.parts||[]).forEach(function(p){ var v=String(p.variety||'').trim(); if(v) c[v]=(c[v]||0)+(Number(p.acres)||0)+0.001; });
+  return Object.keys(c).sort(function(a,b){ return c[b]-c[a]; })[0]||''; }
+function ftCmpBench(farm, o){ var G=ftGroups(farm), A=ftAgg(farm,G), vy=ftFieldVy(o), same=[], all=[], out=[];
+  G.forEach(function(g){ if(!ftHasData(A[g.key])) return; all.push(g); if(vy && ftFieldVy(g)===vy) same.push(g); });
+  if(same.length>1){ var s1=vyGroup(farm,same); s1.lbl=tr('Variety')+' '+(ftVar(vy,farm)||vy)+' · '+same.length+' '+tr('fields'); out.push(s1); }
+  if(all.length>1 && all.length!==same.length){ var s2=vyGroup(farm,all); s2.lbl=tr('Whole farm')+' · '+all.length+' '+tr('fields'); out.push(s2); }
+  return out; }
 function ftCmpHtml(farm, L){   /* fields side by side: whole-field numbers, and each one's days */
-  var rows=L.map(function(o){ var st=fmDayStats(o), a=st.a||{ tw:0, n:0 }, ac=ftAc(o,a);
-    return '<tr><td>'+esc(o.id)+(o.track?' <span class="small">'+esc(o.track)+'</span>':'')+'</td><td class="n">'+(ac?f1(ac)+((o.acres||0)-ac>0.05?' <span class="small">'+tr('of')+' '+f1(o.acres)+'</span>':''):'–')+'</td><td class="n">'+st.days.length+'</td><td class="n">'+(a.tw&&ftAc(o,a)?f1(a.tw/ftAc(o,a)):'–')+'</td><td class="n">'+(st.TRS!=null?st.TRS.toFixed(1):'–')+'</td><td class="n">'+(st.TRS!=null&&a.tw&&ftAc(o,a)?Math.round(a.tw*st.TRS/ftAc(o,a)).toLocaleString():'–')+'</td><td class="n">'+(st.BRIX!=null?st.BRIX.toFixed(1):'–')+'</td><td class="n">'+(st.FIB!=null?st.FIB.toFixed(1):'–')+'</td></tr>'; }).join('');
-  var h=ftCmpBars(farm, L)+'<div class="tablewrap" style="margin-top:10px"><table class="vtbl"><thead><tr><th>Field</th><th class="n">Acres</th><th class="n">Days</th><th class="n">T/ac</th><th class="n">TRS</th><th class="n">Lb/ac</th><th class="n">Brix</th><th class="n">Fiber</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  var B=L.length===1?ftCmpBench(farm, L[0]):[];
+  var rows=L.concat(B).map(function(o){ var st=fmDayStats(o), a=st.a||{ tw:0, n:0 }, ac=ftAc(o,a);
+    return '<tr><td>'+(o.lbl?'<b>'+esc(o.lbl)+'</b>':esc(o.id)+(o.track?' <span class="small">'+esc(o.track)+'</span>':''))+'</td><td class="n">'+(ac?f1(ac)+(!o.lbl&&(o.acres||0)-ac>0.05?' <span class="small">'+tr('of')+' '+f1(o.acres)+'</span>':''):'–')+'</td><td class="n">'+st.days.length+'</td><td class="n">'+(a.tw&&ftAc(o,a)?f1(a.tw/ftAc(o,a)):'–')+'</td><td class="n">'+(st.TRS!=null?st.TRS.toFixed(1):'–')+'</td><td class="n">'+(st.TRS!=null&&a.tw&&ftAc(o,a)?Math.round(a.tw*st.TRS/ftAc(o,a)).toLocaleString():'–')+'</td><td class="n">'+(st.BRIX!=null?st.BRIX.toFixed(1):'–')+'</td><td class="n">'+(st.FIB!=null?st.FIB.toFixed(1):'–')+'</td></tr>'; }).join('');
+  var h=(L.length===1?'<p class="small" style="margin:0 0 6px">'+tr('One field: set against the average of the cut fields with weighed tons, of its variety and of the whole farm.')+'</p>':'')+ftCmpBars(farm, L.concat(B))+'<div class="tablewrap" style="margin-top:10px"><table class="vtbl"><thead><tr><th>Field</th><th class="n">Acres</th><th class="n">Days</th><th class="n">T/ac</th><th class="n">TRS</th><th class="n">Lb/ac</th><th class="n">Brix</th><th class="n">Fiber</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   h+='<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">'+L.map(function(o){ var st=fmDayStats(o); return '<div style="flex:1 1 240px;min-width:220px;border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 8px"><div class="small"><b>Field '+esc(o.id)+(o.track?' · '+esc(o.track):'')+'</b>: TRS each day</div>'+fmDayBars(st.days,'TRS',st.TRS,function(v){ return Math.round(v); })+'</div>'; }).join('')+'</div>';
   return h;
 }
