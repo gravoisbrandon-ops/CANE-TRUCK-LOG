@@ -5,6 +5,21 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-19.4: delete a mill report; upload them all at once, copies are skipped
+Edgard, 17 Dec: Lafourche printed the day's receipt a second time under account 03 WEBRE & BECNEL with the same 35 COLUMBIA
+receipts. Uploaded, it went on the trucks too, and every truck that day counted double (ticket 31154: 57.98 t instead of 28.99).
+- **Mill reports › Details › Delete this report** (tap twice). The report's tons and TRS come back off every truck it was put on:
+  a truck the mill split over tracts keeps the other reports' shares, a truck with only this report goes back to what it had.
+  The report goes, and its PDF when no other report uses it. Everything it changes is saved in `fix_backup` first.
+  Administrators, and managers on their own farm.
+- **Upload mill reports (PDF): pick one or all of them at once.** Each goes to its own day as before ("Reading 3 / 8" while it works).
+  **A report with the same loads as one already in (every receipt with the same tons) is not added:** "17 Dec WEBRE & BECNEL: the
+  same loads as the report already in for COLUMBIA, so it was not added. If this one is the right account, delete the other report
+  and upload this one again." A load the mill really splits over tracts has other tons on each report, so it still adds. The same
+  check runs on reports that come in by email.
+- **Database:** new `_mr_sig`, `mill_report_delete`; `_mr_apply` has the copy check (its old version is in fix_backup 925).
+- Spanish for the new words. Carries 19.1 to 19.3.
+
 ## Build 2026-12-19.3: a truck can't be sent twice; a deleted load gives its wagons back
 Edgard, 19 Dec at 8:26: truck 398 was picked again right after it left and sent a second time. The extra load was deleted,
 and its three waiting wagons (A #678, B12 #151, B12 #152) went with it, so the next trucks took newer wagons first.
