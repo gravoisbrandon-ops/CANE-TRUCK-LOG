@@ -7928,6 +7928,12 @@ var ES = {
   'they stay off the Board.':'quedan fuera del Tablero.',
   'New version of the Truck Log: tap to update':'Nueva versión del Truck Log: toque para actualizar',
   'Mill reports':'Reportes del molino',
+  'Upload mill reports (PDF)':'Subir reportes del molino (PDF)','Reading the report…':'Leyendo el reporte…','Reading':'Leyendo',
+  'Pick one or all of them at once. Each goes to its own day, and a report with the same loads as one already in is skipped.':'Escoja uno o todos a la vez. Cada uno va a su día, y un reporte con las mismas cargas que uno ya subido se salta.',
+  'Delete this report':'Borrar este reporte','Tap again to delete this report':'Toque otra vez para borrar este reporte',
+  'report deleted':'reporte borrado','Its tons came off':'Sus toneladas se quitaron de','That report was already gone.':'Ese reporte ya no estaba.',
+  'the same loads as the report already in for':'las mismas cargas que el reporte ya subido de',
+  'so it was not added. If this one is the right account, delete the other report and upload this one again.':'así que no se agregó. Si esta es la cuenta correcta, borre el otro reporte y suba este otra vez.',
   'This farm':'Esta finca',
   'Near me':'Cerca de mí',
   'Details':'Detalles',
@@ -8156,7 +8162,8 @@ function mrPaint(){
   var ae=document.activeElement; if(ae && ae.id==='mrPaste' && !MR.busy && MR.paste) return;   /* don't redraw under someone pasting */
   var f=mrFarm(), h='', st='';
   h+='<p class="small"><b>'+esc(farmName(f))+'</b></p>';
-  h+='<div class="addrow"><label class="btn" for="mrFile">'+(MR.busy?'Reading the report…':'Upload mill report (PDF)')+'</label><input type="file" id="mrFile" accept=".pdf,application/pdf" multiple hidden><button class="btn ghost" type="button" data-mr="pasteOpen">'+(MR.paste?'Close paste':'Paste the report or a link')+'</button></div>';
+  h+='<div class="addrow"><label class="btn" for="mrFile">'+(MR.busy?(MR.prog?tr('Reading')+' '+MR.prog:tr('Reading the report…')):tr('Upload mill reports (PDF)'))+'</label><input type="file" id="mrFile" accept=".pdf,application/pdf" multiple hidden><button class="btn ghost" type="button" data-mr="pasteOpen">'+(MR.paste?'Close paste':'Paste the report or a link')+'</button></div>';
+  h+='<p class="small">'+tr('Pick one or all of them at once. Each goes to its own day, and a report with the same loads as one already in is skipped.')+'</p>';   /* 2026-12-19 */
   if(MR.paste) h+='<div class="col" style="margin-top:8px"><label class="f">Paste the mill report, or a link to the PDF<textarea id="mrPaste" rows="8" placeholder="Paste the report text here, or a link to the PDF (from the email, Google Drive or Dropbox)." style="width:100%;font:13px/1.35 ui-monospace,Menlo,monospace">'+esc(MR.pasteText||'')+'</textarea></label><div class="addrow"><button class="btn" type="button" data-mr="pasteSend"'+(MR.busy?' disabled':'')+'>'+(MR.busy?'Reading…':'Read it')+'</button></div><p class="small">A link has to open the PDF itself. A link that needs you to sign in (like a Yahoo attachment) won\'t work: download the PDF and upload it instead.</p></div>';
   if(MR.msg) h+='<p class="small">'+esc(MR.msg)+'</p>';
   if(MR.list && (MR.list.reports||[]).length>1) h+='<div class="addrow"><button class="btn ghost sm" type="button" data-mr="cmp">'+(MR.cmp?'Hide':'Compare')+' harvest days and weather</button></div>'+(MR.cmp?mrCompare(MR.list.reports):'');
@@ -8186,7 +8193,8 @@ function mrPaint(){
           h+='<p class="small"><b>Where the cane was cut</b> (certified by the mill; a split truck is shared by its fields; a load the mill did not core carries the tract\'s TRS, as the mill pays it)</p>'+
             mrTable(['Field','Loads','Tons','TRS','Lb sugar'], bf.map(function(x){ var st=(x.stubble===''||x.stubble==null)?'':(x.stubble==0?' plant':' stubble '+x.stubble); return [(x.track?x.track+' ':'')+(x.field||'–')+((x.variety||st)?' · '+(x.variety||'')+st:''), mrN(x.loads,1), mrN(x.tons), x.trs==null?'–':mrN(x.trs,0), Math.round(x.lbsTrs||0).toLocaleString()]; }).concat([['Total',mrN(bf.reduce(function(a,x){ return a+(Number(x.loads)||0); },0),1),mrN(tt),tt>0?mrN(tl/tt,0):'–',Math.round(tl).toLocaleString()]]), true);
         }
-        h+='<div class="addrow"><button class="btn sm" type="button" data-mr="again" data-farm="'+esc(f)+'" data-id="'+esc(r.id)+'">Match again</button></div>';
+        h+='<div class="addrow"><button class="btn sm" type="button" data-mr="again" data-farm="'+esc(f)+'" data-id="'+esc(r.id)+'">Match again</button>'+
+           '<button class="btn warn sm" type="button" data-mr="del" data-farm="'+esc(f)+'" data-id="'+esc(r.id)+'">'+(confirmKey==='mrDel:'+r.id?tr('Tap again to delete this report'):tr('Delete this report'))+'</button></div>';   /* 2026-12-19 */
       }
     });
   }
@@ -8301,6 +8309,7 @@ function mrSay(res){
   rs.forEach(function(r){
     if(r.status==='ok') parts.push(mrDay(r.day)+' '+(r.account||'')+': '+r.matched+' of '+r.loads+' loads matched, '+r.tons+' tons, TRS '+r.trs+(r.unmatched?', '+r.unmatched+' to place':''));
     else if(r.status==='unplaced') parts.push(mrDay(r.day)+' '+(r.account||'')+': no logged trucks fit yet (kept to try again)');
+    else if(r.status==='duplicate') parts.push(mrDay(r.day)+' '+(r.account||'')+': '+tr('the same loads as the report already in for')+' '+(r.ofAccount||r.of||'')+', '+tr('so it was not added. If this one is the right account, delete the other report and upload this one again.'));   /* 2026-12-19 */
     else parts.push('Could not use a report'+(r.why?': '+r.why:''));
   });
   ((res&&res.files)||[]).forEach(function(x){ parts.push((x.file||'File')+': '+x.note+'. This mill report layout has not been used here before'+(x.sent?', so a copy was sent to the site owner to add it. You will be able to upload it once it is added.':'. Send the PDF to the site owner to have it added.')); });
@@ -8328,13 +8337,14 @@ async function mrUpload(files){
   try{
     if(SESS && SESS.expires_at-60 < Date.now()/1000) await refreshSession();
     for(var i=0;i<files.length;i++){
+      MR.prog=files.length>1?(i+1)+' / '+files.length:''; mrPaint();   /* 2026-12-19: many at once */
       var r=await fetch(mrApiUrl(), { method:'POST', headers:{ 'Content-Type':'application/pdf', 'X-File-Name':encodeURIComponent(files[i].name||'report.pdf'), Authorization:'Bearer '+(SESS&&SESS.access_token||'') }, body:files[i] });
       var j=null; try{ j=await r.json(); }catch(e){}
       if(!r.ok) out.push((files[i].name||'File')+': '+((j&&j.error)||('could not send (HTTP '+r.status+')')));
       else out.push(mrSay(j));
     }
   }catch(e){ out.push('No signal. Check your connection and try again.'); }
-  MR.busy=false; MR.msg=out.join(' · '); last.board=''; last.report=''; mrLoad(true); mrPaint(); schedule();
+  MR.busy=false; MR.prog=''; MR.msg=out.join(' · '); last.board=''; last.report=''; mrLoad(true); mrPaint(); schedule();
 }
 document.addEventListener('change',function(e){
   if(e.target && e.target.id==='mrFile'){ var fl=Array.prototype.slice.call(e.target.files||[]); e.target.value=''; mrUpload(fl); }
@@ -8347,6 +8357,15 @@ document.addEventListener('click',function(e){
   else if(a==='pasteOpen'){ MR.paste=!MR.paste; mrPaint(); if(MR.paste) setTimeout(function(){ var t=$('#mrPaste'); if(t) t.focus(); },50); }
   else if(a==='pasteSend') mrPasteSend();
   else if(a==='again'){ var fm=el.getAttribute('data-farm'); el.disabled=true; rpc('mill_report_again',{ p_farm:fm||null, p_id:id }).then(function(r){ MR.msg=mrSay({ results:[r] }); last.report=''; mrLoad(true); }).catch(fail); }
+  else if(a==='del'){   /* 2026-12-19: delete a report that went on the trucks: its tons and TRS come back off them (kept in fix_backup) */
+    var dfm=el.getAttribute('data-farm');
+    if(!confirmTap('mrDel:'+id)){ mrPaint(); return; }
+    el.disabled=true;
+    rpc('mill_report_delete',{ p_farm:dfm, p_id:id }).then(function(r){
+      MR.msg=(r&&r.status==='ok')?(mrDay(r.day)+' '+(r.account||'')+': '+tr('report deleted')+'. '+tr('Its tons came off')+' '+(r.trucks||0)+' '+tr('trucks')+'.'):tr('That report was already gone.');
+      delete MR.open[id]; last.board=''; last.report=''; mrLoad(true); mrPaint(); schedule();
+    }).catch(fail);
+  }
   else if(a==='drop'){ if(confirmTap('mrDrop:'+id)) rpc('mill_report_drop',{ p_id:id }).then(function(){ mrLoad(true); }).catch(fail); else mrPaint(); }
   else if(a==='keyNew'){ if((MR.key&&MR.key.exists||MR.newKey) && !confirmTap('mrKeyNew')){ mrPaint(); return; } rpc('mill_report_key_new',{}).then(function(k){ MR.newKey=k; MR.key={ exists:true, created_at:new Date().toISOString() }; toast('Address made. Copy it now, it is shown only once.'); mrPaint(); }).catch(fail); }
   else if(a==='keyOff'){ if(!confirmTap('mrKeyOff')){ mrPaint(); return; } rpc('mill_report_key_off',{}).then(function(){ MR.newKey=''; MR.key={ exists:false }; toast('Email in turned off'); mrPaint(); }).catch(fail); }
@@ -8368,7 +8387,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-19.3', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-19.4', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];

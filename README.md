@@ -19,6 +19,7 @@ receipts. Uploaded, it went on the trucks too, and every truck that day counted 
   check runs on reports that come in by email.
 - **Database:** new `_mr_sig`, `mill_report_delete`; `_mr_apply` has the copy check (its old version is in fix_backup 925).
 - Spanish for the new words. Carries 19.1 to 19.3.
+- **Live** as `index.html` (19 Dec, 10:45). The database parts were set up the same morning.
 
 ## Build 2026-12-19.3: a truck can't be sent twice; a deleted load gives its wagons back
 Edgard, 19 Dec at 8:26: truck 398 was picked again right after it left and sent a second time. The extra load was deleted,
