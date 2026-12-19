@@ -1072,6 +1072,8 @@ function fail(e){
   var code = e && e.code;
   if(code==='dupwag'){ var dp=String(e.message||'').split('|');   /* 2026-12-04: the same recorder wagons on two trucks (Belmont 16, 4 Dec) */
     toast(tr('Not saved: truck')+' '+(dp[1]||'?')+(Number(dp[2])?' ('+timeOf(Number(dp[2]))+')':'')+' '+tr('already has')+' '+(dp[3]||'')+'. '+tr('A truck is only saved once.')); return; }
+  if(code==='sent'){ var sp=String(e.message||'').split('|');   /* 2026-12-19: 398 was picked and sent again right after it left */
+    toast(tr('Truck')+' '+(sp[1]||'?')+' '+tr('left at')+' '+(Number(sp[2])?timeOf(Number(sp[2])):'?')+'. '+tr('Pick the truck that is here.')); return; }
   if(code==='denied') toast('You were signed out. Sign in again.');
   else if(code==='pending') toast('An administrator has not approved your account yet.');
   else if(code==='offline') toast('No signal. Check your connection and try again.');
@@ -1095,7 +1097,7 @@ function readJson(r){
     if(!r.ok){
       var msg=(j&&(j.message||j.msg||j.error_description||j.error))||('HTTP '+r.status);
       var er=new Error(msg);
-      er.code = /^dupwag\|/.test(msg) ? 'dupwag' : msg==='pending' ? 'pending' : (msg==='unregistered' ? 'unregistered' : ((msg==='denied'||r.status===401||r.status===403)?'denied':'error'));
+      er.code = /^dupwag\|/.test(msg) ? 'dupwag' : /^sent\|/.test(msg) ? 'sent' : msg==='pending' ? 'pending' : (msg==='unregistered' ? 'unregistered' : ((msg==='denied'||r.status===401||r.status===403)?'denied':'error'));
       throw er;
     }
     return j;
@@ -1807,7 +1809,9 @@ async function saveEdit(){
 async function deleteLoad(){
   var e=S.edit; if(!e || !S.canWrite) return;
   if(!confirmTap('delLoad:'+e.id)) return;
-  try{ await dref(loadsPath(S.farmId,e.day)+'/'+e.id).delete(); toast('Load deleted'); closeEdit(); }
+  var dl=null; S.loads.forEach(function(l){ if(l.id===e.id) dl=l; });
+  var back=!!(dl && dl.loadedAt && Date.now()-dl.loadedAt<6*3600000 && (dl.dumps||[]).some(function(x){ return x && x.wid; }));   /* 2026-12-19: the server puts its wagons back in line */
+  try{ await dref(loadsPath(S.farmId,e.day)+'/'+e.id).delete(); toast(tr(back?'Load deleted. Its wagons went back in line.':'Load deleted')); closeEdit(); if(back){ S.missSig=''; FT.wagCache=null; last.board=''; schedule(); } }
   catch(err){ fail(err); }
 }
 
@@ -7966,6 +7970,7 @@ var ES = {
   'no recorder':'sin registrador',
   'recorders short':'registradores incompletos',
   'Not saved: truck':'No se guardó: el camión',
+  'left at':'salió a las','Pick the truck that is here.':'Escoja el camión que está aquí.','Load deleted. Its wagons went back in line.':'Carga borrada. Sus carretas volvieron a la fila.',
   'already has':'ya tiene',
   'A truck is only saved once.':'Un camión se guarda una sola vez.',
   'est':'est.',
@@ -8363,7 +8368,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-19.2', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-19.3', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];

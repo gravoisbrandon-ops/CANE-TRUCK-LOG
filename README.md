@@ -5,6 +5,17 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-19.3: a truck can't be sent twice; a deleted load gives its wagons back
+Edgard, 19 Dec at 8:26: truck 398 was picked again right after it left and sent a second time. The extra load was deleted,
+and its three waiting wagons (A #678, B12 #151, B12 #152) went with it, so the next trucks took newer wagons first.
+- **Server (already live, no SQL to run):** a truck that left in the last 30 minutes can't be picked to load or sent again.
+  The phone says "Truck 398 left at 8:26. Pick the truck that is here." (a second send shows "Not saved: truck 398 (8:26) already has …").
+  The waiting line never fills a truck that already left.
+- **Delete this load:** a load deleted within 6 hours of being sent puts its Edge 101 wagons back (in the truck loading now, else
+  the waiting line, else Not placed), unless they are already on another load. Wagons taken off by hand stay off. Every deleted
+  load is kept in `fix_backup`.
+- Loads typed in later for an earlier time, backfilled and late-added loads are not checked. Spanish for the new words.
+
 ## Build 2026-12-19.2: burns and fuel in the Variability report
 - **Burns** (new part, on by default): every burn in the Burn log for the report's fields: when, field, standing cane or trash, acres, weather (temp, humidity, wind), the day it was cut after, and the notes.
 - **Machine & fuel** (new part, your farms only): for each field, tons per hour, fuel gallons per ton and fan rpm, and the fields together. Only harvesters that send fuel count (now the CM5 box on B12), the last 30 days.
