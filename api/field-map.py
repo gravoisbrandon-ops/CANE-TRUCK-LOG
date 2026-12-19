@@ -10,11 +10,11 @@ import io, json, math, re, struct, zipfile
 
 MAX_BYTES = 15 * 1024 * 1024
 KEYS = {
-    "field": ["field_id", "field", "fieldid", "field_name", "name"],
+    "field": ["field_number", "field_id", "field", "fieldid", "field_name", "name"],  # 2026-12-19: Yote's new export: Field_Number is the field, Field_ID a row number
     "track": ["farm", "track", "farm_name"],
     "sub": ["sub_track", "subtrk", "subtrack"],
     "variety": ["variety", "var"],
-    "stubble": ["stubble", "crop_stage", "stage"],
+    "stubble": ["stubble", "year_cane", "crop_stage", "stage"],
     "acres": ["acres", "area_ac", "acre"],
 }
 
