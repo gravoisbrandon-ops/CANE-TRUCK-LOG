@@ -7709,7 +7709,7 @@ document.addEventListener('change',function(e){
 
 /* ---------- language (English / Spanish) ---------- */
 var ES = {
- /* 2026-12-18.1 */ 'Zoom out':'Alejar','One field: set against the average of the cut fields with weighed tons, of its variety and of the whole farm.':'Un campo: comparado con el promedio de los campos cortados con toneladas pesadas, de su variedad y de toda la finca.','Where the trucks load':'Dónde cargan los camiones','Drag the pin to where the trucks load, or tap the map there.':'Arrastre el alfiler a donde cargan los camiones, o toque el mapa ahí.','Where I am':'Donde estoy','Pin moved to where you are. Drag it if needed, then Save.':'Alfiler movido a donde está. Arrástrelo si hace falta, luego Guardar.','Map did not load. Tap Where I am to use this phone\'s location.':'El mapa no cargó. Toque Donde estoy para usar la ubicación del teléfono.','Loading spot off: wagons go in the order they were let go.':'Lugar de carga apagado: las carretas van en el orden en que se soltaron.','Loading spot set. The wagons now line up by when they reach the trucks.':'Lugar de carga puesto. Las carretas ahora van en el orden en que llegan a los camiones.','Tap again to turn the loading spot off.':'Toque otra vez para apagar el lugar de carga.','This phone cannot give its location.':'Este teléfono no puede dar su ubicación.','Finding where you are…':'Buscando dónde está…','Location not clear enough yet. Step outside and try again.':'La ubicación todavía no es clara. Salga afuera y pruebe otra vez.','No location. Let this site use the phone\'s location and try again.':'Sin ubicación. Deje que este sitio use la ubicación del teléfono y pruebe otra vez.','on the way':'en camino','in the order they reach the trucks':'en el orden en que llegan a los camiones','Trucks load here':'Los camiones cargan aquí','Spot set':'Lugar puesto','Off':'Apagar',
+ /* 2026-12-18.1 */ 'Machine & fuel':'Máquina y combustible','Type':'Tipo','No burns logged for these fields.':'No hay quemas registradas para estos campos.','Burned':'Quemado','Weather':'Clima','Cut':'Corte','Tons/hour':'Ton/hora','Fuel gal/ton':'Comb. gal/ton','Machine numbers are still loading. Try again in a moment.':'Los números de la máquina siguen cargando. Intente de nuevo en un momento.','No machine numbers for these fields in the last 30 days.':'No hay números de máquina para estos campos en los últimos 30 días.','Only from harvesters that send fuel (now the CM5 box on B12), the last 30 days.':'Solo de las cosechadoras que envían combustible (ahora la caja CM5 en B12), los últimos 30 días.','Zoom out':'Alejar','One field: set against the average of the cut fields with weighed tons, of its variety and of the whole farm.':'Un campo: comparado con el promedio de los campos cortados con toneladas pesadas, de su variedad y de toda la finca.','Where the trucks load':'Dónde cargan los camiones','Drag the pin to where the trucks load, or tap the map there.':'Arrastre el alfiler a donde cargan los camiones, o toque el mapa ahí.','Where I am':'Donde estoy','Pin moved to where you are. Drag it if needed, then Save.':'Alfiler movido a donde está. Arrástrelo si hace falta, luego Guardar.','Map did not load. Tap Where I am to use this phone\'s location.':'El mapa no cargó. Toque Donde estoy para usar la ubicación del teléfono.','Loading spot off: wagons go in the order they were let go.':'Lugar de carga apagado: las carretas van en el orden en que se soltaron.','Loading spot set. The wagons now line up by when they reach the trucks.':'Lugar de carga puesto. Las carretas ahora van en el orden en que llegan a los camiones.','Tap again to turn the loading spot off.':'Toque otra vez para apagar el lugar de carga.','This phone cannot give its location.':'Este teléfono no puede dar su ubicación.','Finding where you are…':'Buscando dónde está…','Location not clear enough yet. Step outside and try again.':'La ubicación todavía no es clara. Salga afuera y pruebe otra vez.','No location. Let this site use the phone\'s location and try again.':'Sin ubicación. Deje que este sitio use la ubicación del teléfono y pruebe otra vez.','on the way':'en camino','in the order they reach the trucks':'en el orden en que llegan a los camiones','Trucks load here':'Los camiones cargan aquí','Spot set':'Lugar puesto','Off':'Apagar',
  /* 2026-12-17.4 */ 't/ac once weighed':'t/ac cuando se pese','T/ac and Lb/ac count only fields with weighed tons:':'T/ac y Lb/ac cuentan solo los campos con toneladas pesadas:','fields cut':'campos cortados',
  /* 2026-12-17.2 */ 'Set to the mill\'s tons per acre for this ground. The machine read':'Ajustado a las toneladas por acre del ingenio para este terreno. La máquina marcó','The machine reads':'La máquina marca','here, the trucks logged to it':'aquí, los camiones anotados a él','Some of its loads may be logged to another field, or it is not all cut.':'Puede que algunas cargas estén anotadas a otro campo, o que no esté todo cortado.',
  /* 2026-12-17.1 */ 'lower is better':'menos es mejor','The longer bar is the better one. Best in blue.':'La barra más larga es la mejor. Lo mejor en azul.','Fuel, gallons per ton':'Combustible, galones por tonelada',
@@ -8363,7 +8363,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-19.1', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-19.2', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -8996,19 +8996,46 @@ function vyGroup(farm, L){
 }
 /* 2026-12-02: what goes in the Variability PDF, picked with toggles and remembered on this phone */
 var VR_K=[['sum','Numbers'],['day','By day'],['m_tpa','Map: Tons/acre'],['m_trs','Map: TRS'],['m_sug','Map: Lb sugar/acre'],['m_brix','Map: Brix'],['m_fiber','Map: Fiber'],['m_day','Map: Cut day'],['smooth','Maps: Smooth'],['raw','Maps: Raw data'],
-  ['g_trs','Graph: TRS'],['g_brix','Graph: Brix'],['g_fiber','Graph: Fiber'],['g_tons','Graph: Tons/truck'],['trucks','Every truck']];
+  ['g_trs','Graph: TRS'],['g_brix','Graph: Brix'],['g_fiber','Graph: Fiber'],['g_tons','Graph: Tons/truck'],['trucks','Every truck'],['burn','Burns'],['fuel','Machine & fuel']];   /* 2026-12-19.2: burns and fuel */
 function vrOn(k){ var o=null; try{ o=JSON.parse(lsGet('cane-truck-log:vrep')||'null'); }catch(e){} return !o || o[k]!==false; }
 function vrSet(k){ var o=null; try{ o=JSON.parse(lsGet('cane-truck-log:vrep')||'null'); }catch(e){} o=o||{}; o[k]=!vrOn(k); lsSet('cane-truck-log:vrep', JSON.stringify(o)); }
-function vrChips(){ return '<div class="small" style="margin:6px 0 2px"><b>'+tr('In the PDF')+'</b> · '+tr('tap to turn on or off')+'</div><div class="fchips vrchips">'+VR_K.map(function(k){ return '<button type="button" class="fchip" data-vr="'+k[0]+'" aria-pressed="'+vrOn(k[0])+'">'+tr(k[1])+'</button>'; }).join('')+'</div>'; }
+function vrChips(){ return '<div class="small" style="margin:6px 0 2px"><b>'+tr('In the PDF')+'</b> · '+tr('tap to turn on or off')+'</div><div class="fchips vrchips">'+VR_K.filter(function(k){ return k[0]!=='fuel' || S.home; }).map(function(k){ return '<button type="button" class="fchip" data-vr="'+k[0]+'" aria-pressed="'+vrOn(k[0])+'">'+tr(k[1])+'</button>'; }).join('')+'</div>'; }
 document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-vr]'); if(!b) return; vrSet(b.getAttribute('data-vr')); b.setAttribute('aria-pressed', String(vrOn(b.getAttribute('data-vr')))); });
 var VY_PRINT=false, VR_SCREEN=false;
 /* the whole report as a PDF: numbers, a map for each value, a graph for each value, every truck.
    2026-12-06: VR_SCREEN = show it on a page here instead (View report), with Share and Print from there */
+/* 2026-12-19.2: the report's burns (from the Burn log) and machine numbers (fuel, throughput, fan; the harvesters that send them) */
+function vyBurnRows(farm, L){ var want={}; L.forEach(function(f){ want[String(f.id).toLowerCase()+'|'+String(f.track||'').toLowerCase()]=f; });
+  var cutDays=function(f){ var A=ftAgg(farm, ftGroups(farm)), x=A[f.key]; return x?Object.keys(x.days||{}).sort():[]; };
+  var out=[]; (BN.log||[]).forEach(function(e){ if(e.farm!==farm) return; var tk=String(e.track||'').toLowerCase();
+    String(e.field||'').split(/[,;&+]|\s+and\s+/i).map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean).forEach(function(fid){
+      var f=want[fid+'|'+tk]||(!tk?L.filter(function(g){ return String(g.id).toLowerCase()===fid; })[0]:null); if(!f) return;
+      var bd=new Date(e.burnedAt), bday=bd.getFullYear()+'-'+String(bd.getMonth()+1).padStart(2,'0')+'-'+String(bd.getDate()).padStart(2,'0'), cd=cutDays(f).filter(function(d){ return d>=bday; })[0]||'';
+      out.push({ e:e, f:f, cut:cd }); }); });
+  return out.sort(function(p,q){ return p.e.burnedAt-q.e.burnedAt; }); }
+function vyBurnHtml(farm, o){ var L=o.grp?o.list:[o], R=vyBurnRows(farm, L);
+  if(!R.length) return '<h3>'+tr('Burns')+'</h3><p class="small">'+tr('No burns logged for these fields.')+'</p>';
+  return '<h3>'+tr('Burns')+'</h3>'+ftVaryTable([tr('Burned'),tr('Field'),tr('Type'),'Ac',tr('Weather'),tr('Cut')], R.map(function(r){ var e=r.e, w=e.wx||{}, b=[];
+    if(w.tempF!=='' && w.tempF!=null) b.push(w.tempF+'°F'); if(w.rh!=='' && w.rh!=null) b.push(w.rh+'% RH');
+    if(w.windMph!=='' && w.windMph!=null) b.push((w.windDir||(w.windDeg!==''&&w.windDeg!=null?bnCompass(Number(w.windDeg)):''))+' '+w.windMph+' mph');
+    return [esc(new Date(e.burnedAt).toLocaleString([],{ month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })), esc(r.f.id+(r.f.track?' '+r.f.track:'')), esc(e.kind==='trash'?tr('Trash mat'):tr('Standing cane')), e.acres?esc(e.acres):'–', b.length?esc(b.join(' · ')):'–',
+      r.cut?esc(mrDay(r.cut).replace(/^[A-Za-z]+,\s*/,'')):'–']; }))+
+    (R.some(function(r){ return r.e.notes; })?'<p class="small">'+R.filter(function(r){ return r.e.notes; }).map(function(r){ return '<b>'+esc(r.f.id)+'</b>: '+esc(r.e.notes); }).join(' · ')+'</p>':''); }
+function vyFuelHtml(farm, o){ var L=o.grp?o.list:[o], MX=ftBdMach(farm, ftGroups(farm));
+  if(!MX || MX.__busy) return '<h3>'+tr('Machine & fuel')+'</h3><p class="small">'+tr('Machine numbers are still loading. Try again in a moment.')+'</p>';
+  var av=function(m,k){ return m&&m[k]&&m[k].n?m[k].s/m[k].n:null; }, S1={ tph:[0,0], gpt:[0,0], fan:[0,0] }, rows=[];
+  L.forEach(function(f){ var m=MX[f.key]; if(!m) return; ['tph','gpt','fan'].forEach(function(k){ if(m[k]&&m[k].n){ S1[k][0]+=m[k].s; S1[k][1]+=m[k].n; } });
+    rows.push([esc(f.id+(f.track?' '+f.track:'')), av(m,'tph')!=null?Math.round(av(m,'tph')).toString():'–', av(m,'gpt')!=null?av(m,'gpt').toFixed(2):'–', av(m,'fan')!=null?Math.round(av(m,'fan')).toLocaleString():'–']); });
+  if(!rows.length) return '<h3>'+tr('Machine & fuel')+'</h3><p class="small">'+tr('No machine numbers for these fields in the last 30 days.')+'</p>';
+  if(rows.length>1) rows.push(['<b>'+tr('Together')+'</b>', S1.tph[1]?'<b>'+Math.round(S1.tph[0]/S1.tph[1])+'</b>':'–', S1.gpt[1]?'<b>'+(S1.gpt[0]/S1.gpt[1]).toFixed(2)+'</b>':'–', S1.fan[1]?'<b>'+Math.round(S1.fan[0]/S1.fan[1]).toLocaleString()+'</b>':'–']);
+  return '<h3>'+tr('Machine & fuel')+'</h3>'+ftVaryTable([tr('Field'),tr('Tons/hour'),tr('Fuel gal/ton'),tr('Fan rpm')], rows)+'<p class="small">'+tr('Only from harvesters that send fuel (now the CM5 box on B12), the last 30 days.')+'</p>'; }
 async function vyReport(farm, o, a){
   var view=PDF_VIEW, screen=VR_SCREEN; PDF_VIEW=false; VR_SCREEN=false; toast(tr('Making the report…'));
   var rows=(a.rows||[]).filter(function(q){ return !q.blend; }), F=ftVaryStats(rows), days=Object.keys(a.days).sort().reverse(), ac=ftAc(o,a);
   if(!days.length){ toast(tr('Not cut this harvest yet.')); return; }
   if(S.home){ var nd=Math.min(400, dayDiff(days[days.length-1], today())+2), k=farm+'|'+nd; for(var i=0;i<60 && !VY.data[k]; i++){ if(!VY.busy[k]) vyLoad(farm, nd); await new Promise(function(r){ setTimeout(r,250); }); } }
+  if(vrOn('burn') && !BN.loaded){ try{ await bnLoad(); }catch(x){} }
+  if(S.home && vrOn('fuel')){ for(var i2=0; i2<60; i2++){ var mx2=ftBdMach(farm, ftGroups(farm)); if(mx2 && !mx2.__busy) break; await new Promise(function(r){ setTimeout(r,250); }); } }
   var cell=function(lbl,val){ return '<div class="vstat"><div class="small">'+lbl+'</div><b>'+val+'</b></div>'; };
   var TT=(a && a.tw>F.t) ? a.tw : F.t;   /* 2026-12-17.2: was the logged trucks only: the mill's tons with no truck tapped were left out */
   if(o.grp && a){ TT=a.dtw||0; ac=a.dac||0; } else if(!ftHasData(a)) TT=0;   /* 2026-12-17.4: the fields with data only */
@@ -9020,6 +9047,8 @@ async function vyReport(farm, o, a){
       return [esc(f.id+(f.track?' '+f.track:'')), fa?f1(fa):'–', String(Object.keys(x.days||{}).length), ftN(x.n||0), ftHasData(x)&&fa?f1(x.tw/fa):'–', tr2!=null?tr2.toFixed(1):'–', tr2!=null&&ftHasData(x)&&fa?Math.round(x.tw*tr2/fa).toLocaleString():'–', x.bT?(x.brix/x.bT).toFixed(1):'–', x.fT?(x.fiber/x.fT).toFixed(1):'–']; })); }
   if(vrOn('day')) h+='<h3>'+tr('By day')+'</h3>'+ftVaryTable(['Day','Loads','Tons','TRS','Brix','Fiber'], days.map(function(d){ var D=ftVaryStats(rows.filter(function(q){ return q.x.day===d; }));
     return [esc(mrDay(d)), ftN(D.n), D.t?f1(D.t):'–', D.TRS!=null?D.TRS.toFixed(1):'–', D.BRIX!=null?D.BRIX.toFixed(1):'–', D.FIB!=null?D.FIB.toFixed(1):'–']; }));
+  if(vrOn('burn')) h+=vyBurnHtml(farm, o);
+  if(S.home && vrOn('fuel')) h+=vyFuelHtml(farm, o);
   if(S.home){ var keep=[FT.vymode, FT.vysmooth]; VY_PRINT=true;
     /* 2026-12-02: the maps on one page, two across: each with its name, average and color key.
        2026-12-06: each map smooth and as raw data (Maps: Smooth / Maps: Raw data), side by side when both are on; and the cut-day map */

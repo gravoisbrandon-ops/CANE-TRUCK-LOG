@@ -5,6 +5,11 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-19.2: burns and fuel in the Variability report
+- **Burns** (new part, on by default): every burn in the Burn log for the report's fields: when, field, standing cane or trash, acres, weather (temp, humidity, wind), the day it was cut after, and the notes.
+- **Machine & fuel** (new part, your farms only): for each field, tons per hour, fuel gallons per ton and fan rpm, and the fields together. Only harvesters that send fuel count (now the CM5 box on B12), the last 30 days.
+- Both can be turned off under "In the PDF" like the other parts. Spanish for the new words.
+
 ## Build 2026-12-19.1: one field gets Variability and Compare; Zoom out
 - **The bar under the map** now has **Variability** and **Compare** on top, and Record, Burn, More under them. Both work with one field picked.
 - **Compare with one field** sets it against the average of the cut fields with weighed tons: its own variety, and the whole farm (the farm line is left off when it is the same fields). Two or more fields compare side by side as before.
