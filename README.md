@@ -5,6 +5,14 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-20.1: Day cut on the map
+- **Map > Harvest > Day cut** (new): each field colored by the last day it was cut. The 7 newest harvest days each have their
+  own color; older cut fields are grey, fields not cut yet are white. Hold a finger on a field for the days it was cut.
+- Tap a day chip to see only that day's fields. On your own farms the lines show **where each machine cut that day**
+  (each wagon's path, in the machine's color), with how many wagons each machine made. Paths need the recorder's position;
+  a day without positions says so.
+- Spanish for the new words.
+
 ## Build 2026-12-19.4: delete a mill report; upload them all at once, copies are skipped
 Edgard, 17 Dec: Lafourche printed the day's receipt a second time under account 03 WEBRE & BECNEL with the same 35 COLUMBIA
 receipts. Uploaded, it went on the trucks too, and every truck that day counted double (ticket 31154: 57.98 t instead of 28.99).
