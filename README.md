@@ -11,6 +11,9 @@ Vercel, with Supabase for the database and sign-in.
   grower share), *Left to harvest and ship*, *Last week* with *Results since … to …* under it, the
   *Running average* by checkpoint, then the crew tables and the charts. Before, the crew tables sat
   between the season table and the week, and *Left to harvest* came after the week.
+- **Left to harvest and ship** columns in three groups: what is done (*Acres cut*, *Tons hauled*, a new
+  *Tons/acre so far* = tons hauled / acres cut), what is left (*Acres left*, *Est. tons/acre left*,
+  *Est. tons left*), then the finish (*Projected total tons*, *Finish tons/acre*, *Finish lb sugar/acre*).
 - **Tables are not split over two pages** (every PDF): a heading, its notes and its whole table go
   to the next page together when they do not fit at the bottom of this one. A table longer than a
   page still runs on, with its header repeated.
