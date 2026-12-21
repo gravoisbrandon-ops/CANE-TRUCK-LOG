@@ -5,6 +5,17 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-21.2: the week's mill tons match the two checkpoints
+
+- **Last week in the Season report** (and its PDF): the week's tons and TRS come from the mill's
+  year-to-date totals, and now the start of that window is the same checkpoint the row uses (the last
+  one at least 6 days back), so the week = the newest year total minus the year total at that
+  checkpoint. Before, the mill window started 7 days before the newest point; with today's live
+  numbers as the newest point, the mill window (14–21 Dec) and the row (13–20 Dec) did not line up,
+  and Sweethome's week did not match its two checkpoints (49,822.46 t on 13 Dec, 56,775.31 t on 20 Dec:
+  the week is 6,952.85 t).
+- Preview: `index-2026-12-21.2.html`. Spanish: no new words.
+
 ## Build 2026-12-21.1: trailer numbers and the hauling setup questions
 
 - **Trailer numbers** (off unless turned on). Settings → each farm → *Trailer numbers*: Off,
