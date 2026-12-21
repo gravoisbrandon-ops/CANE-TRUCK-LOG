@@ -5,6 +5,17 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-21.3: the Cane Track PDF in reading order, tables kept whole
+
+- **New order** of the Cane Track (Season) PDF: *Season to date* (now with that heading, then the
+  grower share), *Left to harvest and ship*, *Last week* with *Results since … to …* under it, the
+  *Running average* by checkpoint, then the crew tables and the charts. Before, the crew tables sat
+  between the season table and the week, and *Left to harvest* came after the week.
+- **Tables are not split over two pages** (every PDF): a heading, its notes and its whole table go
+  to the next page together when they do not fit at the bottom of this one. A table longer than a
+  page still runs on, with its header repeated.
+- Preview: `index-2026-12-21.3.html`. Spanish: no new words (the PDF is in English).
+
 ## Build 2026-12-21.2: the week's mill tons match the two checkpoints
 
 - **Last week in the Season report** (and its PDF): the week's tons and TRS come from the mill's
