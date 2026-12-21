@@ -15,6 +15,7 @@ Vercel, with Supabase for the database and sign-in.
   and Sweethome's week did not match its two checkpoints (49,822.46 t on 13 Dec, 56,775.31 t on 20 Dec:
   the week is 6,952.85 t).
 - Preview: `index-2026-12-21.2.html`. Spanish: no new words.
+- **Live** as `index.html` on 21 Dec 2026.
 
 ## Build 2026-12-21.1: trailer numbers and the hauling setup questions
 

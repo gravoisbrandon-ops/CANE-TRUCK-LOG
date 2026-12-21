@@ -4828,7 +4828,13 @@ async function pdfWeekPre(sc){
   await Promise.all(fl.map(async function(f){
     try{
       var P=pdfWeekPts(f), L=P.list[P.list.length-1]; if(!L) return;
-      var b=addDays(L.date,-7), E=await rpc('mill_report_ytd',{ p_farm:f.id, p_to:L.date })||[], B=await rpc('mill_report_ytd',{ p_farm:f.id, p_to:b })||[];
+      /* 2026-12-21 (.2): the week starts at the same checkpoint the table uses (the last one at least 6 days back), not 7 days
+         before the newest point. With today's live numbers as the newest point (21 Dec), the mill's window was 14-21 Dec while
+         the table's was 13-20 Dec, so the week's tons did not match the two checkpoints (Sweethome, 21 Dec). */
+      var lim=addDays(L.date,-6), bs=null; P.list.forEach(function(x){ if(x.date<=lim) bs=x; });
+      if(!bs && (sgDays(P.zf,L.date)||0)<=8) bs={ date:P.zf };
+      if(!bs) return;
+      var b=bs.date, E=await rpc('mill_report_ytd',{ p_farm:f.id, p_to:L.date })||[], B=await rpc('mill_report_ytd',{ p_farm:f.id, p_to:b })||[];
       if(!E.length) return;
       var bk={}; B.forEach(function(y){ bk[String(y.mill||'').toLowerCase()+'|'+(y.operator||'')]=y; });
       var t=0, tw=0, tt=0, ok=true;
@@ -8435,7 +8441,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-21.1', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-21.2', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
