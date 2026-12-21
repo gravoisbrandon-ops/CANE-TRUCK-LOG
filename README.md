@@ -5,6 +5,19 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-21.1: trailer numbers and the hauling setup questions
+
+- **Trailer numbers** (off unless turned on). Settings → each farm → *Trailer numbers*: Off,
+  *Trailer number on each truck*, or *Tractor wagon number*. When on, the Board has a
+  **Trailer numbers** button: type the number each truck is pulling now. It shows under the
+  truck number, goes on every load until it is changed, can be fixed in Edit load, and is a
+  column in both CSV exports and the Edge 101 truck log.
+- **Hauling setup** for a new grower. The first time a grower's lead opens the Board, it asks:
+  trucks or tractors pulling wagons; whether trailers (or wagons) change trip to trip; field
+  wagons per truck; whether cane is piled on the ground (recorded only, pile tracking comes
+  later). Saved on the farm as `haul`. It can be opened again from the Trailer numbers sheet.
+- Server (already live): `db_update` lets a manager save `haul`; `_edge_log_truck` sends `trailer`.
+
 ## Build 2026-12-20.1: Day cut on the map
 - **Map > Harvest > Day cut** (new): each field colored by the last day it was cut. The 7 newest harvest days each have their
   own color; older cut fields are grey, fields not cut yet are white. Hold a finger on a field for the days it was cut.

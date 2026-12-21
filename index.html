@@ -602,6 +602,7 @@ table.vtbl{min-width:0;font-size:14px}
         <button class="btn ghost sm" type="button" data-act="listsOpen">Fields and tracks</button>
         <button class="btn ghost sm" type="button" data-act="missedOpen">Add missed load</button>
         <button class="btn ghost sm" type="button" id="editToggle" data-act="toggleEdit" aria-pressed="false">Edit trucks and mills</button>
+        <button class="btn ghost sm" type="button" id="trlBtn" data-act="trlSheet" hidden>Trailer numbers</button>
         <button class="btn ghost sm" type="button" id="wagFixBtn" data-wagfix="1" hidden>Wagon fix</button>
         </div>
       </div>
@@ -1231,17 +1232,24 @@ setInterval(function(){ if(!document.hidden && S.authed && !S.pending){ poke(); 
 var SET_SIG='';
 function setRender(){
   var box=$('#setBody'); if(!box) return;
-  var sig=JSON.stringify([S.farms.map(function(f){ return [f.id,f.name,f.wagons]; }), ftMain(), LANG]); if(sig===SET_SIG && box.innerHTML) return; SET_SIG=sig;
+  var sig=JSON.stringify([S.farms.map(function(f){ return [f.id,f.name,f.wagons,f.haul]; }), ftMain(), LANG]); if(sig===SET_SIG && box.innerHTML) return; SET_SIG=sig;
   var desc={ tap1:'Pick the harvester (or Both) on the Board, then tap the truck.', triangle:'A box for each wagon under every truck. Tap the harvester, then the box as each wagon dumps. The last wagon logs the truck.', auto:'Tap the truck loading now. Each wagon a harvester releases on its Edge 101 drops into the next box; the last one logs the truck. A harvester without an Edge 101: tap its box by hand.' };
   var h='<div class="card col"><h2>'+tr('Settings')+'</h2><p class="small">'+tr('Only for your operation for now.')+'</p>'+
     (S.farms.length>1?'<label class="f">'+tr('Main farm')+'<select id="setMain"><option value="">'+tr('None')+'</option>'+S.farms.map(function(f){ return '<option value="'+esc(f.id)+'"'+(ftMain()===f.id?' selected':'')+'>'+esc(f.name)+'</option>'; }).join('')+'</select></label><p class="small">'+tr('The app opens on it on every phone.')+'</p>':'')+'</div>';
   h+='<div class="card col"><h2>'+tr('Trucks and wagons')+'</h2>'+S.farms.map(function(f){ var c=wagCfg(f.id);
     return '<div class="col" style="gap:6px;padding:8px 0;border-top:1px solid var(--line)"><b>'+esc(f.name)+'</b><div class="row" style="grid-template-columns:2fr 1fr;gap:8px 10px"><label class="f">'+tr('How trucks are logged')+'<select data-wagcfg="mode" data-farm="'+esc(f.id)+'">'+[['tap1','One tap a truck'],['triangle','Tap each wagon (wagon triangle)'],['auto','Edge 101 fills the wagons']].map(function(m){ return '<option value="'+m[0]+'"'+(c.mode===m[0]?' selected':'')+'>'+esc(tr(m[1]))+'</option>'; }).join('')+'</select></label><label class="f">'+tr('Wagons per truck')+'<select data-wagcfg="n" data-farm="'+esc(f.id)+'">'+[2,3,4].map(function(k){ return '<option value="'+k+'"'+(c.n===k?' selected':'')+'>'+k+'</option>'; }).join('')+'</select></label></div><p class="small">'+esc(tr(desc[c.mode]))+'</p>'+
       '<label class="f">'+tr('When a truck is full')+'<select data-wagcfg="send" data-farm="'+esc(f.id)+'">'+[['5','Send by itself after 5 min (Hold stops it)'],['2','Send by itself after 2 min (Hold stops it)'],['10','Send by itself after 10 min (Hold stops it)'],['0','Send right away'],['tap','Never by itself: wait for a tap']].map(function(m){ return '<option value="'+m[0]+'"'+(c.send===m[0]?' selected':'')+'>'+esc(tr(m[1]))+'</option>'; }).join('')+'</select></label>'+
+      '<label class="f">'+tr('Trailer numbers')+'<select data-haulset="trl" data-farm="'+esc(f.id)+'">'+[['','Off'],['trailer','Trailer number on each truck'],['wagon','Tractor wagon number']].map(function(m){ return '<option value="'+m[0]+'"'+(haulCfg(f.id).trl===m[0]?' selected':'')+'>'+esc(tr(m[1]))+'</option>'; }).join('')+'</select></label>'+
       '<label class="f">'+tr('When a truck is tapped')+'<select data-wagcfg="fill" data-farm="'+esc(f.id)+'">'+[['oldest','The waiting wagons go in, oldest first'],['pick','Nothing goes in: tap the wagons in the order they dump']].map(function(m){ return '<option value="'+m[0]+'"'+(c.fill===m[0]?' selected':'')+'>'+esc(tr(m[1]))+'</option>'; }).join('')+'</select></label></div>'; }).join('')+'</div>';
   box.innerHTML=h;
 }
 document.addEventListener('change', function(e){ if(e.target && e.target.id==='setMain'){ var v=e.target.value||''; lsSet(FT_MAIN_KEY,v); prefSave('mainFarm',v,true); if(v){ S.profile=Object.assign({ name:'', role:'office', farm:'' }, S.profile||{}); S.profile.farm=v; saveProfile(); } SET_SIG=''; FT.sig=''; last.board=''; schedule(); toast(v?tr('Main farm')+': '+farmName(v):tr('Main farm')+': '+tr('None')); } });
+document.addEventListener('change', function(e){   /* 2026-12-21: Trailer numbers, per farm */
+  var el=e.target; if(!el || !el.getAttribute || el.getAttribute('data-haulset')!=='trl' || !isLead()) return;
+  var fid=el.getAttribute('data-farm'), f=farmById(fid); if(!f) return; var before=f.haul, h=Object.assign({}, f.haul||{}, { trl:el.value, at:(f.haul&&f.haul.at)||Date.now() });
+  f.haul=h; SET_SIG=''; last.board=''; schedule();
+  dref('farms/'+fid).update({ haul:h }).then(function(){ toast(farmName(fid)+': '+tr(el.value?(el.value==='wagon'?'Tractor wagon number':'Trailer number on each truck'):'Off')); }).catch(function(err){ f.haul=before; SET_SIG=''; schedule(); fail(err); });
+});
 document.addEventListener('change', function(e){
   var el=e.target; if(!el || !el.getAttribute || !el.getAttribute('data-wagcfg') || !isLead() || !S.home) return;   /* the site owner's operation only, for now */
   var fid=el.getAttribute('data-farm'), f=farmById(fid); if(!f) return;
@@ -1711,6 +1719,7 @@ async function logLoad(t, auto){
   if(hl5 && Date.now()-(hl5.loadedAt||0)<S.route*60000 && !window.confirm(tr('Truck')+' '+t.no+' '+tr('is already held for tomorrow, loaded at')+' '+timeOf(hl5.loadedAt)+'. '+tr('Is this a new load?'))) return;
   var wd=hold5?dayAdd(today(),1):today(), ref=col(loadsPath(t.farm,wd)).doc();   /* 2026-12-04: held for tomorrow: on tomorrow's list */
   var rec={ truck:t.id, no:t.no, farm:t.farm, hauler:t.hauler||'', track:S.active.track||'', field:S.active.field||'', variety:S.active.variety||'', mill:mill, loadedAt:now, loadedBy:byName(), day:wd };
+  if(t.trailer && haulCfg(t.farm).trl) rec.trailer=String(t.trailer);   /* 2026-12-21: the trailer (or tractor wagon) it is pulling now */
   /* 2026-12-06 (.6): a truck that sends itself is logged under the person who picked it to load (not whoever's phone was open) */
   if(auto){ var lw=(S.loadingWho&&S.loadingWho[t.id])||{}, wb=(S.wag&&S.wag[t.id]&&S.wag[t.id].by)||''; rec.loadedBy=lw.by||wb||byName(); rec.autoSent=true; rec.sentFrom=byName(); }
   var dm=hvDefaultDumps(), nOpen=hvOpen().length, wgd=hvWagons(t.id), tapped=!!(wgd && wgd.some(Boolean)); PTS_BUF=[];
@@ -1782,6 +1791,7 @@ function renderEdit(force){
     (tracks.length||cur.track?'<label class="f">Track<select id="eTrack"><option value="">Not set</option>'+(cur.track&&tracks.indexOf(cur.track)<0?tracks.concat([cur.track]):tracks).map(function(m){ return '<option value="'+esc(m)+'"'+(m===cur.track?' selected':'')+'>'+esc(m)+'</option>'; }).join('')+'</select></label>':'')+
     (fields.length||cur.field?'<label class="f">Field<select id="eField"><option value="">Not set</option>'+(cur.field&&fields.indexOf(cur.field)<0?fields.concat([cur.field]):fields).map(function(m){ return '<option value="'+esc(m)+'"'+(m===cur.field?' selected':'')+'>'+esc(m)+'</option>'; }).join('')+'</select></label>':'')+
     (varts.length||cur.variety?'<label class="f">Cane variety<select id="eVariety"><option value="">Not set</option>'+(cur.variety&&varts.indexOf(cur.variety)<0?varts.concat([cur.variety]):varts).map(function(m){ return '<option value="'+esc(m)+'"'+(m===cur.variety?' selected':'')+'>'+esc(m)+'</option>'; }).join('')+'</select></label>':'')+
+    (haulCfg(S.farmId).trl?'<label class="f">'+tr(trlWord(S.farmId)+' number')+'<input id="eTrailer" inputmode="numeric" autocomplete="off" value="'+esc((S.loads.filter(function(z){ return z.id===e.id; })[0]||{}).trailer||'')+'"></label>':'')+
     hvEditSlots(e)+(function(){ var L=S.loads.filter(function(z){ return z.id===e.id; })[0]; return L&&L.wpts ? cutMapSvg(L.wpts, L.farm||S.farmId) : ''; })()+
     (e.mr?'<p class="small" style="border:1px solid var(--line);border-radius:8px;padding:8px"><b>Certified by the mill</b>'+(e.ticket?' (receipt '+esc(e.ticket)+')':'')+': '+esc(e.tons)+' tons, TRS '+esc(e.trs)+(e.from==='tract'?' (the tract\'s TRS; this load was not cored)':'')+(e.brix!==''?', brix '+esc(e.brix):'')+'. These are what you get paid on, so they cannot be changed here.</p>':'')+
     (isLead()&&!e.mr?'<label class="f">Tons (net)<input type="number" id="eTons" step="0.01" min="0" inputmode="decimal" value="'+esc($('#eTons')?$('#eTons').value:e.tons)+'"></label><label class="f">TRS (lb sugar per ton)<input type="number" id="eTrs" step="0.01" min="0" inputmode="decimal" value="'+esc($('#eTrs')?$('#eTrs').value:e.trs)+'"></label><label class="f" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="eFin"'+(($('#eFin')?$('#eFin').checked:e.fin)?' checked':'')+'><span>TRS is final from the mill</span></label><label class="f">Brix<input type="number" id="eBrix" step="0.01" min="0" max="40" inputmode="decimal" value="'+esc($('#eBrix')?$('#eBrix').value:e.brix)+'"></label>':'')+
@@ -1800,6 +1810,7 @@ async function saveEdit(){
   if($('#eTrack')) patch.track=$('#eTrack').value;
   if($('#eField')) patch.field=$('#eField').value;
   if($('#eVariety')) patch.variety=$('#eVariety').value;
+  if($('#eTrailer')) patch.trailer=$('#eTrailer').value.trim();
   hvEditSave(e,patch);
   if(('track' in patch && patch.track!==e.track) || ('field' in patch && patch.field!==e.field) || ('variety' in patch && patch.variety!==e.variety)) patch.split=null;   /* fixed by hand: no Edge split */
   if($('#eTons')){ var tv=$('#eTons').value.trim(), rv=$('#eTrs').value.trim(); patch.tons=tv===''?null:Number(tv); patch.trs=rv===''?null:Number(rv); var bv=$('#eBrix').value.trim(); patch.brix=bv===''?null:Number(bv); patch.trsFinal=$('#eFin').checked; }
@@ -2079,6 +2090,7 @@ function renderBoard(){
       var tag=isRestricted(t) ? allowedMills(t).join(' / ') : '', nd=truckNewDay(t,prev), isNew=!recent && nd, numNew=nd, numW=!!(p && p.w && recent), dim=!recent && !truckVisible(t,prev);
       var sub = recent ? (again ? 'Tap again to load again' : esc(timeOf(p.last))+(p.n>1?' · ×'+p.n:'')+(rt&&p.w?' · '+f1(p.tons)+' t':'')+(tag?' · '+esc(tag):'')) : (p ? '×'+p.n+' today' : (isNew?'New today':esc(tag)));
       if(!recent && p && p.hf && p.n===1) sub=esc(tr('Held from')+' '+dayShort(p.hf));   /* 2026-12-04 */
+      if(t.trailer && haulCfg(t.farm).trl) sub+=(sub?' · ':'')+esc(tr(trlWord(t.farm))+' '+t.trailer);   /* 2026-12-21 */
       return '<button type="button" class="num'+(rt?' route':(recent?' recent':''))+(again?' again':'')+'"'+(isNew?' style="border-color:'+newColor(t.farm)+';border-width:3px"':(dim?' style="opacity:.55"':''))+(rt?' style="'+(p.w ? millStyle(t.farm,p.mill)+';color:'+weighedColor(t.farm)+';text-shadow:0 0 2px rgba(0,0,0,.55)' : millStyle(t.farm,p.mill))+'"':'')+' data-act="log" data-id="'+esc(t.id)+'" data-n="'+(p?p.n:0)+'"'+off+' aria-label="Truck '+esc(t.no)+(tag?', goes to '+esc(tag):'')+(recent?(rt?', on the way, loaded at ':', just loaded at ')+esc(timeOf(p.last))+', tap twice to load again':(p?', loaded '+p.n+' time'+(p.n>1?'s':'')+' today':''))+'"><b'+(numNew?' style="background:'+newColor(t.farm)+';color:'+(numW?weighedColor(t.farm)+';text-shadow:0 0 2px rgba(0,0,0,.7)':'#0E1511')+';border-radius:8px;padding:0 12px"':'')+'>'+esc(t.no)+'</b><span>'+sub+'</span></button>';
     };
     var tile0=tile; tile=function(t,recent){ return hvTile(t,recent,tile0(t,recent)); };
@@ -2365,7 +2377,7 @@ function sbTiles(any, cut){ var per={}, now=Date.now(), routeMs=S.route*60000, p
   var inq=tqList(), all=farmTrucks().filter(function(t){ return !(lb[t.id]||[]).length && !(hvWagons(t.id)||[]).some(Boolean) && inq.indexOf(t.id)<0; }), here=all.filter(function(t){ return !(per[t.id] && now-per[t.id]<routeMs) && truckVisible(t,prev); });
   var h='<div class="sbpk"><div class="lbl">'+tr(any?'A truck pulled up: tap its number to put it in line':'Tap its number')+'</div>';
   h+=sbModeChips(cut);
-  var btn=function(t){ return '<button type="button" class="sbn" data-sbtap="'+esc(t.id)+'">'+esc(t.no)+'</button>'; };
+  var btn=function(t){ var tw=(t.trailer && haulCfg(t.farm).trl)?tr(trlWord(t.farm))+' '+t.trailer:''; return '<button type="button" class="sbn" data-sbtap="'+esc(t.id)+'"'+(tw?' aria-label="'+esc(tr('Truck')+' '+t.no+', '+tw)+'"':'')+'>'+esc(t.no)+(tw?'<small style="display:block;margin-top:3px;font:600 12px/1 var(--font-body);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)">'+esc((haulCfg(t.farm).trl==='wagon'?'W ':'T ')+t.trailer)+'</small>':'')+'</button>'; };   /* 2026-12-21: trailer under the truck number */
   if(!here.length) h+='<p class="small" style="margin:0">'+tr('No trucks waiting.')+'</p>';
   else if(mills.length>1) mills.concat(['']).forEach(function(m){ var list=here.filter(function(t){ var a=allowedMills(t), one=isRestricted(t) && a.length===1; return m ? (one && a[0]===m) : !one; });
       if(list.length) h+='<div class="sbnm"><span class="small">'+(m?'<span class="sw" style="background:'+millColor(S.farmId,m)+'"></span>'+esc(m):tr('Any mill'))+'</span><div class="sbns">'+list.map(btn).join('')+'</div></div>'; });
@@ -2378,7 +2390,7 @@ function sbPickRender(){ var p=S.sbPick; if(!p) return; var cut=hvRunNames(), pe
   var avail=farmTrucks().filter(function(t){ return !(per[t.id] && now-per[t.id]<routeMs); }), vis=p.all?avail:avail.filter(function(t){ return truckVisible(t,prev); }), mills=millsOf(S.farmId);
   var h='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Which truck is being loaded?')+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>';
   h+=sbModeChips(cut);
-  var btn=function(t){ var lb=(S.loadingBy||{})[t.id]||[]; return '<button type="button" class="num'+(lb.length?' recent':'')+'" data-sbtap="'+esc(t.id)+'"><b>'+esc(t.no)+'</b><span>'+(lb.length?tr('loading now'):(per[t.id]?'×'+S.loads.filter(function(l){ return l.truck===t.id && l.loadedAt; }).length+' '+tr('today'):''))+'</span></button>'; };
+  var btn=function(t){ var lb=(S.loadingBy||{})[t.id]||[]; return '<button type="button" class="num'+(lb.length?' recent':'')+'" data-sbtap="'+esc(t.id)+'"><b>'+esc(t.no)+'</b><span>'+(lb.length?tr('loading now'):(per[t.id]?'×'+S.loads.filter(function(l){ return l.truck===t.id && l.loadedAt; }).length+' '+tr('today'):''))+(t.trailer&&haulCfg(t.farm).trl?' · '+esc(tr(trlWord(t.farm))+' '+t.trailer):'')+'</span></button>'; };
   if(!vis.length) h+='<p class="small">'+tr('No trucks waiting.')+'</p>';
   else if(mills.length>1){ mills.concat(['']).forEach(function(m){ var list=vis.filter(function(t){ var a=allowedMills(t), one=isRestricted(t) && a.length===1; return m ? (one && a[0]===m) : !one; });
       if(list.length) h+='<div class="lbl" style="margin-top:10px">'+(m?'<span class="sw" style="background:'+millColor(S.farmId,m)+'"></span>'+esc(m):tr('Any mill'))+'</div><div class="grid">'+list.map(btn).join('')+'</div>'; }); }
@@ -5620,10 +5632,10 @@ function csvCell(v){ v=v==null?'':String(v); return /[",\n]/.test(v) ? '"'+v.rep
 async function exportCsv(){
   if(!S.dl || !S.farmId) return;
   var days=(S.report.mode!=='range' && S.report.mode!=='season' && S.report.sel ? [S.report.sel] : reportDays()).slice().reverse(), fn=farmName(S.farmId);
-  var lines=[['Date','Farm','Mill','Truck','Mill truck ID','Track','Field','Hauler','Loaded at','Logged by','Variety','Tons','TRS','TRS final','Brix','Ticket','Split (Edge 101)'].join(',')];
+  var lines=[['Date','Farm','Mill','Truck','Mill truck ID','Track','Field','Hauler','Trailer','Loaded at','Logged by','Variety','Tons','TRS','TRS final','Brix','Ticket','Split (Edge 101)'].join(',')];
   days.forEach(function(d){
     repLoads(d).filter(function(x){ return x.loadedAt; }).sort(function(a,b){ return a.loadedAt-b.loadedAt; }).forEach(function(x){
-      lines.push([d,fn,x.mill,x.no,millTruckNo(x.no,x.mill,x.farm||S.farmId),x.track,x.field,x.hauler,timeOf(x.loadedAt),x.loadedBy,x.variety,x.tons,x.trs,x.trsFinal?'yes':'',x.brix,x.ticket,(x.split&&x.split.length>1?x.split.map(function(p){ return [p.track,p.field,p.variety].filter(Boolean).join(' ')+' '+Math.round((p.share||0)*100)+'%'; }).join('; '):'')].map(csvCell).join(','));
+      lines.push([d,fn,x.mill,x.no,millTruckNo(x.no,x.mill,x.farm||S.farmId),x.track,x.field,x.hauler,x.trailer||'',timeOf(x.loadedAt),x.loadedBy,x.variety,x.tons,x.trs,x.trsFinal?'yes':'',x.brix,x.ticket,(x.split&&x.split.length>1?x.split.map(function(p){ return [p.track,p.field,p.variety].filter(Boolean).join(' ')+' '+Math.round((p.share||0)*100)+'%'; }).join('; '):'')].map(csvCell).join(','));
     });
   });
   var slug=fn.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'farm';
@@ -5885,11 +5897,11 @@ function renderAll_(){
 async function exportCombCsv(){
   if(!S.dl) return;
   var days=combDays().slice().reverse();
-  var lines=[['Date','Farm','Mill','Truck','Mill truck ID','Track','Field','Hauler','Loaded at','Logged by','Variety','Tons','TRS','TRS final','Brix','Ticket','Split (Edge 101)'].join(',')];
+  var lines=[['Date','Farm','Mill','Truck','Mill truck ID','Track','Field','Hauler','Trailer','Loaded at','Logged by','Variety','Tons','TRS','TRS final','Brix','Ticket','Split (Edge 101)'].join(',')];
   days.forEach(function(d){
     S.farms.forEach(function(f){
       combRows(f.id,d).sort(function(a,b){ return a.loadedAt-b.loadedAt; }).forEach(function(x){
-        lines.push([d,f.name,x.mill,x.no,millTruckNo(x.no,x.mill,f.id),x.track,x.field,x.hauler,timeOf(x.loadedAt),x.loadedBy,x.variety,x.tons,x.trs,x.trsFinal?'yes':'',x.brix,x.ticket,(x.split&&x.split.length>1?x.split.map(function(p){ return [p.track,p.field,p.variety].filter(Boolean).join(' ')+' '+Math.round((p.share||0)*100)+'%'; }).join('; '):'')].map(csvCell).join(','));
+        lines.push([d,f.name,x.mill,x.no,millTruckNo(x.no,x.mill,f.id),x.track,x.field,x.hauler,x.trailer||'',timeOf(x.loadedAt),x.loadedBy,x.variety,x.tons,x.trs,x.trsFinal?'yes':'',x.brix,x.ticket,(x.split&&x.split.length>1?x.split.map(function(p){ return [p.track,p.field,p.variety].filter(Boolean).join(' ')+' '+Math.round((p.share||0)*100)+'%'; }).join('; '):'')].map(csvCell).join(','));
       });
     });
   });
@@ -6037,6 +6049,8 @@ function renderQuick(){
   $('#missed').hidden=!S.missed;
   if(!ok) S.lists=false;
   $('#lists').hidden=!S.lists; if(S.lists) renderLists();
+  var tlb=$('#trlBtn'); if(tlb){ var tlc=S.farmId?haulCfg(S.farmId).trl:''; tlb.hidden=!(tlc && S.canWrite); tlb.textContent=tr(trlWord(S.farmId)+' numbers'); }
+  if(S.farmId && isLead() && !S.home && !haulCfg(S.farmId).at && $('#sheetWrap').hidden && lsGet('haulAsk_'+S.farmId)!==today()){ lsSet('haulAsk_'+S.farmId, today()); var hfa=S.farmId; setTimeout(function(){ if(S.farmId===hfa && $('#sheetWrap').hidden) haulSetup(hfa); }, 600); }   /* 2026-12-21: a grower's first look: the hauling questions (once a day until answered) */
   var et=$('#editToggle'); et.textContent=S.boardEdit?'Done editing':'Edit trucks and mills'; et.setAttribute('aria-pressed',S.boardEdit?'true':'false');
   if(S.quick && S.quick.id){ var t=truckById(S.quick.id); if(!t){ S.quick=null; $('#quick').hidden=true; } }
   if(S.quick) $('#qDel').textContent = confirmKey==='qDel:'+S.quick.id ? 'Tap again to remove' : 'Remove truck';
@@ -6327,6 +6341,10 @@ document.addEventListener('click', function(e){
       dref(up).delete().then(function(){ toast('Load removed'); }).catch(fail); break;
     case 'editLoad': openEdit(el.getAttribute('data-id')); break;
     case 'closeSheet': closeEdit(); break;
+    case 'trlSheet': trlSheet(); break;
+    case 'trlSave': trlSave(); break;
+    case 'haulSetup': haulSetup(el.getAttribute('data-farm')||S.farmId); break;
+    case 'haulSave': haulSave(); break;
     case 'saveEdit': saveEdit(); break;
     case 'deleteLoad': deleteLoad(); break;
     case 'listMill': S.listMill=el.getAttribute('data-v'); last.board=''; schedule(); break;
@@ -6556,6 +6574,34 @@ document.addEventListener('submit', function(e){
    load keeps which harvester and field each wagon came from (load.dumps). */
 var HV_WAGONS=false;   /* wagon boxes, waiting wagons and weigh wagon: set per farm in Setup (Trucks and wagons) */
 /* 2026-11-26: each farm picks how trucks are logged: one tap ('tap1'), tap each wagon ('triangle'), or the Edge 101 fills the wagons ('auto') */
+/* 2026-12-21: hauling setup (each grower answers once): trucks or tractors, a trailer (or tractor wagon) number on each
+   truck that goes on every load until it is changed, and whether cane is piled on the ground (pile tracking comes later) */
+function haulCfg(fid){ var f=farmById(fid)||{}, h=f.haul||{}; return { trl:(h.trl==='trailer'||h.trl==='wagon')?h.trl:'', how:h.how==='tractor'?'tractor':'truck', pile:!!h.pile, wpt:Number(h.wpt)||0, at:Number(h.at)||0 }; }
+function trlWord(fid){ return haulCfg(fid).trl==='wagon'?'Wagon':'Trailer'; }
+function trlSheet(){ var fid=S.farmId, w=trlWord(fid), T=farmTrucks();
+  closeEdit(); $('#sheetWrap').hidden=false;
+  $('#sheet').innerHTML='<div class="sheet-head"><h2 id="sheetTitle">'+tr(w+' numbers')+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>'+
+    '<p class="small">'+tr('Type the number each truck is pulling now. It goes on every load until you change it.')+'</p>'+
+    '<div class="col" style="gap:8px">'+T.map(function(t){ return '<label class="f" style="flex-direction:row;align-items:center;gap:10px"><b style="min-width:80px">'+tr('Truck')+' '+esc(t.no)+'</b><input data-trlin="'+esc(t.id)+'" inputmode="numeric" autocomplete="off" value="'+esc(t.trailer||'')+'" style="flex:1"></label>'; }).join('')+'</div>'+
+    '<div style="margin-top:12px"><button class="btn primary" type="button" data-act="trlSave">'+tr('Save')+'</button></div>'+
+    (isLead()?'<p class="small" style="margin-top:10px"><button class="btn ghost sm" type="button" data-act="haulSetup">'+tr('Hauling setup')+'</button></p>':''); }
+async function trlSave(){ var ch=[]; [].forEach.call(document.querySelectorAll('[data-trlin]'),function(el){ var t=truckById(el.getAttribute('data-trlin')), v=el.value.trim(); if(t && String(t.trailer||'')!==v) ch.push([t,v]); });
+  try{ for(var i=0;i<ch.length;i++){ await dref('trucks/'+ch[i][0].id).update({ trailer:ch[i][1] }); ch[i][0].trailer=ch[i][1]; } toast(tr('Saved.')); closeEdit(); last.board=''; schedule(); }catch(e){ fail(e); } }
+function haulSetup(fid){ fid=fid||S.farmId; var c=haulCfg(fid), f=farmById(fid)||{};
+  closeEdit(); $('#sheetWrap').hidden=false; S.haulFid=fid;
+  var opt=function(name,val,cur,label){ return '<label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="radio" name="'+name+'" value="'+val+'"'+(cur===val?' checked':'')+'>'+esc(tr(label))+'</label>'; };
+  $('#sheet').innerHTML='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Hauling setup')+' · '+esc(f.name||'')+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>'+
+    '<p class="small">'+tr('A few questions so the Board shows only what you use. You can change them later.')+'</p>'+
+    '<div class="lbl">'+tr('How does your cane go to the mill?')+'</div>'+opt('hHow','truck',c.how,'Trucks')+opt('hHow','tractor',c.how,'Tractors pulling wagons')+
+    '<div class="lbl" style="margin-top:10px">'+tr('Do the trailers (or wagons) change from trip to trip?')+'</div>'+opt('hTrl','',c.trl,'No: no number needed')+opt('hTrl','trailer',c.trl,'Yes: log a trailer number')+opt('hTrl','wagon',c.trl,'Yes: log a tractor wagon number')+
+    '<label class="f" style="margin-top:10px">'+tr('Field wagons per truck')+'<select id="hWpt">'+[0,2,3,4,5,6].map(function(k){ return '<option value="'+k+'"'+(c.wpt===k?' selected':'')+'>'+(k?k:tr('Not sure'))+'</option>'; }).join('')+'</select></label>'+
+    '<div class="lbl" style="margin-top:10px">'+tr('Do you dump cane in a pile on the ground before it goes on trucks?')+'</div>'+opt('hPile','no',c.pile?'yes':'no','No')+opt('hPile','yes',c.pile?'yes':'no','Yes')+
+    '<p class="small">'+tr('Pile tracking is coming. Your answer tells us to turn it on for you.')+'</p>'+
+    '<p class="small">'+tr('Harvesters and mills: add them on the Board (Edit trucks and mills).')+'</p>'+
+    '<div style="margin-top:12px"><button class="btn primary" type="button" data-act="haulSave">'+tr('Save')+'</button></div>'; }
+async function haulSave(){ var fid=S.haulFid||S.farmId, f=farmById(fid); if(!f) return; var g=function(n){ var el=document.querySelector('input[name="'+n+'"]:checked'); return el?el.value:''; };
+  var h={ how:g('hHow')||'truck', trl:g('hTrl'), pile:g('hPile')==='yes', wpt:Number(($('#hWpt')||{}).value)||0, at:Date.now(), by:byName() }, before=f.haul;
+  f.haul=h; try{ await dref('farms/'+fid).update({ haul:h }); toast(tr('Saved.')); closeEdit(); SET_SIG=''; last.board=''; last.farms=''; schedule(); }catch(e){ f.haul=before; fail(e); } }
 function wagCfg(fid){ var f=farmById(fid)||{}, w=f.wagons||{}, n=Number(w.n)||3; return { mode:(w.mode==='triangle'||w.mode==='auto')?w.mode:'tap1', n:Math.max(2,Math.min(4,n)), fill:w.fill==='pick'?'pick':'oldest', send:['tap','0','2','5','10'].indexOf(String(w.send))>=0?String(w.send):'5' }; }
 /* 2026-11-26: the truck loading now that still has room (pick mode: the wagons tapped go in it) */
 function wagRoomTruck(){ var ids=Object.keys(S.loadingBy||{}).filter(function(k){ return (S.loadingBy[k]||[]).length; });
@@ -7976,6 +8022,7 @@ var ES = {
   'no recorder':'sin registrador',
   'recorders short':'registradores incompletos',
   'Not saved: truck':'No se guardó: el camión',
+  'Trailer numbers':'Números de remolque','Wagon numbers':'Números de carreta','Trailer':'Remolque','Wagon':'Carreta','Trailer number':'Número de remolque','Wagon number':'Número de carreta','Type the number each truck is pulling now. It goes on every load until you change it.':'Escriba el número que jala cada camión ahora. Va en cada carga hasta que lo cambie.','Hauling setup':'Cómo acarrea','A few questions so the Board shows only what you use. You can change them later.':'Unas preguntas para que el Tablero muestre solo lo que usa. Las puede cambiar después.','How does your cane go to the mill?':'¿Cómo va su caña al molino?','Trucks':'Camiones','Tractors pulling wagons':'Tractores jalando carretas','Do the trailers (or wagons) change from trip to trip?':'¿Los remolques (o carretas) cambian de un viaje a otro?','No: no number needed':'No: no hace falta número','Yes: log a trailer number':'Sí: anotar el número de remolque','Yes: log a tractor wagon number':'Sí: anotar el número de carreta del tractor','Field wagons per truck':'Carretas del campo por camión','Not sure':'No sé','Do you dump cane in a pile on the ground before it goes on trucks?':'¿Vacía la caña en una pila en el suelo antes de cargarla en camiones?','Pile tracking is coming. Your answer tells us to turn it on for you.':'El control de pilas viene pronto. Su respuesta nos dice que lo prendamos para usted.','Harvesters and mills: add them on the Board (Edit trucks and mills).':'Cosechadoras y molinos: agréguelos en el Tablero (Editar camiones y molinos).','Off':'Apagado','Trailer number on each truck':'Número de remolque en cada camión','Tractor wagon number':'Número de carreta del tractor',
   'Day cut':'Día de corte','Last 7 days':'Últimos 7 días','Cut that day':'Cortado ese día','Cut another day':'Cortado otro día','Field color: the last day it was cut.':'Color del campo: el último día que se cortó.','Older':'Antes','Lines: where each machine cut on':'Líneas: dónde cortó cada máquina el','No machine paths for':'No hay caminos de las máquinas para','No trucks logged yet this harvest.':'Todavía no hay camiones registrados esta zafra.',
   'left at':'salió a las','Pick the truck that is here.':'Escoja el camión que está aquí.','Load deleted. Its wagons went back in line.':'Carga borrada. Sus carretas volvieron a la fila.',
   'already has':'ya tiene',
@@ -8388,7 +8435,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-20.1', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-21.1', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
