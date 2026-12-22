@@ -1263,7 +1263,8 @@ document.addEventListener('change', function(e){
 document.addEventListener('visibilitychange', function(){ if(document.hidden){ S.hiddenAt=Date.now(); return; } if(S.authed && !S.pending){ if(S.hiddenAt && Date.now()-S.hiddenAt>20*60000){ S.farmTouched=false; if(ftApplyMain()) toast('Back on your main farm, '+farmName(ftMain())+'.'); } poke(); schedule(); setTimeout(toolsRefresh,300); } });
 function col(p){ return collection(p); }
 function dref(p){ return docRef(p); }
-function docs(snap){ return snap.docs.map(function(d){ var o=Object.assign({}, d.data()); o.id=d.id; return o; }); }
+/* 2026-12-22.3: the CM5 box's acres cut (statAcres) count like every other recorder's (cutAcres), everywhere */
+function docs(snap){ return snap.docs.map(function(d){ var o=Object.assign({}, d.data()); o.id=d.id; if(o.statAcres!=null && o.cutAcres==null) o.cutAcres=o.statAcres; return o; }); }
 
 var subscribed=false;
 function subscribe(){
@@ -8541,7 +8542,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-22.2', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-22.3', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -8886,7 +8887,10 @@ function ftAgg(farm, groups){
   sess.forEach(function(r){ if(!r.edge) return; var k=ftKey(r.track, r.field); if(!byKey[k]){ var o2=find(r.track, r.field); if(!o2) return; k=o2.key; } (SS[k]=SS[k]||[]).push(r); });
   var act={}, hk=farm===S.farmId?Object.keys(S.harv||{}):[];
   hk.forEach(function(k){ var h=S.harv[k]; if(h && h.session && !h.closed){ act[h.session]=1; (h.more||[]).forEach(function(m){ if(m && m.session) act[m.session]=1; }); } });
-  var isOpen=function(r){ return !r.closedAt && (!hk.length || !!act[r.id]); };   /* left for another field = closed */
+  /* 2026-12-22.3: several fields cut together in one record (Columbia 81 to 84) stay open, each on its path, until the machine closes the
+     record or starts the next one. Before, moving over to the next field counted the whole field just left. */
+  var curR={}; sess.forEach(function(r){ if(act[r.id] && r.rec) curR[hvKey(r.harvester)+'|'+r.rec]=1; });
+  var isOpen=function(r){ return !r.closedAt && (!hk.length || !!act[r.id] || (!!r.rec && !!curR[hvKey(r.harvester)+'|'+r.rec])); };
   var dOf=function(ms){ return ms?ymd(new Date(ms)):''; };
   /* loads with no field on them: the fields cut that day, else the fields a machine had open that day */
   var W0=JSON.parse(JSON.stringify(dayW));
@@ -8924,7 +8928,7 @@ function ftAgg(farm, groups){
       var dl=Object.keys(a.days).sort(); if(has && CV.day && dl[dl.length-1]<=CV.day){ a.noMap=true; a.cutAc=0; a.ac=full; noMap.n++; noMap.tons+=a.tw||0; return; }
     }
     if(!ss.length){ a.cutAc=has?full:0; a.ac=full; return; }
-    if(ss.some(isOpen)){ a.st='open'; a.cutAc=Math.min(full,path); a.ac=path>0?Math.min(full,path):full; return; }
+    if(ss.some(isOpen) && path<0.9*full){ a.st='open'; a.cutAc=Math.min(full,path); a.ac=path>0?Math.min(full,path):full; return; }
     a.st='closed';
     /* only touched in passing (under 15% of it, and its tons fit that little ground): the path's acres. Otherwise the whole field. */
     if(path>=0.15*full || (path===0 && has) || (path>0 && a.tw/path>70)){ a.cutAc=full; a.ac=full; }

@@ -12,7 +12,7 @@ Vercel, with Supabase for the database and sign-in.
   cutting had both machines' tons over one machine's acres.
 - **Fields cut together in one record** (Columbia 81 to 84) each count what the machines have cut so far, until the record is
   closed or 90% is cut. Before, moving over to the next field counted all of the one just left.
-- No database changes. Spanish: no new words. Preview: `index-2026-12-22.3.html`.
+- No database changes. Spanish: no new words. Preview: `index-2026-12-22.3.html`. **Live** as `index.html` on 22 Dec 2026.
 
 ## Build 2026-12-22.2: one set of Map buttons with the days, a Harvesters layer, rows cut twice
 
