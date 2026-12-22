@@ -5,6 +5,15 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-22.3: the CM5 box's acres count
+
+- **Acres cut from the CM5 box** (harvester 12) count the same as every other recorder's: on the Map (acres cut, tons per
+  acre, Numbers), a field's details and Live. Before, they came in but were not used, so a field both machines were
+  cutting had both machines' tons over one machine's acres.
+- **Fields cut together in one record** (Columbia 81 to 84) each count what the machines have cut so far, until the record is
+  closed or 90% is cut. Before, moving over to the next field counted all of the one just left.
+- No database changes. Spanish: no new words. Preview: `index-2026-12-22.3.html`.
+
 ## Build 2026-12-22.2: one set of Map buttons with the days, a Harvesters layer, rows cut twice
 
 - **One set of buttons on the Map**, the ones over the map (Harvest, Machine, Quality, Field). The Breakdown card under
