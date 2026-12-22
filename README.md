@@ -7,8 +7,8 @@ Vercel, with Supabase for the database and sign-in.
 
 ## Build 2026-12-22.1: Start next day
 
-- **Start next day** button on the Board, beside *Start fresh* (admin and manager). It is solid when
-  wagons are on the line and no truck has been sent yet today.
+- **Start next day** button on the Board, beside *Start fresh* (admin and manager). The line still
+  carries over to the next day by itself: this is only for a morning when it is not right.
 - **Tap the wagons still loaded from yesterday**, or **type a wagon number**. If the wagon is already on
   a truck, it says which truck and when. If both machines have that number, both show. If the recorder
   never sent it, add it by hand for its machine (it goes on the line as a hand wagon, with no number or tons).

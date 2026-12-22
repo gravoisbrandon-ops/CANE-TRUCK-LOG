@@ -2342,7 +2342,7 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
   /* 4. the administrator and managers: Undo and Start fresh */
   if(lead){ var u=S.wundo;
     h+='<div class="sbfix">'+(u?'<button type="button" class="btn sm" data-act="sbUndo" style="background:#8a5a00;border-color:#8a5a00;color:#fff">↩ '+tr('Undo')+': '+esc(u.what||'')+(u.by?' · '+esc(u.by):'')+(u.at?' · '+esc(timeOf(u.at)):'')+'</button>':'')+
-      '<button type="button" class="btn '+(ndDue()?'':'ghost ')+'sm" data-act="ndOpen">'+tr('Start next day')+'</button>'+
+      '<button type="button" class="btn ghost sm" data-act="ndOpen">'+tr('Start next day')+'</button>'+
       '<button type="button" class="btn ghost sm" data-act="sfOpen">'+tr('Start fresh')+'</button></div>'; }
   /* 5. sent today: just the record */
   var L=rsDayLoads().slice().reverse(), shown=S.sbAll?L:L.slice(0,6);
@@ -2527,7 +2527,6 @@ async function sfDo(){ if(!S.sf || S.sf.busy) return; S.sf.busy=true;
   catch(e){ if(S.sf) S.sf.busy=false; sbFail(e); return; }
   S.missSig=''; undoInfo(); if(typeof missCheck==='function') missCheck(); poke(); FT.wagCache=null; last.board=''; schedule(); }
 /* Start next day (2026-12-22): keep only the wagons still loaded from yesterday (tap them, or type a number), clear the rest */
-function ndDue(){ return !rsDayLoads().length && waitList().length>0; }   /* nothing sent yet today and wagons on the line */
 async function ndOpen(){ if(!S.canWrite || needName() || !isLead()) return; S.edit=null; S.hv=null; S.wgEdit=null; var nd=S.nd={ busy:true, w:[], on:[], sel:{}, add:[], q:'' }; $('#sheetWrap').hidden=false; ndRender();
   try{ var r=await rpc('wag_next_info',{ p_farm:S.farmId }); if(S.nd!==nd) return; nd.w=(r&&r.w)||[]; nd.on=(r&&r.on)||[]; nd.busy=false; ndRender(); }
   catch(e){ if(S.nd===nd) closeEdit(); ndFail(e); } }
