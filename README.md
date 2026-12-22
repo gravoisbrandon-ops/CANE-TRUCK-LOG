@@ -5,6 +5,20 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-22.1: Start next day
+
+- **Start next day** button on the Board, beside *Start fresh* (admin and manager). It is solid when
+  wagons are on the line and no truck has been sent yet today.
+- **Tap the wagons still loaded from yesterday**, or **type a wagon number**. If the wagon is already on
+  a truck, it says which truck and when. If both machines have that number, both show. If the recorder
+  never sent it, add it by hand for its machine (it goes on the line as a hand wagon, with no number or tons).
+- Then *Start the day with N wagons*: those stay on the line, oldest first, and every other wagon comes
+  off the Board. Trucks already sent stay on the log. **Undo** puts it all back for 3 hours.
+- Database: `next-day.sql` (already run on 22 Dec 2026). Adds `wag_next_info` and `wag_next_day`, and one
+  step in `wag_undo_last`.
+- Includes the PDF changes of build 2026-12-21.3.
+- Preview: `index-2026-12-22.1.html`. Spanish: all new words.
+
 ## Build 2026-12-21.3: the Cane Track PDF in reading order, tables kept whole
 
 - **New order** of the Cane Track (Season) PDF: *Season to date* (now with that heading, then the
