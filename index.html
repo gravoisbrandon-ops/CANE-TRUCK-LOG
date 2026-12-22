@@ -1772,7 +1772,7 @@ function openEdit(id){
   renderEdit(true);
   var s=document.querySelector('#sheet .close'); if(s) s.focus();
 }
-function closeEdit(){ S.rs=null; S.sbPick=null; S.sbW=null; S.sf=null; S.sbWho=null; S.trkS=null; S.edit=null; S.hv=null; S.wgEdit=null; S.wq=null; S.wgPick=null; S.wtPick=null; $('#sheetWrap').hidden=true; $('#sheet').innerHTML=''; }
+function closeEdit(){ S.rs=null; S.sbPick=null; S.sbW=null; S.sf=null; S.nd=null; S.sbWho=null; S.trkS=null; S.edit=null; S.hv=null; S.wgEdit=null; S.wq=null; S.wgPick=null; S.wtPick=null; $('#sheetWrap').hidden=true; $('#sheet').innerHTML=''; }
 function renderEdit(force){
   if(!S.edit) return;
   var exists=S.loads.some(function(l){ return l.id===S.edit.id; });
@@ -2342,6 +2342,7 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
   /* 4. the administrator and managers: Undo and Start fresh */
   if(lead){ var u=S.wundo;
     h+='<div class="sbfix">'+(u?'<button type="button" class="btn sm" data-act="sbUndo" style="background:#8a5a00;border-color:#8a5a00;color:#fff">↩ '+tr('Undo')+': '+esc(u.what||'')+(u.by?' · '+esc(u.by):'')+(u.at?' · '+esc(timeOf(u.at)):'')+'</button>':'')+
+      '<button type="button" class="btn ghost sm" data-act="ndOpen">'+tr('Start next day')+'</button>'+
       '<button type="button" class="btn ghost sm" data-act="sfOpen">'+tr('Start fresh')+'</button></div>'; }
   /* 5. sent today: just the record */
   var L=rsDayLoads().slice().reverse(), shown=S.sbAll?L:L.slice(0,6);
@@ -2524,6 +2525,50 @@ function sfOpen(){ if(!S.canWrite || needName() || !isLead()) return; S.edit=nul
 async function sfDo(){ if(!S.sf || S.sf.busy) return; S.sf.busy=true;
   try{ var m=await rpc('wag_start_fresh',{ p_farm:S.farmId }); S.wag={}; S.loadingBy={}; S.loadingWho={}; S.loadingMine={}; S.loadingTruck=''; S.carry=null; S.missing=[]; toast(String(m||tr('Cleared.'))); closeEdit(); }
   catch(e){ if(S.sf) S.sf.busy=false; sbFail(e); return; }
+  S.missSig=''; undoInfo(); if(typeof missCheck==='function') missCheck(); poke(); FT.wagCache=null; last.board=''; schedule(); }
+/* Start next day (2026-12-22): keep only the wagons still loaded from yesterday (tap them, or type a number), clear the rest */
+async function ndOpen(){ if(!S.canWrite || needName() || !isLead()) return; S.edit=null; S.hv=null; S.wgEdit=null; var nd=S.nd={ busy:true, w:[], on:[], sel:{}, add:[], q:'' }; $('#sheetWrap').hidden=false; ndRender();
+  try{ var r=await rpc('wag_next_info',{ p_farm:S.farmId }); if(S.nd!==nd) return; nd.w=(r&&r.w)||[]; nd.on=(r&&r.on)||[]; nd.busy=false; ndRender(); }
+  catch(e){ if(S.nd===nd) closeEdit(); ndFail(e); } }
+function ndFail(e){ if(/Could not find the function|wag_next_/.test(String(e&&e.message))) toast(tr('Run next-day.sql in Supabase first.')); else if(/wagons changed since/.test(String(e&&e.message))) toast(tr('The wagons changed since this opened. Close it and open it again.')); else fail(e); }
+function ndNo(x){ return wgNo({ wid:x.wid }); }
+function ndBtn(x){ var on=!!S.nd.sel[x.key], c=hvColor(x.h), no=ndNo(x), sub=[x.t?f1(Number(x.t))+' t':'', x.field||'', x.at?timeOf(Number(x.at)):''].filter(Boolean).join(' · ');
+  return '<button type="button" data-ndk="'+esc(x.key)+'" aria-pressed="'+on+'" style="min-height:62px;padding:6px 8px;border-radius:10px;text-align:left;border:3px solid '+c+';background:'+(on?c:'#fff')+';color:'+(on?'#fff':'#172536')+'"><b style="font-size:20px;display:block">'+(on?'✓ ':'')+esc(hvCode(x.h))+(no?' #'+esc(no):'')+'</b><span style="font-size:13px">'+esc(sub)+(x.src==='truck'?' · '+tr('in a truck'):x.src==='held'?' · '+tr('set aside'):'')+'</span></button>'; }
+function ndList(){ var nd=S.nd; return nd.w.filter(function(x){ return x.src!=='off' || nd.sel[x.key]; }); }
+function ndFindHtml(){ var nd=S.nd, q=nd.q; if(!q) return '';
+  var hit=nd.w.filter(function(x){ return ndNo(x).replace(/b$/,'')===q; }), on=nd.on.filter(function(o){ return wgNo({ wid:o.wid }).replace(/b$/,'')===q; }), h='';
+  if(hit.length) h+='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px">'+hit.map(ndBtn).join('')+'</div>';
+  if(on.length) h+='<p class="small" style="margin:8px 0 0">'+on.map(function(o){ return '<b>'+esc(hvCode(String(o.wid).split('/')[0]))+' #'+esc(q)+'</b> '+tr('is already on truck')+' '+esc(o.no||'?')+(o.at?' · '+esc(timeOf(Number(o.at))):''); }).join('<br>')+'</p>';
+  if(!hit.length){ if(!on.length) h+='<p class="small" style="margin:8px 0 0">'+tr('The recorder has no wagon with that number. Add it by hand:')+'</p>';
+    if(!on.length) h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'+harvOf(S.farmId).map(function(hn){ return '<button type="button" class="btn sm" data-ndadd="'+esc(hn)+'" style="background:'+hvColor(hn)+';border-color:'+hvColor(hn)+';color:#fff">+ '+esc(hvCode(hn))+' #'+esc(q)+'</button>'; }).join('')+'</div>'; }
+  return h; }
+function ndCount(){ return Object.keys(S.nd.sel).length+S.nd.add.length; }
+function ndGo(){ var n=ndCount(); return n?tr('Start the day with')+' '+n+' '+tr(n===1?'wagon':'wagons'):tr('Start with no wagons'); }
+function ndBody(){ var nd=S.nd, L=ndList();
+  return (L.length||nd.add.length?'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+L.map(ndBtn).join('')+
+      nd.add.map(function(a,i){ return '<button type="button" data-ndrm="'+i+'" aria-pressed="true" style="min-height:62px;padding:6px 8px;border-radius:10px;text-align:left;border:3px solid '+hvColor(a.h)+';background:'+hvColor(a.h)+';color:#fff"><b style="font-size:20px;display:block">✓ '+esc(hvCode(a.h))+' #'+esc(a.no)+'</b><span style="font-size:13px">'+tr('by hand')+'</span></button>'; }).join('')+'</div>'
+    :'<p>'+tr('No wagons on the line.')+'</p>'); }
+function ndRender(){ var nd=S.nd; if(!nd) return;
+  $('#sheet').innerHTML='<div class="sheet-head"><h2 id="sheetTitle">'+tr('Start next day')+'</h2><button class="close" type="button" data-act="closeSheet" aria-label="Close">&times;</button></div>'+
+    (nd.busy?'<p class="small">'+tr('Loading…')+'</p>':
+    '<p style="margin-top:0"><b>'+tr('Tap the wagons still loaded from yesterday.')+'</b></p><div id="ndBody">'+ndBody()+'</div>'+
+    '<label class="f" style="margin-top:12px">'+tr('Or type a wagon number')+'<input id="ndQ" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="'+esc(nd.q)+'" style="font-size:22px"></label><div id="ndFind">'+ndFindHtml()+'</div>'+
+    '<p class="small" style="margin-top:12px">'+tr('Wagons you do not pick come off the Board. Trucks already sent stay on the log, so a truck that dumps today is safe. Undo puts it all back.')+'</p>'+
+    '<div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="ndGo" type="button" data-act="ndDo">'+ndGo()+'</button><button class="btn ghost" type="button" data-act="closeSheet">'+tr('Cancel')+'</button></div>'); }
+function ndPaint(){ if(!S.nd || !$('#ndBody')) return; $('#ndBody').innerHTML=ndBody(); $('#ndFind').innerHTML=ndFindHtml(); $('#ndGo').textContent=ndGo(); }
+document.addEventListener('input',function(e){ if(e.target && e.target.id==='ndQ' && S.nd){ S.nd.q=e.target.value.replace(/\D/g,'').replace(/^0+/,''); $('#ndFind').innerHTML=ndFindHtml(); } });
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-ndk],[data-ndadd],[data-ndrm]'); if(!b || !S.nd || S.nd.busy) return; e.preventDefault(); var nd=S.nd, clr=function(){ nd.q=''; var i=$('#ndQ'); if(i) i.value=''; };
+  if(b.hasAttribute('data-ndk')){ var k=b.getAttribute('data-ndk'), found=!!b.closest('#ndFind'); if(nd.sel[k]) delete nd.sel[k]; else { nd.sel[k]=1; if(found) clr(); } }
+  else if(b.hasAttribute('data-ndadd')){ var h=b.getAttribute('data-ndadd'); if(nd.q && !nd.add.some(function(a){ return a.h===h && a.no===nd.q; })) nd.add.push({ h:h, no:nd.q }); clr(); }
+  else nd.add.splice(Number(b.getAttribute('data-ndrm')),1);
+  ndPaint(); });
+async function ndDo(){ var nd=S.nd; if(!nd || nd.busy) return;
+  if(!ndCount() && !confirmTap('ndzero')){ toast(tr('No wagons picked. Tap again to clear them all.')); return; }
+  nd.busy=true;
+  try{ var r=await rpc('wag_next_day',{ p_farm:S.farmId, p_keep:Object.keys(nd.sel), p_add:nd.add.map(function(a){ return { h:a.h }; }) });
+    S.wag={}; S.loadingBy={}; S.loadingWho={}; S.loadingMine={}; S.loadingTruck=''; S.carry=null; S.missing=[]; closeEdit();
+    toast(tr('Ready for today')+': '+(r&&r.kept||0)+' '+tr('wagons')+' '+tr('on the line')+(r&&r.cleared?' · '+r.cleared+' '+tr('taken off'):'')); }
+  catch(e){ nd.busy=false; ndFail(e); return; }
   S.missSig=''; undoInfo(); if(typeof missCheck==='function') missCheck(); poke(); FT.wagCache=null; last.board=''; schedule(); }
 async function sbUndo(){ var u=S.wundo; if(!u || !S.canWrite || needName() || !isLead()) return;
   if(!confirmTap('sbundo')){ toast(tr('Tap again to undo')+': '+(u.what||'')+(u.by?' · '+u.by:'')); return; }
@@ -3485,9 +3530,27 @@ function pdfBuild(title, sub, secs, landscape){
   np();
   txt(M,y+14,pdfT(title),true,18,0); y+=24;
   txt(M,y+8,pdfT(sub+'  ·  made '+new Date().toLocaleString([],{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})),false,9,0.35); y+=20;
-  secs.forEach(function(sc){
+  /* 2026-12-21 (.3): a heading stays on the page with its notes and its whole table (not split over two pages), when they fit on one */
+  var tblLay=function(sc){
+    var n=sc.head.length, head=sc.head.map(pdfT), rows=sc.rows.map(function(r){ return r.map(pdfT); }), fs=8.5, pad=4, lh=11, maxw=[], minw=[], cw=[];
+    for(var c=0;c<n;c++){ var all=[head[c]].concat(rows.map(function(r){ return r[c]||''; })), mx=0, mn=0; all.forEach(function(t){ mx=Math.max(mx,pdfW(t,true,fs)); t.split(' ').forEach(function(w){ mn=Math.max(mn,pdfW(w,true,fs)); }); }); maxw.push(mx+2*pad); minw.push(Math.min(mn+2*pad,mx+2*pad)); }
+    var sumMax=maxw.reduce(function(a,b){ return a+b; },0), sumMin=minw.reduce(function(a,b){ return a+b; },0);
+    if(sumMax<=CW){ for(var c2=0;c2<n;c2++) cw.push(maxw[c2]+(CW-sumMax)*maxw[c2]/sumMax); }
+    else if(sumMin>=CW){ for(var c3=0;c3<n;c3++) cw.push(minw[c3]*CW/sumMin); }
+    else { var extra=CW-sumMin, want=sumMax-sumMin; for(var c4=0;c4<n;c4++) cw.push(minw[c4]+extra*(maxw[c4]-minw[c4])/want); }
+    var rh=function(cells){ return Math.max.apply(null,cells.map(function(t,i){ return pdfWrap(t||'',true,fs,cw[i]-2*pad).length; }))*lh+2*pad; };
+    var tot=rh(head)+(rows.length?rows.reduce(function(a,r){ return a+rh(r); },0):16)+14;
+    return { cw:cw, total:tot };
+  };
+  var keepOf=function(i){
+    var k=35;
+    for(var j=i+1;j<secs.length && secs[j].h==null;j++){ var x=secs[j];
+      if(x.head) k+=tblLay(x).total; else if(x.p!=null) k+=pdfWrap(pdfT(x.p),false,8.5,CW).length*11+4; else if(x.stats) k+=16*Math.ceil(x.stats.length/2)+6; else if(x.img) k+=(x.hh||240)+8; }
+    return k<=PH-2*M-14-40 ? k : 40;
+  };
+  secs.forEach(function(sc, si){
     if(sc.img){ var iw=sc.w||240, ih=sc.hh||240; need(ih+6); imgs.push(sc.img); ops.push('q '+iw+' 0 0 '+ih+' '+M+' '+(PH-y-ih).toFixed(2)+' cm /Im'+(imgs.length-1)+' Do Q'); y+=ih+8; }
-    else if(sc.h!=null){ need(Math.max(40,sc.keep||0)); y+=14; txt(M,y+10,pdfT(sc.h),true,11,0); y+=15; rect(M,y,CW,0.6,[0.8,0.82,0.8]); y+=6; }
+    else if(sc.h!=null){ need(Math.max(40,sc.keep||0,keepOf(si))); y+=14; txt(M,y+10,pdfT(sc.h),true,11,0); y+=15; rect(M,y,CW,0.6,[0.8,0.82,0.8]); y+=6; }
     else if(sc.p!=null){ var ls=pdfWrap(pdfT(sc.p),false,8.5,CW); ls.forEach(function(l){ need(12); txt(M,y+9,l,false,8.5,0.35); y+=11; }); y+=4; }
     else if(sc.stats){
       var colW=CW/2;
@@ -3577,21 +3640,24 @@ function pdfBurn(){
     if(e.smoke.desc) bsecs.push({ p:e.smoke.desc }); });
   pdfShare('Burn log',(fm&&fm.name)||'',bsecs,pdfName('burn-log-'+((fm&&fm.name)||'')),true);
 }
+function sgTpaSoFar(d,h){ return d>0&&h>0?(h/d).toFixed(2):''; }   /* 2026-12-21 (.3): tons/acre so far = tons hauled / acres cut */
 async function pdfSugar(){
-  var vw=sgView(), fm=farmById(vw), d=sgBreakData(vw==='*'?'':vw), secs=[];
+  var vw=sgView(), fm=farmById(vw), d=sgBreakData(vw==='*'?'':vw), secs=[], A=[], L=[], W=[], R=[], G=[], C=[];   /* 2026-12-21 (.3): built in parts, then put in reading order below */
   var scope=vw==='*'?'all':vw, ck=sgCheck(scope), cl=SG.cmp[scope]&&SG.cmp[scope].label;
-  if(d.rows.length) secs.push({ head:d.head, rows:d.rows, bold:d.bold }); else secs.push({ p:'No tons or acres entered yet.' });
+  A.push({ h:'Season to date' }); if(d.rows.length) A.push({ head:d.head, rows:d.rows, bold:d.bold }); else A.push({ p:'No tons or acres entered yet.' });
   (vw==='*'?sgFarms().map(function(f){ return f.id; }):[vw]).forEach(function(fid){ sgGroups(fid).filter(function(g){ return vw!=='*' || /crew total$/.test(g.tot); }).forEach(function(g){   /* 2026-12-01: all farms: Belmont's total is the group total line above */ var gd=sgGroupData(g.gl,g.tot,sgN(SG.share));   /* 2026-11-30 */
-    secs.push({ h:g.title }); secs.push({ p:g.note }); secs.push({ head:gd.head, rows:gd.rows, bold:gd.bold }); }); });
-  await pdfWeekPre(vw==='*'?'*':vw); secs=secs.concat(pdfWeekSecs(vw==='*'?'*':vw));
-  if(ck.run.length){ secs.push({ h:(cl?cl+' · ':'')+'Results since '+ck.perRow[0]+' to '+ck.perRow[1] }); secs.push({ head:ck.perHead, rows:[ck.perRow] }); }
-  var sh=sgN(SG.share); if(sh!=null) secs.push({ p:'Grower share '+sh+'%.' });
+    G.push({ h:g.title }); G.push({ p:g.note }); G.push({ head:gd.head, rows:gd.rows, bold:gd.bold }); }); });
+  await pdfWeekPre(vw==='*'?'*':vw); W=W.concat(pdfWeekSecs(vw==='*'?'*':vw));
+  if(ck.run.length){ W.push({ h:(cl?cl+' · ':'')+'Results since '+ck.perRow[0]+' to '+ck.perRow[1] }); W.push({ head:ck.perHead, rows:[ck.perRow] }); }
+  var sh=sgN(SG.share); if(sh!=null) A.push({ p:'Grower share '+sh+'%.' });
   var rr2=[], tl=0, plan2=0, rem2=0, haul2=0, noE=false, sug2=0, noS=false;
-  sgFarms().forEach(function(f){ if(vw!=='*' && f.id!==vw) return; var o=sgEff(f.id), r=sgRemain(o,sgCalc(o.rows)); if(!r) return; plan2+=r.plan; rem2+=r.rem; haul2+=r.hauled; if(r.left!=null) tl+=r.left; else noE=true; if(r.proj!=null&&r.per!=null) sug2+=r.proj*r.per; else noS=true; rr2.push([f.name,f1(r.plan),f1(r.done),f1(r.rem),r.est!=null?r.est.toFixed(2):'',f1(r.hauled),r.left!=null?sgNf(r.left):'',r.proj!=null?sgNf(r.proj):'',(sgFin(r).finTpa!=null?r.finTpa.toFixed(2):''),(r.finLpa!=null?sgNf(r.finLpa):'')]); });
-  sgFarms().forEach(function(f){ sgExtRem(f.id).forEach(function(z){ if(vw!=='*' && f.id!==vw && z.to.id!==vw) return; var r=z.r; plan2+=r.plan; rem2+=r.rem; haul2+=r.hauled; if(r.left!=null) tl+=r.left; else noE=true; if(r.proj!=null&&r.per!=null) sug2+=r.proj*r.per; else noS=true; rr2.push([z.label,f1(r.plan),f1(r.done),f1(r.rem),r.est!=null?r.est.toFixed(2):'',f1(r.hauled),r.left!=null?sgNf(r.left):'',r.proj!=null?sgNf(r.proj):'',(sgFin(r).finTpa!=null?r.finTpa.toFixed(2):''),(r.finLpa!=null?sgNf(r.finLpa):'')]); }); });
-  if(rr2.length){ if(rr2.length>1) rr2.push([vw==='*'?'All farms combined':((fm&&fm.name)||'Farm')+' total, with cane cut for another farm',f1(plan2),f1(plan2-rem2),f1(rem2),(!noE&&rem2>0)?(tl/rem2).toFixed(2):'',f1(haul2),noE?'':sgNf(tl),noE?'':sgNf(haul2+tl),(!noE&&plan2>0)?((haul2+tl)/plan2).toFixed(2):'',(!noS&&!noE&&plan2>0&&haul2+tl>0)?sgNf((sug2/(haul2+tl))*((haul2+tl)/plan2)):'']); secs.push({ h:'Left to harvest and ship' }); secs.push({ head:['Farm','Acres to harvest','Harvested','Remaining','Remainder est. tons/acre','Tons hauled','Est. tons left','Projected total tons','Finish tons/acre','Finish lb sugar/acre'], rows:rr2, bold:rr2.length>1?[rr2.length-1]:undefined }); }
-  if(ck.run.length){ secs.push({ h:'Running average, start to each checkpoint (newest first)' }); secs.push({ head:ck.runHead, rows:ck.run.filter(function(r){ return !/not saved/.test(r[0]); }) }); }
-  secs=secs.concat(await pdfChartSecs(vw==='*'?'*':vw,'How we compare to prior years'));
+  sgFarms().forEach(function(f){ if(vw!=='*' && f.id!==vw) return; var o=sgEff(f.id), r=sgRemain(o,sgCalc(o.rows)); if(!r) return; plan2+=r.plan; rem2+=r.rem; haul2+=r.hauled; if(r.left!=null) tl+=r.left; else noE=true; if(r.proj!=null&&r.per!=null) sug2+=r.proj*r.per; else noS=true; rr2.push([f.name,f1(r.plan),f1(r.done),f1(r.hauled),sgTpaSoFar(r.done,r.hauled),f1(r.rem),r.est!=null?r.est.toFixed(2):'',r.left!=null?sgNf(r.left):'',r.proj!=null?sgNf(r.proj):'',(sgFin(r).finTpa!=null?r.finTpa.toFixed(2):''),(r.finLpa!=null?sgNf(r.finLpa):'')]); });
+  sgFarms().forEach(function(f){ sgExtRem(f.id).forEach(function(z){ if(vw!=='*' && f.id!==vw && z.to.id!==vw) return; var r=z.r; plan2+=r.plan; rem2+=r.rem; haul2+=r.hauled; if(r.left!=null) tl+=r.left; else noE=true; if(r.proj!=null&&r.per!=null) sug2+=r.proj*r.per; else noS=true; rr2.push([z.label,f1(r.plan),f1(r.done),f1(r.hauled),sgTpaSoFar(r.done,r.hauled),f1(r.rem),r.est!=null?r.est.toFixed(2):'',r.left!=null?sgNf(r.left):'',r.proj!=null?sgNf(r.proj):'',(sgFin(r).finTpa!=null?r.finTpa.toFixed(2):''),(r.finLpa!=null?sgNf(r.finLpa):'')]); }); });
+  if(rr2.length){ if(rr2.length>1) rr2.push([vw==='*'?'All farms combined':((fm&&fm.name)||'Farm')+' total, with cane cut for another farm',f1(plan2),f1(plan2-rem2),f1(haul2),sgTpaSoFar(plan2-rem2,haul2),f1(rem2),(!noE&&rem2>0)?(tl/rem2).toFixed(2):'',noE?'':sgNf(tl),noE?'':sgNf(haul2+tl),(!noE&&plan2>0)?((haul2+tl)/plan2).toFixed(2):'',(!noS&&!noE&&plan2>0&&haul2+tl>0)?sgNf((sug2/(haul2+tl))*((haul2+tl)/plan2)):'']); L.push({ h:'Left to harvest and ship' }); L.push({ head:['Farm','Acres to harvest','Acres cut','Tons hauled','Tons/acre so far','Acres left','Est. tons/acre left','Est. tons left','Projected total tons','Finish tons/acre','Finish lb sugar/acre'], rows:rr2, bold:rr2.length>1?[rr2.length-1]:undefined }); }
+  if(ck.run.length){ R.push({ h:'Running average, start to each checkpoint (newest first)' }); R.push({ head:ck.runHead, rows:ck.run.filter(function(r){ return !/not saved/.test(r[0]); }) }); }
+  C=await pdfChartSecs(vw==='*'?'*':vw,'How we compare to prior years');
+  /* 2026-12-21 (.3): the season, where it is going, the week, the checkpoints, then the crews and the charts */
+  secs=A.concat(L, W, R, G, C);
   pdfShare('Cane Track',vw==='*'?'All farms':((fm&&fm.name)||''),secs,pdfName('cane-track-'+(vw==='*'?'all-farms':(fm&&fm.name))),vw==='*'||rr2.length>0);
 }
 function pdfReport(which){
@@ -6309,6 +6375,8 @@ document.addEventListener('click', function(e){
     case 'quotaOpen': quotaSheet(); break;
     case 'rsOpen': rsOpen(); break;
     case 'sbAll': S.sbAll=!S.sbAll; last.board=''; schedule(); break;
+    case 'ndOpen': ndOpen(); break;
+    case 'ndDo': ndDo(); break;
     case 'sfOpen': sfOpen(); break;
     case 'sfDo': sfDo(); break;
     case 'sbUndo': sbUndo(); break;
@@ -7955,6 +8023,21 @@ var ES = {
   'Trucks already sent are not touched. The next wagons from the machines come in clean: pick the truck being loaded again.':'Los camiones ya mandados no se tocan. Las siguientes carretas de las cosechadoras llegan limpias: escoja otra vez el camión que se está cargando.',
   'Undo puts it all back.':'Deshacer regresa todo.',
   'Start fresh now':'Empezar de nuevo ahora',
+  'Start next day':'Empezar el día siguiente',
+  'Run next-day.sql in Supabase first.':'Primero corra next-day.sql en Supabase.',
+  'The wagons changed since this opened. Close it and open it again.':'Las carretas cambiaron desde que se abrió. Ciérrelo y ábralo otra vez.',
+  'in a truck':'en un camión',
+  'is already on truck':'ya está en el camión',
+  'The recorder has no wagon with that number. Add it by hand:':'El registrador no tiene carreta con ese número. Agréguela a mano:',
+  'Start the day with':'Empezar el día con',
+  'Start with no wagons':'Empezar sin carretas',
+  'No wagons on the line.':'No hay carretas en la fila.',
+  'Tap the wagons still loaded from yesterday.':'Toque las carretas que siguen cargadas de ayer.',
+  'Or type a wagon number':'O escriba un número de carreta',
+  'Wagons you do not pick come off the Board. Trucks already sent stay on the log, so a truck that dumps today is safe. Undo puts it all back.':'Las carretas que no escoja salen de la pizarra. Los camiones ya enviados siguen en el registro, así que un camión que descarga hoy está seguro. Deshacer lo regresa todo.',
+  'No wagons picked. Tap again to clear them all.':'No escogió carretas. Toque otra vez para quitarlas todas.',
+  'Ready for today':'Listo para hoy',
+  'on the line':'en la fila',
   'Tap again to undo':'Toque otra vez para deshacer',
   'set aside':'apartada','all machines':'todas las cosechadoras','All machines':'Todas las cosechadoras',
   'back in line':'de vuelta en la fila',
@@ -8441,7 +8524,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-21.2', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-22.1', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];

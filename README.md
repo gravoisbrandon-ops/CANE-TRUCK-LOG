@@ -18,6 +18,7 @@ Vercel, with Supabase for the database and sign-in.
   step in `wag_undo_last`.
 - Includes the PDF changes of build 2026-12-21.3.
 - Preview: `index-2026-12-22.1.html`. Spanish: all new words.
+- **Live** as `index.html` on 22 Dec 2026.
 
 ## Build 2026-12-21.3: the Cane Track PDF in reading order, tables kept whole
 
