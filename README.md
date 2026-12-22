@@ -13,6 +13,7 @@ Vercel, with Supabase for the database and sign-in.
 - **Today, 3 days, 7 days, Season** under those buttons, for every map and for Numbers. A few days picked zooms the map to
   what was cut then. Acres are each field's share of its tons cut on those days; trucks the mill has not weighed yet count
   their recorder tons. (Day cut keeps its own days; Records and Mill vs machine are the whole harvest. The 30 days choice is gone.)
+- **The buttons over the map wrap on a phone**, so every choice shows without sliding sideways.
 - **Harvesters** (was Which machine), next to Cut: each row in the color of the machine that cut it, with its wagons and tons.
   Tap a machine to see only its rows. Before, the day buttons did not change the rows shown.
 - **A row cut twice on the yield map** (cut high, then gone back over): the second pass adds to the first instead of
@@ -20,6 +21,7 @@ Vercel, with Supabase for the database and sign-in.
 - **Two blocks with one field number** (Welham 66: 299 and 885, two miles apart): only the block the machines cut counts and
   is colored, with its own acres, variety and stubble. More than 90 t/ac (loads on the wrong field) shows no tons per acre.
 - No database changes. Preview: `index-2026-12-22.2.html`. Spanish: all new words.
+- **Live** as `index.html` on 22 Dec 2026.
 
 ## Build 2026-12-22.1: Start next day
 

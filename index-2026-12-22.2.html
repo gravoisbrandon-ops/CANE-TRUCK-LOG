@@ -84,7 +84,8 @@ h1{font:700 30px/1 var(--font-display);letter-spacing:.03em;text-transform:upper
 .ftcrumbs .lk{border:0;background:none;padding:6px 2px;min-height:40px;font-weight:700;color:var(--ready);text-decoration:underline}
 .ftcrumbs b{font:700 22px/1 var(--font-display);text-transform:uppercase;letter-spacing:.03em}
 .ftcrumbs .sp{flex:1}
-#ftZoom,#ftModes .fchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+#ftZoom,#ftModes .fchips{flex-wrap:wrap;padding-bottom:2px}   /* 2026-12-22.2: every choice shows on a phone, none off the side */
+@media (max-width:600px){#ftZoom .fchip,#ftModes .fchips .fchip{padding:0 11px;font-size:14px}}
 #ftZoom .fchip,#ftModes .fchips .fchip{flex:none;white-space:nowrap}
 #ftZoom{margin-top:6px !important}
 .fmseg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:8px}
