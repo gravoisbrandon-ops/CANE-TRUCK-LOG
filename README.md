@@ -16,7 +16,7 @@ Vercel, with Supabase for the database and sign-in.
 - Rain totals are NOAA radar (Iowa Environmental Mesonet), the hours are Open-Meteo, as in the mill reports' weather. Today is
   Open-Meteo only until the day is over.
 - Tested on Edgard's mill reports (38 days) with made-up rain hours. The real rain services were not reached from the test.
-- No database changes. Spanish for every new label. Preview: `index-2026-12-23.3.html`.
+- No database changes. Spanish for every new label. Preview: `index-2026-12-23.3.html`. **Live** as `index.html` on 23 Dec 2026.
 
 ## Build 2026-12-23.2: Live shows the acres, tons per acre and fuel of the day
 

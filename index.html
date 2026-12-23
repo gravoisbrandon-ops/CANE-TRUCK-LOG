@@ -5580,6 +5580,55 @@ function repXHtml(days, daily, sel, own){
   h+='<div class="lbl" style="margin-top:14px">'+esc(farmName(S.farmId))+' crew total</div><p class="small rnote">'+esc(farmName(S.farmId))+' plus the cane it cut for '+esc(xs.map(function(f){ return f.name; }).join(' and '))+'.</p>'+
     '<div class="stats"><div class="stat"><span class="lbl">Loads</span><b>'+ct.loaded+'</b></div>'+(ct.weighed?'<div class="stat"><span class="lbl">Tons</span><b>'+f1(ct.tons)+'</b></div>':'')+(ct.trs?'<div class="stat"><span class="lbl">Average TRS</span><b>'+Math.round(ct.trs)+'</b></div>':'')+'</div>';
   return h; }
+/* 2026-12-23.3: start and finish of each day (first and last truck loaded) in every report, and the rain beside TRS and tons.
+   Rain: the day's total from NOAA radar (Iowa Environmental Mesonet), its hours from Open-Meteo, so rain that fell after the last
+   truck counts on the next day. The same two services as the mill reports' weather. */
+var RN={ c:{}, busy:{} };
+function hoursOf(s){ return s&&s.first&&s.last ? s.last-s.first : 0; }
+function clockAvg(list){ if(!list.length) return '–'; var a=0; list.forEach(function(ms){ var d=new Date(ms); a+=d.getHours()*60+d.getMinutes(); }); var m=Math.round(a/list.length); return timeOf(new Date(2026,0,5,Math.floor(m/60),m%60).getTime()); }
+function repTimes(stats, days){ var u=days.filter(function(d){ return stats[d].loaded>=3; }), nt=u.filter(function(d){ return d!==today(); });   /* a day of 1 or 2 trucks, and today until it is over, stay out of the average finish and hours */
+  if(!u.length) return ''; var H=nt.map(function(d){ return hoursOf(stats[d]); });
+  var box=function(l,v){ return '<div class="stat"><span class="lbl">'+l+'</span><b>'+v+'</b></div>'; };
+  return box('Average start',clockAvg(u.map(function(d){ return stats[d].first; })))+box('Average finish',clockAvg(nt.map(function(d){ return stats[d].last; })))+(H.length?box('Average hours',fmtDur(avgOf(H))):''); }
+async function rnLoad(farm, from, to){
+  var k=farm, C=RN.c[k]; if(RN.busy[k] || (C && C.from<=from && C.to>=to && Date.now()-C.at<30*60000)) return; RN.busy[k]=true;
+  var out={ from:from, to:to, at:Date.now(), H:{}, M:{}, R:{}, ok:false };
+  try{
+    if(!(farm in FT.map)) await ftLoadMap(farm);
+    var sp=mrWxSpot(farm);
+    var get=async function(end){ var r=await fetch('https://historical-forecast-api.open-meteo.com/v1/forecast?latitude='+sp.lat+'&longitude='+sp.lon+'&start_date='+from+'&end_date='+end+'&hourly=precipitation&precipitation_unit=inch&timezone=America%2FChicago'); if(!r.ok) throw new Error('rain '+r.status); return r.json(); };
+    var j; try{ j=await get(to); }catch(e){ j=await get(addDays(to,-1)); }
+    var h=j.hourly||{}; (h.time||[]).forEach(function(t,i){ var v=h.precipitation[i]; if(v==null) return; var end=new Date(t+':00').getTime(), st=end-3600000, d=ymd(new Date(st)); out.H[st]=+v; out.M[d]=(out.M[d]||0)+(+v); }); out.ok=true;   /* Open-Meteo gives each hour the rain of the hour before */
+    /* radar: whole days only (not today), one calendar year at a time */
+    var last9=to<today()?to:addDays(today(),-1), parts=[]; for(var y=+from.slice(0,4); y<=+last9.slice(0,4); y++) parts.push([from>y+'-01-01'?from:y+'-01-01', last9<y+'-12-31'?last9:y+'-12-31']);
+    for(var i9=0;i9<parts.length;i9++){ if(parts[i9][0]>parts[i9][1]) continue;
+      try{ var q=await fetch('https://mesonet.agron.iastate.edu/iemre/multiday/'+parts[i9][0]+'/'+parts[i9][1]+'/'+sp.lat+'/'+sp.lon+'/json'); if(q.ok){ var rj=await q.json(); ((rj&&rj.data)||[]).forEach(function(x){ var v=x.mrms_precip_in; if(v==null) v=x.daily_precip_in; if(v!=null && isFinite(+v)) out.R[x.date]=+v; }); } }catch(e){} }
+  }catch(e){ out.err=true; }
+  RN.busy[k]=false; RN.c[k]=out; last.report=''; schedule(); }
+function rnDay(C,d){ return d in C.R ? C.R[d] : (d in C.M ? C.M[d] : null); }
+/* the rain between two times, inches */
+function rnBetween(C,a,b){ var x=0; for(var h=Math.floor(a/3600000)*3600000; h<b; h+=3600000){ var d=ymd(new Date(h)), f=(Math.min(b,h+3600000)-Math.max(a,h))/3600000; if(!(f>0)) continue;
+    var m=C.H[h]||0, M=C.M[d]||0, v=m; if(d in C.R) v = M>=0.02 ? m*C.R[d]/M : C.R[d]/24; x+=v*f; } return x; }
+var RN_WET=0.25;
+/* each day: rain on the cane (since the last truck the day before), TRS, tons a truck and sugar a truck; then dry days against rain days */
+function repRainHtml(stats, days, farm){
+  var act=days.filter(function(d){ return stats[d].loaded>=3; }).sort(); if(act.length<2) return '';
+  var h='<div class="lbl" style="margin-top:14px">Rain, TRS and tons a truck</div>', C=RN.c[farm], from=addDays(act[0],-4), to=act[act.length-1];
+  if(!C || C.from>from || C.to<to || Date.now()-C.at>30*60000) setTimeout(function(){ rnLoad(farm,from,to); },0);
+  if(!C || C.from>from || C.to<to) return h+'<p class="small">Getting the rain…</p>';
+  if(!C.ok) return h+'<p class="small">The rain could not be loaded. Tap Refresh to try again.</p>';
+  var L=act.map(function(d,i){ var s=stats[d], p=i&&stats[act[i-1]].last, a=p&&s.last-p<40*3600000 ? p : s.first-24*3600000, rows=s.rows.filter(function(x){ return tonsOf(x)>0; }), t=0, tt=0, sg=0;
+    rows.forEach(function(x){ var n=tonsOf(x), r=Number(x.trs); t+=n; if(r>0){ tt+=n; sg+=n*r; } });
+    return { d:d, s:s, wet:rnBetween(C,a,s.last), cut:rnBetween(C,s.first,s.last), n:rows.length, t:t, tt:tt, sg:sg }; });
+  L.forEach(function(x){ var b=0; L.forEach(function(y){ if(y.d<x.d && y.d>=addDays(x.d,-2) && y.wet>=RN_WET) b=1; }); if(rnBetween(C,x.s.first-72*3600000,x.s.last)>=RN_WET) b=1; x.g=x.wet>=RN_WET?1:(b?2:0); });
+  var G=[0,1,2].map(function(g){ var o={ n:0, t:0, tt:0, sg:0, days:0 }; L.forEach(function(x){ if(x.g!==g || !x.tt) return; o.days++; o.n+=x.n; o.t+=x.t; o.tt+=x.tt; o.sg+=x.sg; }); return o; });
+  var trs=function(o){ return o.tt?o.sg/o.tt:null; }, tl=function(o){ return o.n?o.t/o.n:null; }, sl=function(o){ return o.tt&&o.n?trs(o)*tl(o):null; };
+  var pc=function(v,b,dg){ if(v==null) return '–'; var base=dg?v.toFixed(dg):Math.round(v).toLocaleString(); if(b==null||v===b) return base; var c=(v/b-1)*100; return base+'<br><b class="small" style="color:'+(c<=-1?'#b42318':c>=1?'#1a7f37':'var(--ink2)')+'">'+(c>=0?'+':'')+f1(c)+'%</b>'; };
+  if(G.some(function(o){ return o.days; })) h+=tbl(['Cane','TRS','Tons','Sugar, lb','Days'], [[0,'Dry'],[1,'Rain on it'],[2,'After rain']].filter(function(z){ return G[z[0]].days; }).map(function(z){ var o=G[z[0]], b=z[0]?G[0]:{}; return [tr(z[1]), pc(trs(o),trs(b)), pc(tl(o),tl(b),1), pc(sl(o),sl(b)), o.days]; }));
+  h+='<p class="small">Rain on it: 0.25 in or more fell between the last truck the day before and the last truck that day. After rain: the 3 days after. Tons and sugar are for each truck. Trucks are filled to a weight, so wet cane shows in TRS more than in tons a truck. Fields and varieties change from day to day too.</p>';
+  h+=tbl(['Date','Rain, in','TRS','Tons','Sugar, lb','While loading, in'], L.slice().reverse().map(function(x){ var w=x.g===1;
+    return [(w?'<b>':'')+esc(dayLabel(x.d))+(w?'</b>':''), (w?'<b style="color:#1d4ed8">':'')+x.wet.toFixed(2)+(w?'</b>':''), x.tt?Math.round(x.sg/x.tt):'–', x.n?f1(x.t/x.n):'–', x.tt?Math.round(x.sg/x.tt*x.t/x.n).toLocaleString():'–', x.cut>=0.005?x.cut.toFixed(2):'–']; }));
+  return h; }
 function renderReport(){
   if(!S.db){ if(last.report!=='nodb'){ last.report='nodb'; $('#reportBody').innerHTML=emptyCard('No report yet','Sign in to read the logged loads.'); } return; }
   if(!S.farmId){ if(last.report!=='nofarm'){ last.report='nofarm'; $('#reportBody').innerHTML=emptyCard('No farm picked','Pick your farm in your details to see its report.','<button class="btn" type="button" data-act="goMe">Choose my farm</button>'); } return; }
@@ -5626,7 +5675,7 @@ function renderReport(){
     var nd=activeDays.length;
     html+='<div class="stats"><div class="stat"><span class="lbl">Harvest to date loads</span><b>'+sd.loaded+'</b></div>'+
       '<div class="stat"><span class="lbl">Days harvested</span><b>'+nd+'</b></div>'+
-      '<div class="stat"><span class="lbl">Loads per day</span><b>'+(nd?f1(sd.loaded/nd):'–')+'</b></div>'+
+      '<div class="stat"><span class="lbl">Loads per day</span><b>'+(nd?f1(sd.loaded/nd):'–')+'</b></div>'+repTimes(stats,activeDays)+
       '<div class="stat"><span class="lbl">Trucks used</span><b>'+sd.trucks+'</b></div>'+
       (sd.weighed?'<div class="stat"><span class="lbl">Tons to date</span><b>'+f1(sd.tons)+'</b></div><div class="stat"><span class="lbl">Tons per load</span><b>'+tpt(sd.rows)+'</b></div><div class="stat"><span class="lbl">Tons per day</span><b>'+(nd?f1(sd.tons/nd):'–')+'</b></div>':'')+
       (sd.trs?'<div class="stat"><span class="lbl">Average TRS</span><b>'+Math.round(sd.trs)+'</b></div>':'')+
@@ -5639,8 +5688,10 @@ function renderReport(){
   } else {
   html+='<div class="stats"><div class="stat"><span class="lbl">'+esc(dayLabel(sel))+' loaded</span><b>'+ss.loaded+'</b></div>'+
     '<div class="stat"><span class="lbl">Trucks used</span><b>'+ss.trucks+'</b></div>'+
-    '<div class="stat"><span class="lbl">First loaded</span><b>'+(ss.first?esc(timeOf(ss.first)):'–')+'</b></div>'+
-    '<div class="stat"><span class="lbl">Last loaded</span><b>'+(ss.last?esc(timeOf(ss.last)):'–')+'</b></div>'+
+    '<div class="stat"><span class="lbl">Start</span><b>'+(ss.first?esc(timeOf(ss.first)):'–')+'</b><span class="small">First truck loaded</span></div>'+
+    '<div class="stat"><span class="lbl">'+(sel===today()?'Last so far':'Finish')+'</span><b>'+(ss.last?esc(timeOf(ss.last)):'–')+'</b><span class="small">Last truck loaded</span></div>'+
+    (ss.loaded>1?'<div class="stat"><span class="lbl">Hours</span><b>'+fmtDur(hoursOf(ss))+'</b></div>':'')+
+    (daily?'':repTimes(stats,days))+
     (ss.weighed?'<div class="stat"><span class="lbl">Tons</span><b>'+f1(ss.tons)+'</b></div><div class="stat"><span class="lbl">Tons per load</span><b>'+tpt(ss.rows)+'</b></div>':'')+
     (ss.trs?'<div class="stat"><span class="lbl">Average TRS</span><b>'+Math.round(ss.trs)+'</b></div>':'')+
     (ss.fiber?'<div class="stat"><span class="lbl">Average fiber</span><b>'+ss.fiber.toFixed(1)+'</b><span class="small">'+ss.rows.filter(function(x){ return x.fiber; }).length+' sampled</span></div>':'')+
@@ -5656,21 +5707,23 @@ function renderReport(){
     var cl=0, ct=0, cumL={}, cumT={}; days.slice().reverse().forEach(function(d){ cl+=stats[d].loaded; ct+=stats[d].tons||0; cumL[d]=cl; cumT[d]=ct; });
     var anyWs=sd.weighed>0;
     html+='<div class="lbl">Day by day since '+esc(dayLabel(harvestStart()))+'</div>';
-    html+=tbl(['Date','Loaded','Total loads','Trucks'].concat(anyWs?['Tons','Total tons','Avg t/load']:[]), activeDays.map(function(d){ var q=stats[d];
-      return [esc(dayLabel(d))+(d===S.loadsDay?' (today)':''), q.loaded, cumL[d], q.trucks].concat(anyWs?[q.weighed?f1(q.tons):'–', f1(cumT[d]), q.weighed?tpt(q.rows):'–']:[]); }));
+    html+=tbl(['Date','Start','Finish','Hours','Loaded','Total loads','Trucks'].concat(anyWs?['Tons','Total tons','Avg t/load']:[]), activeDays.map(function(d){ var q=stats[d];
+      return [esc(dayLabel(d))+(d===S.loadsDay?' (today)':''), esc(timeOf(q.first)), esc(timeOf(q.last)), q.loaded>1?fmtDur(hoursOf(q)):'–', q.loaded, cumL[d], q.trucks].concat(anyWs?[q.weighed?f1(q.tons):'–', f1(cumT[d]), q.weighed?tpt(q.rows):'–']:[]); }));
   } else if(daily){
     var byHour=tally(ss.rows,function(x){ var h=new Date(x.loadedAt).getHours(); return (h<10?'0':'')+h; }).sort(function(a,b){ return a.k<b.k?-1:1; });
     html+='<div class="lbl">'+esc(dayLabel(sel))+' by hour</div>'+tbl(['Hour','Loaded'],byHour.map(function(r){ var h=Number(r.k); return [(h%12||12)+(h<12?' AM':' PM'),r.n]; }));
   } else {
   html+='<div class="lbl">Day to day</div>';
   var anyW=days.some(function(d){ return stats[d].weighed>0; });
-  html+=tbl(['Date','Loaded','Trucks','First loaded','Last loaded'].concat(anyW?['Tons','Avg t/load'].concat(mills.length>1&&mills.length<=3?mills.map(function(m){ return m+' t/load'; }):[]):[]), days.map(function(d){
+  html+=tbl(['Date','Start','Finish','Hours','Loaded','Trucks'].concat(anyW?['Tons','Avg t/load'].concat(mills.length>1&&mills.length<=3?mills.map(function(m){ return m+' t/load'; }):[]):[]), days.map(function(d){
     var s=stats[d];
     return ['<button type="button" class="daypick" data-act="pickDay" data-day="'+d+'"'+(d===sel?' aria-current="true"':'')+'>'+esc(dayLabel(d))+(d===S.loadsDay?' (today)':'')+'</button>',
+      s.first?esc(timeOf(s.first)):'–', s.last?esc(timeOf(s.last)):'–', s.loaded>1?fmtDur(hoursOf(s)):'–',
       '<span class="bar" style="--w:'+(maxLoaded?Math.round(s.loaded/maxLoaded*60):0)+'px"></span>'+s.loaded,
-      s.trucks, s.first?esc(timeOf(s.first)):'–', s.last?esc(timeOf(s.last)):'–'].concat(anyW?[s.weighed?f1(s.tons):'–', s.weighed?tpt(s.rows):'–'].concat(mills.length>1&&mills.length<=3?mills.map(function(m){ return s.weighed?tpt(s.rows.filter(function(x){ return x.mill===m; })):'–'; }):[]):[]);
+      s.trucks].concat(anyW?[s.weighed?f1(s.tons):'–', s.weighed?tpt(s.rows):'–'].concat(mills.length>1&&mills.length<=3?mills.map(function(m){ return s.weighed?tpt(s.rows.filter(function(x){ return x.mill===m; })):'–'; }):[]):[]);
   }));
   }
+  if(!daily) html+=repRainHtml(stats, days, S.farmId);   /* 2026-12-23.3 */
   if(S.report.fails){ var fd=Object.keys(S.report.failed||{}).filter(function(d){ return days.indexOf(d)>=0; }).sort();
     if(fd.length) html+='<p class="small" style="color:#b42318"><b>'+fd.length+' day'+(fd.length>1?'s':'')+' could not be loaded and '+(fd.length>1?'are':'is')+' missing from these totals</b> ('+esc(fd.slice(0,6).map(function(d){ return d.slice(5); }).join(', '))+(fd.length>6?', …':'')+'). <button class="btn" type="button" data-act="retryReport">Try again</button></p>'; }
   html+=repXHtml(days, daily, sel, daily?ss.rows:[].concat.apply([],days.map(function(d){ return stats[d].rows; })));   /* 2026-11-30 */
@@ -7917,6 +7970,7 @@ var ES = {
  'Today’s loads':'Cargas de hoy','Back to Waiting after':'Regresa a En espera después de','Any mill':'Cualquier molino','All mills':'Todos los molinos',
  'Mill':'Molino','Mills':'Molinos','Track':'Track','Tracks':'Tracks','Field':'Campo','Fields':'Campos','Truck':'Camión','Trucks':'Camiones',
  'Hauler':'Transportista','Date':'Fecha','Hour':'Hora','Total':'Total','Time loaded':'Hora de carga','Loaded at':'Hora de carga','Logged by':'Registró',
+ 'Start':'Inicio','Finish':'Fin','Last so far':'Último hasta ahora','Hours':'Horas','First truck loaded':'Primer camión cargado','Last truck loaded':'Último camión cargado','Average start':'Inicio promedio','Average finish':'Fin promedio','Average hours':'Horas promedio','Rain, TRS and tons a truck':'Lluvia, TRS y toneladas por camión','Getting the rain…':'Buscando la lluvia…','The rain could not be loaded. Tap Refresh to try again.':'No se pudo cargar la lluvia. Toque Actualizar para intentar de nuevo.','Cane':'Caña','Dry':'Seca','Days':'Días','Rain on it':'Con lluvia','After rain':'Después de lluvia','Sugar, lb':'Azúcar, lb','Rain, in':'Lluvia, pulg','While loading, in':'Al cargar, pulg','Rain on it: 0.25 in or more fell between the last truck the day before and the last truck that day. After rain: the 3 days after. Tons and sugar are for each truck. Trucks are filled to a weight, so wet cane shows in TRS more than in tons a truck. Fields and varieties change from day to day too.':'Con lluvia: cayeron 0.25 pulgadas o más entre el último camión del día anterior y el último camión de ese día. Después de lluvia: los 3 días siguientes. Las toneladas y el azúcar son por camión. Los camiones se llenan hasta un peso, así que la caña mojada se nota más en el TRS que en las toneladas por camión. Los campos y las variedades también cambian de un día a otro.',
  'First loaded':'Primera carga','Last loaded':'Última carga','Trucks used':'Camiones usados','Farms loading':'Fincas cargando','Day to day':'Día por día',
  'Day to day, by farm':'Día por día, por finca','Farm · Mill':'Finca · Molino','Days to show':'Días a mostrar','Save as CSV':'Guardar como CSV',
  'Earlier':'Antes','Later':'Después','← Earlier':'← Antes','Later →':'Después →','Save changes':'Guardar cambios','Fix this load':'Corregir esta carga',
@@ -8552,7 +8606,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-23.2', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-23.3', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
