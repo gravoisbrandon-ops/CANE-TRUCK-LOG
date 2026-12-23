@@ -5,6 +5,21 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-23.4: each machine's time of the day (cutting, turning, stopped)
+
+- Built on 2026-12-23.3. **Live**: under each machine, "Time today (key on, field open): cutting 4h 45m (76%) · turning 3m (1%) ·
+  stopped 1h 27m (23%)", the recorder's own line from its Today tab. With more than one machine sending it, the machines
+  together on the Today card.
+- **Daily report**: the same line in each machine's card. **Day to day** and **Harvest to date**: a Machine time block, the days
+  shown added up, a machine a line and the machines together.
+- **Needs two things**, and shows nothing until both are there (nothing else changes): the machine on recorder firmware v0.5.3.3
+  (CM5 Field System v1.9.22), which sends its time with every wagon, and `machine-time.sql` on the database.
+- **Database: `machine-time.sql`** (not on yet when this build was made). One new table (`mach_time`, a row a machine a day),
+  two functions (`_mach_time_put`, `mach_time`) and one line in `edge_report` that takes the time in. `edge_report` as it was
+  is kept in `fix_backup` first. Safe to run again.
+- Tested by running the new part on made-up numbers. Not opened in a browser, and not tried against the database.
+- Spanish: Tiempo hoy, cortando, girando, parada, Tiempo de las máquinas. Preview: `index-2026-12-23.4.html`.
+
 ## Build 2026-12-23.3: start and finish of each day, and rain beside TRS and tons, on Daily
 
 - **Start, Finish and Hours** (first and last truck loaded) in all three reports: the Daily report, each row of Day to day and of

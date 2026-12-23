@@ -914,6 +914,32 @@ function liveWxHtml(w){ if(!w) return '<p class="small" style="margin:6px 0 0">'
     c.relative_humidity_2m!=null?tr('humidity')+' '+Math.round(c.relative_humidity_2m)+'%':'',
     g(d.precipitation_sum)!=null?tr('rain')+' '+g(d.precipitation_sum).toFixed(2)+' in'+(g(d.precipitation_probability_max)!=null?' ('+Math.round(g(d.precipitation_probability_max))+'% '+tr('chance')+')':''):''].filter(Boolean);
   return bits.length?'<div style="margin-top:6px">'+tr('Weather')+': '+bits.join(' · ')+'</div>':''; }
+/* 2026-12-23.4: each machine's time of the day (cutting, turning, stopped), as the recorder counts it with the key on and a
+   field open. Sent with the wagons from recorder firmware v0.5.3.3 (CM5 Field System v1.9.22); one row a machine a day
+   (mach_time, machine-time.sql). Shown on Live, in the Daily report, and added up in Day to day and Harvest to date. */
+var MT={ rows:null, at:0, busy:false, farm:'' };
+function mtLoad(){ var f=S.farmId; if(!S.home || !f || MT.busy) return; if(MT.farm===f && MT.rows && Date.now()-MT.at<60000) return;
+  MT.busy=true; var was=MT.farm===f ? JSON.stringify(MT.rows||[]) : '';
+  rpc('mach_time',{ p_farm:f }).then(function(r){ MT.rows=Array.isArray(r)?r:[]; }).catch(function(){ if(MT.farm!==f || !MT.rows) MT.rows=[]; })
+    .then(function(){ MT.farm=f; MT.busy=false; MT.at=Date.now(); if(JSON.stringify(MT.rows)===was) return;   /* draw again only when the numbers moved */
+      if(S.tab==='live') schedule(); if(S.tab==='report'){ last.report=''; schedule(); } }); }
+function mtSum(name, days){ var o={ c:0, t:0, s:0, n:0, m:{} }, key=name==null?null:hvKey(name), D=null;
+  if(days){ D={}; days.forEach(function(d){ D[d]=1; }); }
+  ((MT.farm===S.farmId && MT.rows) || []).forEach(function(r){ if(key!==null && hvKey(r.h)!==key) return; if(D && !D[r.d]) return;
+    var c=Number(r.c)||0, t=Number(r.t)||0, x=Number(r.s)||0; if(c+t+x<60) return; o.c+=c; o.t+=t; o.s+=x; o.n++; o.m[hvKey(r.h)]=1; });
+  o.mach=Object.keys(o.m).length; return o; }
+function mtHm(s){ var m=Math.round(s/60); return m<60 ? m+'m' : Math.floor(m/60)+'h '+(m%60)+'m'; }
+function mtLine(o){ var all=o.c+o.t+o.s; if(!(all>=60)) return ''; var p=function(x){ return Math.round(100*x/all); };
+  return tr('cutting')+' '+mtHm(o.c)+' ('+p(o.c)+'%) · '+tr('turning')+' '+mtHm(o.t)+' ('+p(o.t)+'%) · '+tr('stopped')+' '+mtHm(o.s)+' ('+p(o.s)+'%)'; }
+function mtDiv(name, days, label){ var L=mtLine(mtSum(name, days)); return L ? '<div class="small" style="margin-top:4px"><b>'+tr(label||'Machine time')+'</b> <span>('+tr('key on, field open')+')</span>: '+L+'</div>' : ''; }
+/* Day to day and Harvest to date: the days shown, added up, a machine a line */
+function repTimeHtml(days){ if(!S.home || !S.farmId || !harvOf(S.farmId).length) return ''; mtLoad();
+  var h='', n=0;
+  harvOf(S.farmId).forEach(function(nm){ var o=mtSum(nm, days), L=mtLine(o); if(!L) return; n++;
+    h+='<div class="rmc" style="border-left:6px solid '+hvColor(nm)+'"><b>'+esc(hvCode(nm))+'</b> <span class="small">'+esc(nm)+' · '+o.n+' '+tr(o.n===1?'day':'days')+'</span><div class="small">'+L+'</div></div>'; });
+  if(!n) return '';
+  if(n>1) h+='<div class="rmc"><b>'+tr('Together')+'</b><div class="small">'+mtLine(mtSum(null, days))+'</div></div>';
+  return '<div class="lbl" style="margin-top:14px">'+tr('Machine time')+' <span class="small">('+tr('key on, field open')+')</span></div>'+h; }
 function liveRender(){
   var root=$('#liveBody'); if(!root) return;
   var h='';
@@ -929,7 +955,7 @@ function liveRender(){
       if(at && (!a.first || at<a.first)) a.first=at; if(at>a.last) a.last=at; if(at && now-at<=3600000) a.hr+=t;
       (Array.isArray(w.sp)?w.sp:[]).forEach(function(p){ var k=String(p.field||'?'), pt=Number(p.t)||0, v=vOf(p)||tr('Not known'); a.f[k]=(a.f[k]||0)+pt; a.v[v]=(a.v[v]||0)+pt; VT[v]=(VT[v]||0)+pt; if(p.s) ST[p.s]=(ST[p.s]||0)+pt; }); });
     var vTxt=function(V){ var ks=Object.keys(V||{}).sort(function(x,y){ return V[y]-V[x]; }); return ks.length?ks.map(function(k){ return '<b>'+esc(k)+'</b> '+f1(V[k])+' t'; }).join(' · '):''; };
-    var MX=S.home?liveMx(farm):{}, SA=S.home?liveSess(farm, day, ST):{};
+    var MX=S.home?liveMx(farm):{}, SA=S.home?liveSess(farm, day, ST):{}; if(S.home) mtLoad();   /* 2026-12-23.4 */
     var stat=function(l,v,sub){ return '<div class="stat"><span class="lbl">'+tr(l)+'</span><b>'+v+'</b>'+(sub?'<span class="small">'+sub+'</span>':'')+'</div>'; };
     var tog={ n:0, t:0, hr:0, ac:0, mt:0, gal:0 }, cards='';
     if(!hv.length) cards+=emptyCard('No harvesters yet','Add your harvesters on the Board, under Fields and tracks.');
@@ -953,10 +979,12 @@ function liveRender(){
           (mx && mx.n ? stat('Fuel', f1(mx.gal/mx.n)+' <small>gal/hr</small>', mx.tph>0?(mx.gal/mx.tph).toFixed(2)+' gal/t':'')+stat('Fan', Math.round(mx.fan/mx.n).toLocaleString()+' <small>rpm</small>', '')+stat('Speed', f1(mx.mph/mx.n)+' <small>mph</small>', '') : '')+
         '</div>'+
         (fk.length || m.first ? '<div class="small" style="margin-top:4px">'+(fk.length?tr('Fields')+': '+fk.map(function(k){ return esc(k)+' ('+f1(m.f[k])+' t)'; }).join(', '):'')+(m.first?(fk.length?' · ':'')+tr('Cutting')+' '+esc(timeOf(m.first))+'–'+esc(timeOf(m.last)):'')+'</div>' : '')+
+        (S.home?mtDiv(n, [day], 'Time today'):'')+   /* 2026-12-23.4 */
         (a && a.field ? '<div class="toolbar" style="margin-top:8px"><button class="btn ghost sm" type="button" data-live="map" data-f="'+esc(a.field)+'">'+tr('Show on map')+'</button></div>' : '')+
         '</div>'; });
     h+='<div class="card col"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0">'+tr('Today')+'</h2><span class="small">'+esc(mrDay(day))+(rows?'':' · '+tr('Loading the wagons…'))+'</span></div>'+
       (vTxt(VT)?'<div style="margin-top:6px">'+tr('Variety today')+': '+vTxt(VT)+'</div>':'')+'<div class="lvg">'+stat('Tons', f1(tog.t)+' <small>t</small>', tog.n+' '+tr('wagons'))+stat('Acres', tog.ac>0?f1(tog.ac):'–', '')+stat('T/ac', tog.ac>=0.1&&tog.mt>0?f1(tog.mt/tog.ac):'–', '')+(tog.gal>0?stat('Fuel used', f1(tog.gal)+' <small>gal</small>', ''):'')+stat('Last hour', f1(tog.hr)+' <small>t</small>', '')+'</div>'+
+      (S.home && mtSum(null, [day]).mach>1 ? mtDiv(null, [day], 'Time today') : '')+   /* 2026-12-23.4: the machines together */
       liveWxHtml(liveWx(farm))+
       '<p class="small" style="margin:6px 0 0">'+tr('Machine tons from the recorders (the mill report is final). Fuel, fan and speed from the harvesters that send them (the CM5 box, the 570), while cutting. Updates by itself.')+' '+tr('* Throughput without machine numbers: tons over the time between the first and last wagon.')+'</p></div>'+cards;
   }
@@ -5521,7 +5549,7 @@ function repMachLoad(day){ var key=S.farmId+'|'+day;
 setInterval(function(){ if(S.tab==='report' && S.home && S.report && S.report.mode!=='range' && S.report.mode!=='season') repMachLoad(S.report.sel||today()); if(S.tab==='live' && S.home && !document.hidden) repMachLoad(today()); }, 60000);
 function repMachHtml(day){
   if(!S.home || !S.farmId || !harvOf(S.farmId).length) return '';
-  repMachLoad(day);
+  repMachLoad(day); mtLoad();
   var key=S.farmId+'|'+day, h='<div class="lbl" style="margin-top:14px">'+tr('Machines')+'</div>';
   if(RM.key!==key || !RM.rows) return h+'<p class="small">'+tr('Loading the wagons…')+'</p>';
   var M={}, get=function(n){ return M[n]||(M[n]={ n:0, t:0, first:0, last:0, f:{}, e:0, m:0, mw:0 }); };
@@ -5543,8 +5571,9 @@ function repMachHtml(day){
       '<div><b>'+a.n+'</b> '+tr('wagons')+' · <b>'+f1(a.t)+' t</b> Edge'+(a.n?' · '+f1(a.t/a.n)+' t '+tr('avg'):'')+'</div>'+
       (a.first?'<div class="small">'+esc(timeOf(a.first))+' – '+esc(timeOf(a.last))+(live!=null?' · '+tr('last wagon')+' '+(live<1?tr('just now'):live+' min '+tr('ago')):'')+'</div>':'')+
       (f.length?'<div class="small">'+tr('Fields')+': '+f.map(function(k){ return esc(k)+' ('+f1(a.f[k])+' t)'; }).join(', ')+'</div>':'')+
+      mtDiv(n, [day])+   /* 2026-12-23.4 */
       repMillLine(a)+'</div>'; });
-  if(names.length>1) h+='<div class="rmc"><b>'+tr('Together')+'</b><div><b>'+all.n+'</b> '+tr('wagons')+' · <b>'+f1(all.t)+' t</b> Edge</div>'+repMillLine(all)+'</div>';
+  if(names.length>1) h+='<div class="rmc"><b>'+tr('Together')+'</b><div><b>'+all.n+'</b> '+tr('wagons')+' · <b>'+f1(all.t)+' t</b> Edge</div>'+(mtSum(null, [day]).mach>1?mtDiv(null, [day]):'')+repMillLine(all)+'</div>';
   return h;
 }
 function repMillLine(a){
@@ -5701,7 +5730,7 @@ function renderReport(){
     (cycAll.length?'<div class="stat"><span class="lbl">Truck turnaround</span><b>'+fmtDur(avgOf(cycAll))+'</b></div>':'')+
     (rateAll>0?'<div class="stat"><span class="lbl">Loads per hour</span><b>'+f1(rateAll)+'</b></div>':'')+'</div>';
   }
-  if(daily) html+=repMachHtml(sel);
+  if(daily) html+=repMachHtml(sel); else html+=repTimeHtml(season?activeDays:days);   /* 2026-12-23.4: the machines' time over the days shown */
   var W=ss.weighed>0;
   if(season){
     var cl=0, ct=0, cumL={}, cumT={}; days.slice().reverse().forEach(function(d){ cl+=stats[d].loaded; ct+=stats[d].tons||0; cumL[d]=cl; cumT[d]=ct; });
@@ -7912,6 +7941,7 @@ var ES = {
  'gusts':'ráfagas','humidity':'humedad','rain':'lluvia','chance':'probabilidad','Weather':'Clima',
  '* Throughput without machine numbers: tons over the time between the first and last wagon.':'* Rendimiento sin números de máquina: toneladas entre la primera y la última carreta.','T/ac':'T/ac',
  'Variety today':'Variedad hoy','tons over the time between its first and last wagon':'toneladas entre su primera y última carreta',
+ /* 2026-12-23.4 */ 'Time today':'Tiempo hoy','key on, field open':'llave puesta, campo abierto','cutting':'cortando','turning':'girando','stopped':'parada','Machine time':'Tiempo de las máquinas',
  /* 2026-12-16.4 */ 'Tons today':'Toneladas hoy','Throughput':'Rendimiento','Fuel used':'Combustible usado','Fuel':'Combustible','Speed':'Velocidad','Machine tons from the recorders (the mill report is final). Fuel, fan and speed from the harvesters that send them (the CM5 box, the 570), while cutting. Updates by itself.':'Toneladas de máquina de los registradores (el reporte del ingenio es el final). Combustible, ventilador y velocidad de las cosechadoras que los mandan (la caja CM5, la 570), mientras cortan. Se actualiza sola.',
  /* 2026-12-16.2 */ 'Harvest map: use it for which fields are cut':'Mapa de cosecha: usarlo para saber qué campos están cortados','Tick this for a map of the whole harvest so far (from Deere, Yote or the recorders). Fields it covers count as cut, tons or not; fields with loads that it shows not cut are flagged. Harvested: the last day it covers.':'Marque esto para un mapa de toda la zafra hasta ahora (de Deere, Yote o los registradores). Los campos que cubre cuentan como cortados, con toneladas o sin ellas; los campos con cargas que el mapa muestra sin cortar se marcan. Cosechado: el último día que cubre.','Loads logged here, but the harvest map shows it not cut. Check its loads.':'Hay cargas aquí, pero el mapa de cosecha lo muestra sin cortar. Revise sus cargas.','Cut by the harvest map':'Cortado según el mapa de cosecha','no tons yet':'sin toneladas aún','of the field covered':'del campo cubierto','count':'cuentan','done: the whole field':'terminado: todo el campo','The harvest map shows':'El mapa de cosecha muestra','with loads on them as not cut':'con cargas como sin cortar','they show not cut until their loads are fixed.':'se muestran sin cortar hasta que se corrijan sus cargas.','field':'campo',
  /* 2026-12-15.9 */ 'Weather station':'Estación del clima','The weather for a burn comes from the nearest weather station. It is found from the fields the first time. Change it here.':'El clima de una quema viene de la estación del clima más cercana. La primera vez se busca desde los campos. Cámbiela aquí.','New burn: type the field':'Nueva quema: escriba el campo','Or close this, tap the fields on the map, then Burn.':'O cierre esto, toque los campos en el mapa y luego Quemar.','Smoke on the map':'Humo en el mapa','Smoke now, on the map':'Humo ahora, en el mapa','Smoke':'Humo','Editing a burn':'Editando una quema','Switch to that farm to see its smoke on the map.':'Cambie a esa finca para ver su humo en el mapa.','Getting the wind…':'Buscando el viento…','Getting the weather…':'Buscando el clima…','Tap the fields that will burn on the map. Or open All the numbers and type the field.':'Toque en el mapa los campos que se van a quemar. O abra Todos los números y escriba el campo.','Could not get the wind forecast. Check your signal.':'No se pudo obtener el pronóstico del viento. Revise su señal.','Try again':'Intentar de nuevo','No wind was saved with this burn, so its smoke cannot be drawn.':'Esta quema no guardó el viento, así que no se puede dibujar su humo.','Smoke heads':'El humo va hacia el','Good clearing':'Se despeja bien','Fair clearing':'Se despeja regular','Poor clearing':'Se despeja mal','Good':'Bien','Fair':'Regular','Poor':'Mal','Wind from':'Viento del','wind from':'viento del','wind':'viento','mixing':'mezcla','forecast':'pronóstico','station':'estación','logged with the burn':'guardado con la quema','Thick smoke about':'Humo espeso hasta unas','Ash: heavy to about':'Ceniza: fuerte hasta unas','light flakes to':'hojuelas ligeras hasta','Fire out about':'Fuego apagado como a las','smoke mostly gone by':'casi sin humo para las','lift':'elevación','low':'baja','medium':'media','high':'alta','Poor clearing at this hour (night, a low mixing height or light wind): the smoke stays low.':'Se despeja mal a esta hora (noche, poca altura de mezcla o poco viento): el humo se queda bajo.','Fog likely by':'Neblina probable para las','Fog possible by':'Neblina posible para las','the next morning: smoke can settle on the roads.':'de la mañana siguiente: el humo puede asentarse en los caminos.','Category day':'Día de categoría','Projection only, from one forecast point. Real smoke, ash and fog change with the wind: check the sky, the wind and the roads before and during a burn.':'Solo una proyección, de un punto del pronóstico. El humo, la ceniza y la neblina reales cambian con el viento: revise el cielo, el viento y los caminos antes y durante la quema.','Save burn':'Guardar quema','Update this burn':'Actualizar esta quema','All the numbers':'Todos los números','Hide the numbers':'Ocultar los números','Cancel edit':'Cancelar','Saved burns':'Quemas guardadas','Date burned':'Fecha de la quema','Time':'Hora','The mill weighed':'El ingenio pesó','that no logged truck carries':'que ningún camión registrado lleva','went to the fields cut those days':'fueron a los campos cortados esos días','are on no field':'no están en ningún campo','they are on no field':'no están en ningún campo','the mill weighed with no logged truck':'que el ingenio pesó sin camión registrado','load not weighed yet':'carga sin pesar todavía','loads not weighed yet':'cargas sin pesar todavía','about':'unas','The Map counts':'El Mapa cuenta','Tap again to replace':'Toque otra vez para cambiar','with':'por','cut so far':'cortados hasta ahora','ac to harvest':'ac por cosechar','Use the Map\'s acres':'Usar los acres del Mapa','Acres from the Map are in. Change them if they are off.':'Ya están los acres del Mapa. Cámbielos si no están bien.','at':'a','New burn':'Nueva quema','Field ID':'Campo','Use the field being harvested':'Usar el campo que se está cosechando','Use the date and time now':'Usar la fecha y hora de ahora','Weather at the burn':'Clima en la quema','Fetch weather':'Buscar el clima','Working…':'Trabajando…','Notes (optional)':'Notas (opcional)','Sky or conditions':'Cielo o condiciones','Save as new burn':'Guardar como quema nueva','Town or ZIP code':'Pueblo o código postal','Find my town and station':'Buscar mi pueblo y estación','Use my location':'Usar mi ubicación','Latitude':'Latitud','Longitude':'Longitud','Find the nearest station from latitude and longitude':'Buscar la estación más cercana por latitud y longitud','Each farm has its own list and its own CSV.':'Cada finca tiene su propia lista y su propio CSV.','No burns saved for this farm yet.':'Todavía no hay quemas guardadas para esta finca.','Download this farm as CSV':'Descargar esta finca en CSV','Share PDF report':'Compartir informe PDF','View PDF':'Ver PDF','Saved smoke':'Humo guardado','Hide saved smoke':'Ocultar humo guardado','Tap again to delete':'Toque otra vez para borrar','Temp °F':'Temp. °F','Dew point °F':'Punto de rocío °F','Humidity %':'Humedad %','Wind mph':'Viento mph','Wind gust mph':'Ráfaga mph','Wind from (deg)':'Viento desde (grados)','Wind from (compass)':'Viento desde (rumbo)','Pressure inHg':'Presión inHg','Visibility mi':'Visibilidad mi','Mixing height ft':'Altura de mezcla pies','Transport wind mph':'Viento de transporte mph','Burn saved.':'Quema guardada.','Burn updated.':'Quema actualizada.','Enter the field ID.':'Escriba el campo.',
@@ -8606,7 +8636,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-23.3', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-23.4', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
