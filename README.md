@@ -5,6 +5,15 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-23.5: Live shows the running numbers only while the machine is on
+
+- Built on 2026-12-23.4. **Live**: Last hour, Throughput, Fuel (gal/hr), Fan and Speed show only while the machine is running. With it
+  off, the card shows the day's totals (Tons, Acres, T/ac, Fuel used, Time today) and "Key off, last heard 12:59 PM".
+- Off = its recorder has not been heard for 10 minutes (the same rule as the Board's "Not active"), or it is down for repair. A
+  machine cutting with no signal shows as off too, until it is heard again. A machine with no recorder shows as before.
+- On the Today card, Last hour shows while any machine is on.
+- No database changes. Spanish: Llave apagada, última señal. Preview: `index-2026-12-23.5.html`.
+
 ## Build 2026-12-23.4: each machine's time of the day (cutting, turning, stopped)
 
 - Built on 2026-12-23.3. **Live**: under each machine, "Time today (key on, field open): cutting 4h 45m (76%) · turning 3m (1%) ·
