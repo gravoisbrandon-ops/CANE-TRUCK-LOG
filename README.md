@@ -13,7 +13,7 @@ Vercel, with Supabase for the database and sign-in.
   field's tons cut today, as in 2026-12-23.1.
 - **Fuel used**: gallons today and gallons per acre, for the machines that send fuel with their wagons (the CM5 box, and the 570 from recorder firmware v0.5.1.7b). Needs `live-day.sql`.
 - Tested by running the changed part on made-up and real numbers of 23 Dec. Spanish: Combustible usado.
-- Preview: `index-2026-12-23.2.html`.
+- Preview: `index-2026-12-23.2.html`. **Live** as `index.html` on 23 Dec 2026 (with `live-day.sql` on).
 
 ## Build 2026-12-23.1: Live shows acres when a record stays open over several days
 
