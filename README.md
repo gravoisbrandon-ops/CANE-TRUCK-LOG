@@ -5,6 +5,16 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-23.2: Live shows the acres, tons per acre and fuel of the day
+
+- Built on 2026-12-23.1. **Acres** and **T/ac** on Live, for each machine and for the farm, are what was cut today. Each field keeps
+  the acres and recorder tons it had when the day started, and today is what was added since. T/ac uses the recorder's own tons on
+  those acres, so the wagon being filled counts on both sides. Until `live-day.sql` is on, the acres go by the share of the
+  field's tons cut today, as in 2026-12-23.1.
+- **Fuel used**: gallons today and gallons per acre, for the machines that send fuel with their wagons (the CM5 box). Needs `live-day.sql`.
+- Tested by running the changed part on made-up and real numbers of 23 Dec. Spanish: Combustible usado.
+- Preview: `index-2026-12-23.2.html`.
+
 ## Build 2026-12-23.1: Live shows acres when a record stays open over several days
 
 - **Acres and T/ac on Live** went blank once a record had been open for more than a day: Live only counted fields opened
