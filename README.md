@@ -5,6 +5,16 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-23.1: Live shows acres when a record stays open over several days
+
+- **Acres and T/ac on Live** went blank once a record had been open for more than a day: Live only counted fields opened
+  or closed today, and Columbia 81 to 84 have been open in one record since 20 Dec (harvester A) and 21 Dec (harvester 12).
+  A field opened on an earlier day now counts its acres by the share of its tons cut today (from today's wagons), the
+  same rule the Map uses for a few days. A field opened today counts all of its acres, as before.
+- Tested by running the changed part on the numbers of 23 Dec, 10:50: harvester A 8.2 acres on 368.8 t, harvester 12
+  10.6 acres on 458.4 t (before: no acres). Not opened in a browser before sending.
+- No database changes. Spanish: no new words. Preview: `index-2026-12-23.1.html`.
+
 ## Build 2026-12-22.3: the CM5 box's acres count
 
 - **Acres cut from the CM5 box** (harvester 12) count the same as every other recorder's: on the Map (acres cut, tons per
