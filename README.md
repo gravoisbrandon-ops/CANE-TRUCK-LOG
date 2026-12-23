@@ -11,7 +11,7 @@ Vercel, with Supabase for the database and sign-in.
   the acres and recorder tons it had when the day started, and today is what was added since. T/ac uses the recorder's own tons on
   those acres, so the wagon being filled counts on both sides. Until `live-day.sql` is on, the acres go by the share of the
   field's tons cut today, as in 2026-12-23.1.
-- **Fuel used**: gallons today and gallons per acre, for the machines that send fuel with their wagons (the CM5 box). Needs `live-day.sql`.
+- **Fuel used**: gallons today and gallons per acre, for the machines that send fuel with their wagons (the CM5 box, and the 570 from recorder firmware v0.5.1.7b). Needs `live-day.sql`.
 - Tested by running the changed part on made-up and real numbers of 23 Dec. Spanish: Combustible usado.
 - Preview: `index-2026-12-23.2.html`.
 
