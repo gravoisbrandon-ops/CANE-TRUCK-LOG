@@ -5,6 +5,19 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-23.3: start and finish of each day, and rain beside TRS and tons, on Daily
+
+- **Start, Finish and Hours** (first and last truck loaded) in all three reports: the Daily report, each row of Day to day and of
+  Harvest to date. Day to day and Harvest to date also show the average start, finish and hours. A day with 1 or 2 trucks, and
+  today until it is over, are left out of the average finish and hours.
+- **Rain, TRS and tons**, in Day to day and Harvest to date. Each day: the rain on the cane (from the last truck the day before to
+  the last truck that day), how much fell while loading, TRS, tons a truck and sugar a truck (tons x TRS). Above it, dry days
+  against days with 0.25 in or more on the cane and against the 3 days after. Follows the Mill, Track and Field picked.
+- Rain totals are NOAA radar (Iowa Environmental Mesonet), the hours are Open-Meteo, as in the mill reports' weather. Today is
+  Open-Meteo only until the day is over.
+- Tested on Edgard's mill reports (38 days) with made-up rain hours. The real rain services were not reached from the test.
+- No database changes. Spanish for every new label. Preview: `index-2026-12-23.3.html`.
+
 ## Build 2026-12-23.2: Live shows the acres, tons per acre and fuel of the day
 
 - Built on 2026-12-23.1. **Acres** and **T/ac** on Live, for each machine and for the farm, are what was cut today. Each field keeps
