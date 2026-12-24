@@ -5,6 +5,16 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-23.6: CaneTrax look (preview)
+
+- Built on 2026-12-23.5, so it also has that build's Live change. **Looks only**: nothing in how it works is changed.
+- The top band is the logo's dark green with the CaneTrax logo in it (drawn in the page, no picture file). The tab you are on is
+  the logo's light green. Main buttons, page color and lines moved to the same greens, day and night screens.
+- Status and mill colors are as before (blue waiting, green loaded, each mill's own color).
+- The words "Cane Truck Log" on reports, PDFs, backups and the browser tab are not changed yet.
+- No database changes. No new words, so nothing new for Spanish. Checked at the sign-in page and tabs, phone and wide, day and
+  night; not checked signed in. Preview: `index-2026-12-23.6.html`.
+
 ## Build 2026-12-23.5: Live shows the running numbers only while the machine is on
 
 - Built on 2026-12-23.4. **Live**: Last hour, Throughput, Fuel (gal/hr), Fan and Speed show only while the machine is running. With it
