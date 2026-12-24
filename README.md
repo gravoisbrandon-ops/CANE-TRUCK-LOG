@@ -14,6 +14,7 @@ Vercel, with Supabase for the database and sign-in.
 - The words "Cane Truck Log" on reports, PDFs, backups and the browser tab are not changed yet.
 - No database changes. No new words, so nothing new for Spanish. Checked at the sign-in page and tabs, phone and wide, day and
   night; not checked signed in. Preview: `index-2026-12-23.6.html`.
+- **Live** as `index.html` on 23 Dec 2026, with 23.5 in it. The build before it is kept as `index-2026-12-23.4.html`.
 
 ## Build 2026-12-23.5: Live shows the running numbers only while the machine is on
 
