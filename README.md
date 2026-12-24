@@ -5,14 +5,14 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2026-12-24.1: CaneTrax icon on the phone's home screen (preview)
+## Build 2026-12-24.1: CaneTrax icon on the phone's home screen (live)
 
 - "Add to Home Screen" now puts the CaneTrax cane on the phone's home screen (dark green square, light green cane), named
   "CaneTrax". The browser tab gets the same little cane.
 - New files: `apple-touch-icon.png` (iPhone), `icon-192.png` and `icon-512.png` with `manifest.webmanifest` (Android), and
   `favicon-32.png` (browser tab). Four lines added at the top of the page point to them. Nothing else in the app is changed.
 - The app still opens in the phone's browser as before (not a separate full-screen app), so PDFs, downloads and sign-in work the same.
-- No database changes. Preview: `index-2026-12-24.1.html`.
+- No database changes. Preview: `index-2026-12-24.1.html`. **Live** as `index.html` on 24 Dec 2026.
 
 ## Build 2026-12-23.7: the name CaneTrax (preview)
 
