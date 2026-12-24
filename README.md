@@ -5,6 +5,14 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-23.7: the name CaneTrax (preview)
+
+- "Cane Truck Log" is now "CaneTrax" on the browser tab, the foot of every PDF, the scale connection sheet, the backup file's name and
+  messages, and the "new version" bar (English and Spanish).
+- **Kept on purpose:** the mark inside a backup file (`app:"Cane Truck Log backup"`), so older backups still restore; the names the
+  settings are saved under on each phone, so nobody is signed out; the web address; and "truck log" where it means the log itself.
+- No database changes. Preview: `index-2026-12-23.7.html`.
+
 ## Build 2026-12-23.6: CaneTrax look (preview)
 
 - Built on 2026-12-23.5, so it also has that build's Live change. **Looks only**: nothing in how it works is changed.
