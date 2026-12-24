@@ -11,7 +11,7 @@ Vercel, with Supabase for the database and sign-in.
   messages, and the "new version" bar (English and Spanish).
 - **Kept on purpose:** the mark inside a backup file (`app:"Cane Truck Log backup"`), so older backups still restore; the names the
   settings are saved under on each phone, so nobody is signed out; the web address; and "truck log" where it means the log itself.
-- No database changes. Preview: `index-2026-12-23.7.html`.
+- No database changes. Preview: `index-2026-12-23.7.html`. **Live** as `index.html` on 23 Dec 2026.
 
 ## Build 2026-12-23.6: CaneTrax look (preview)
 

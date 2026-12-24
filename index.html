@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#123524">
-<title>Cane Truck Log</title>
+<title>CaneTrax</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Public+Sans:wght@400;500;600;700&display=swap">
@@ -3642,7 +3642,7 @@ function pdfBuild(title, sub, secs, landscape){
   var imgIds=imgs.map(function(im){ return add('<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.bin.length+' >>\nstream\n'+im.bin+'\nendstream'); }), xo=imgIds.length?' /XObject << '+imgIds.map(function(id,i){ return '/Im'+i+' '+id+' 0 R'; }).join(' ')+' >>':'';
   var kids=[];
   pages.forEach(function(po,pi){
-    po.push('BT /F1 8 Tf 0.47 0.47 0.47 rg '+(PW-M-pdfW('Cane Truck Log  ·  page '+(pi+1)+' of '+pages.length,false,8)).toFixed(2)+' 16 Td (Cane Truck Log  \xb7  page '+(pi+1)+' of '+pages.length+') Tj ET');
+    po.push('BT /F1 8 Tf 0.47 0.47 0.47 rg '+(PW-M-pdfW('CaneTrax  ·  page '+(pi+1)+' of '+pages.length,false,8)).toFixed(2)+' 16 Td (CaneTrax  \xb7  page '+(pi+1)+' of '+pages.length+') Tj ET');
     var stream=po.join('\n'), ci=add('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream'), pn=add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>'+xo+' >> /Contents '+ci+' 0 R >>'); kids.push(pn+' 0 R');
   });
   objs[1]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+kids.length+' >>';
@@ -5866,7 +5866,7 @@ function copyText(txt, msg){
 function scaleInstructions(fid){
   var fn=farmName(fid), key=S.newKey[fid]||'PASTE-THE-FARM-KEY-HERE', url=baseUrl()+'/rest/v1/rpc/', ak=CFG.supabaseAnonKey||'';
   var hdr='  apikey: '+ak+'\n'+(/^eyJ/.test(ak)?'  Authorization: Bearer '+ak+'\n':'')+'  Content-Type: application/json';
-  return 'CANE TRUCK LOG - SCALE CONNECTION FOR '+fn.toUpperCase()+'\n\n'+
+  return 'CANETRAX - SCALE CONNECTION FOR '+fn.toUpperCase()+'\n\n'+
    '1) SEND A WEIGHT (each time a load is weighed)\nPOST '+url+'scale_weight\nHeaders:\n'+hdr+'\nBody (JSON):\n  {"p_key":"'+key+'","p_truck":"353","p_tons":30.09}\n'+
    '  p_truck = truck number (must match the truck number in the truck log)\n  p_tons = net weight in tons (required)\n  p_trs = TRS, optional, for example "p_trs":207.28\n  p_ticket = ticket number, optional (a repeated ticket is ignored, so it is safe to resend)\n'+
    'Reply: {"status":"matched"} weight put on the truck\'s oldest unweighed load, {"status":"waiting"} truck not tapped yet (it fills in when tapped), {"status":"duplicate"} already received.\n\n'+
@@ -5877,7 +5877,7 @@ function scaleInstructions(fid){
 function millInstructions(m){
   var key=S.newMillKey[m.toLowerCase()]||'PASTE-THE-MILL-KEY-HERE', url=baseUrl()+'/rest/v1/rpc/', ak=CFG.supabaseAnonKey||'';
   var hdr='  apikey: '+ak+'\n'+(/^eyJ/.test(ak)?'  Authorization: Bearer '+ak+'\n':'')+'  Content-Type: application/json';
-  return 'CANE TRUCK LOG - SCALE CONNECTION FOR '+m.toUpperCase()+' (ALL GROWERS)\n\n'+
+  return 'CANETRAX - SCALE CONNECTION FOR '+m.toUpperCase()+' (ALL GROWERS)\n\n'+
    '1) SEND A WEIGHT (each time a load is weighed)\nPOST '+url+'scale_weight\nHeaders:\n'+hdr+'\nBody (JSON):\n  {"p_key":"'+key+'","p_truck":"154","p_tons":30.09}\n'+
    '  p_truck = the truck ID, either the hauler number and truck number like "54-154" (best: it picks the right grower by their hauler number) or just the truck number "154"\n  p_tons = net weight in tons (required)\n  p_trs = TRS, optional, for example "p_trs":207.28\n  p_brix = brix, optional, for example "p_brix":17.4\n  p_ticket = ticket number (send it: the final TRS is found by it later. A repeated ticket is ignored, so it is safe to resend)\n'+
    '  p_farm = farm id, optional. Only needed if two growers use the same truck number and no hauler number.\n'+
@@ -6130,7 +6130,7 @@ async function bkPrepare(){
     await Promise.all([w(),w(),w(),w()]);
     if(fails){ say(fails+' day'+(fails===1?'':'s')+' could not be read. Tap Prepare backup to try again.'); }
     else{
-      BK.name='cane-truck-log-backup-'+t+'.json';
+      BK.name='canetrax-backup-'+t+'.json';
       BK.blob=new Blob([JSON.stringify(out)],{type:'application/json'});
       say('Ready: '+S.farms.length+' farm'+(S.farms.length===1?'':'s')+', '+S.trucks.length+' trucks, '+nLoads+' loads. Tap Save to phone.');
       $('#bkSave').hidden=false;
@@ -6146,7 +6146,7 @@ function bkRead(file){
   rd.onerror=function(){ $('#bkRMsg').textContent='Could not read that file.'; };
   rd.onload=function(){
     var d=null; try{ d=JSON.parse(rd.result); }catch(e){}
-    if(!d || d.app!=='Cane Truck Log backup' || !Array.isArray(d.farms) || !Array.isArray(d.trucks)){ $('#bkRMsg').textContent='That is not a Cane Truck Log backup file.'; return; }
+    if(!d || d.app!=='Cane Truck Log backup' || !Array.isArray(d.farms) || !Array.isArray(d.trucks)){ $('#bkRMsg').textContent='That is not a CaneTrax backup file.'; return; }
     var n=0, days=0; Object.keys(d.loads||{}).forEach(function(f){ Object.keys(d.loads[f]).forEach(function(day){ days++; n+=d.loads[f][day].length; }); });
     BKR=d;
     $('#bkPreview').textContent='Backup made '+new Date(d.made).toLocaleString([],{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+': '+d.farms.length+' farm'+(d.farms.length===1?'':'s')+', '+d.trucks.length+' trucks, '+n+' loads over '+days+' farm-days, '+(d.tools||[]).length+' saved tool sets.';
@@ -6192,7 +6192,7 @@ async function bkSavePhone(){
   if(!BK.blob) return;
   var file=null; try{ file=new File([BK.blob],BK.name,{type:'application/json'}); }catch(e){}
   try{
-    if(file && navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Cane Truck Log backup'}); toast('Backup saved'); return; }
+    if(file && navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'CaneTrax backup'}); toast('Backup saved'); return; }
   }catch(e){ if(e && e.name==='AbortError') return; }
   var a=document.createElement('a'), url=URL.createObjectURL(BK.blob);
   a.href=url; a.download=BK.name; document.body.appendChild(a); a.click();
@@ -8192,7 +8192,7 @@ var ES = {
   'older wagon was never put on a truck':'carreta más vieja nunca se puso en un camión',
   'Tap again to clear':'Toque otra vez para borrar',
   'they stay off the Board.':'quedan fuera del Tablero.',
-  'New version of the Truck Log: tap to update':'Nueva versión del Truck Log: toque para actualizar',
+  'New version of CaneTrax: tap to update':'Nueva versión de CaneTrax: toque para actualizar',
   'Mill reports':'Reportes del molino',
   'Upload mill reports (PDF)':'Subir reportes del molino (PDF)','Reading the report…':'Leyendo el reporte…','Reading':'Leyendo',
   'Pick one or all of them at once. Each goes to its own day, and a report with the same loads as one already in is skipped.':'Escoja uno o todos a la vez. Cada uno va a su día, y un reporte con las mismas cargas que uno ya subido se salta.',
@@ -8655,13 +8655,13 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-23.6', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-23.7', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
     var once=''; try{ once=sessionStorage.getItem('cane-truck-log:reloadFor')||''; }catch(e){}
     if(auto && once!==m[1] && $('#sheetWrap') && $('#sheetWrap').hidden){ try{ sessionStorage.setItem('cane-truck-log:reloadFor', m[1]); }catch(e){} location.reload(); return; }   /* by itself once for a build; after that the bar */
-    var el=document.createElement('button'); el.type='button'; el.id='newBuild'; el.textContent=tr('New version of the Truck Log: tap to update');
+    var el=document.createElement('button'); el.type='button'; el.id='newBuild'; el.textContent=tr('New version of CaneTrax: tap to update');
     el.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:40;min-height:48px;border:0;border-radius:10px;background:#1d5fc4;color:#fff;font-weight:700;font-size:16px;box-shadow:0 4px 12px rgba(0,0,0,.3)';
     el.addEventListener('click',function(){ location.reload(); }); document.body.appendChild(el); }).catch(function(){}); }
 /* 2026-12-04 (.3): a phone left open and not touched for 3 minutes (no sheet open, nobody typing) updates by itself too */
@@ -8750,7 +8750,7 @@ async function bkDownload(btn){
   try{
     var b=await rpc('backup_export',{});
     var txt=JSON.stringify(b), url=URL.createObjectURL(new Blob([txt],{ type:'application/json' })), a=document.createElement('a');
-    a.href=url; a.download='cane-truck-log-backup-'+today()+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+    a.href=url; a.download='canetrax-backup-'+today()+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
     if(m) m.textContent='Saved: '+(b.docs||[]).length+' records and '+(b.people||[]).length+' people ('+Math.round(txt.length/1024)+' KB). Keep the file somewhere safe.';
   }catch(e){ if(m) m.textContent='Could not make the backup. Run the latest schema.sql in Supabase, then try again.'; }
   if(btn) btn.disabled=false;
