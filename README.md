@@ -5,18 +5,22 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2026-12-24.2: farm picker in the top bar, on every tab (preview)
+## Build 2026-12-24.2: a roomier top bar (preview)
 
-- Built on 2026-12-24.1 (home screen icon).
-- "Farm you are viewing" moved from its own row under the tabs up into the dark green top bar, next to your name and Español, as a
-  green pill. It now shows on **every tab** (Board, Map, Live, Daily, Mill, Season, Tools, Setup and your own page), so you always
-  see which farm you are on, and can switch from anywhere.
-- On the Map, picking a farm opens that farm on the map; "All farms" there shows the all-farms map. On Daily and All farms,
-  "All farms" works as before.
-- That frees a whole row, so the page starts higher on the phone. The date line no longer repeats the farm name when the picker shows.
-- "Make this my main farm" is now a small yellow ☆ next to the picker. It only shows when the farm you are on is not your main farm.
-- Who sees the picker is unchanged: administrators with more than one farm. Everyone else already sees their farm's name in the
-  top bar, next to the date.
+- Built on 2026-12-24.1 (home screen icon). **Looks only**: nothing in how it works is changed.
+- **Farm picker up top, on every tab.** "Farm you are viewing" is now a green pill in the dark green bar, on the same line as the
+  logo, instead of its own row under the tabs. It shows on every tab (Board, Map, Live, Daily, Mill, Season, Tools, Setup, Your
+  details), so you always see which farm you are on. On the Map, picking a farm opens it on the map ("All farms" shows them all);
+  on Daily and All farms, "All farms" works as before. Who sees it is unchanged: administrators with more than one farm. Everyone
+  else sees their farm's name next to the date.
+- **No name in the top bar.** Your name button is now a small person button (it still opens Your details). Someone who has not set a
+  name yet still sees "Set up your name".
+- **Language moved.** The Español / English button is off the top bar once you are signed in. Pick the language on Your details
+  (everyone) or Settings (the owner's account). The sign-in screen still has the button.
+- "Make this my main farm" is a small yellow ☆ next to the picker, only when the farm you are on is not your main farm.
+- The date line no longer repeats the farm name when the picker shows. The old row under the tabs is gone, so the page starts higher.
+- On a small phone (360 px wide) with the ☆ showing, a long farm name like Sweethome is cut short in the pill; it reads in full
+  once the ☆ is gone or on a larger phone.
 - No database changes. Preview: `index-2026-12-24.2.html`.
 
 ## Build 2026-12-24.1: CaneTrax icon on the phone's home screen (live)
