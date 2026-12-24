@@ -5,6 +5,20 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-24.2: farm picker in the top bar, on every tab (preview)
+
+- Built on 2026-12-24.1 (home screen icon).
+- "Farm you are viewing" moved from its own row under the tabs up into the dark green top bar, next to your name and Español, as a
+  green pill. It now shows on **every tab** (Board, Map, Live, Daily, Mill, Season, Tools, Setup and your own page), so you always
+  see which farm you are on, and can switch from anywhere.
+- On the Map, picking a farm opens that farm on the map; "All farms" there shows the all-farms map. On Daily and All farms,
+  "All farms" works as before.
+- That frees a whole row, so the page starts higher on the phone. The date line no longer repeats the farm name when the picker shows.
+- "Make this my main farm" is now a small yellow ☆ next to the picker. It only shows when the farm you are on is not your main farm.
+- Who sees the picker is unchanged: administrators with more than one farm. Everyone else already sees their farm's name in the
+  top bar, next to the date.
+- No database changes. Preview: `index-2026-12-24.2.html`.
+
 ## Build 2026-12-24.1: CaneTrax icon on the phone's home screen (live)
 
 - "Add to Home Screen" now puts the CaneTrax cane on the phone's home screen (dark green square, light green cane), named
