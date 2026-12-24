@@ -5,7 +5,7 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2026-12-24.2: a roomier top bar (preview)
+## Build 2026-12-24.2: a roomier top bar (live)
 
 - Built on 2026-12-24.1 (home screen icon). **Looks only**: nothing in how it works is changed.
 - **Farm picker up top, on every tab.** "Farm you are viewing" is now a green pill in the dark green bar, on the same line as the
@@ -21,7 +21,7 @@ Vercel, with Supabase for the database and sign-in.
 - The date line no longer repeats the farm name when the picker shows. The old row under the tabs is gone, so the page starts higher.
 - On a small phone (360 px wide) with the ☆ showing, a long farm name like Sweethome is cut short in the pill; it reads in full
   once the ☆ is gone or on a larger phone.
-- No database changes. Preview: `index-2026-12-24.2.html`.
+- No database changes. Preview: `index-2026-12-24.2.html`. **Live** as `index.html` on 24 Dec 2026.
 
 ## Build 2026-12-24.1: CaneTrax icon on the phone's home screen (live)
 

@@ -497,6 +497,13 @@ header.top .me{background:#1B4731;border-color:#35664B;color:#fff}
 header.top .tab{background:#1B4731;border-color:#35664B;color:#E3EEE3}
 header.top .tab[aria-selected="true"]{background:#8FD14F;border-color:#8FD14F;color:#123524}
 header.top :focus-visible{outline-color:#F2D024}
+/* 2026-12-24.2: the farm you are viewing is picked in the top bar */
+header.top select.farmTop{width:auto;max-width:46vw;min-height:44px;border-radius:999px;padding:6px 30px 6px 14px;font-weight:700;font-size:16px;background:#1B4731;border-color:#35664B;color:#fff}
+header.top select.farmTop option{color:#12241A;background:#fff}
+header.top .mainStar{padding:8px 12px;font-size:18px;line-height:1;color:#F2D024}
+header.top .topR{display:flex;gap:6px;align-items:center;min-width:0}
+header.top .meIcoBtn{padding:8px 11px}header.top .meIcoBtn span[hidden]{display:none}
+@media (max-width:600px){header.top .top-row{flex-wrap:nowrap;align-items:flex-start;gap:8px}header.top .top-row>div:first-child{flex:none}header.top h1 .ct{width:128px!important;height:43px!important}header.top .topR{flex:0 1 auto;gap:5px;margin-top:2px}header.top select.farmTop{max-width:none;min-width:0;flex:0 1 auto;font-size:15px;padding:6px 24px 6px 10px}header.top .mainStar,header.top .meIcoBtn:not(:has(span:not([hidden]))){width:40px;padding:0;justify-content:center;flex:none}}
 body{margin-block:0}
 header.top{margin-inline:-24px;padding-inline:24px}
 @media (max-width:600px) and (min-height:521px){header.top{clip-path:none;box-shadow:none}header.top .tabs{background:#123524;border-top-color:#35664B}header.top h1 .ct{width:148px;height:50px}}
@@ -511,9 +518,11 @@ header.top{margin-inline:-24px;padding-inline:24px}
         <h1 aria-label="CaneTrax"><svg class="ct lt" viewBox="0 0 350 118" aria-hidden="true"><use href="#ctLogo" width="350" height="118"/></svg></h1>
         <div class="day" id="dayLine"></div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <button class="me" id="meBtn" data-act="goMe" type="button" aria-label="Your name, role and farm"><span id="meLabel">Set up your name</span></button>
+      <div class="topR">
+        <select id="selFarm" class="farmTop" aria-label="Farm you are viewing" hidden></select>
+        <button class="me mainStar" id="mainStar" data-act="makeMain" type="button" aria-label="Make this farm my main farm" title="Make this farm my main farm" hidden>☆</button>
         <button class="me" id="langBtn" data-act="lang" type="button" aria-label="Language / Idioma">Español</button>
+        <button class="me meIcoBtn" id="meBtn" data-act="goMe" type="button" aria-label="Your details: name, role, farm, language" title="Your details"><svg class="meIco" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="meLabel">Set up your name</span></button>
       </div>
     </div>
     <nav class="tabs" role="tablist" aria-label="Sections">
@@ -533,7 +542,6 @@ header.top{margin-inline:-24px;padding-inline:24px}
   <div class="fchips" id="subNav" role="group" aria-label="In this section" hidden></div>
   <div class="banner" id="banner" hidden></div>
   <div id="adminBar" hidden style="margin-top:12px">
-    <label class="f">Farm you are viewing<select id="selFarm"></select></label>
     <div id="mainLine" class="small" style="margin-top:6px"></div>
   </div>
   <div id="crewSw" hidden style="margin-top:12px"></div>
@@ -797,6 +805,13 @@ header.top{margin-inline:-24px;padding-inline:24px}
         <button class="btn" type="submit">Save and open the board</button>
         <button class="btn ghost" type="button" data-act="signOut">Sign out of this device</button>
       </form>
+      <div class="card" id="meLangCard">
+        <div class="lbl">Language / Idioma</div>
+        <div class="fchips" role="group" aria-label="Language / Idioma">
+          <button type="button" class="fchip" data-act="meLang" data-lang="en" id="meLangEn" aria-pressed="true">English</button>
+          <button type="button" class="fchip" data-act="meLang" data-lang="es" id="meLangEs" aria-pressed="false">Español</button>
+        </div>
+      </div>
     </section>
   </main>
 </div>
@@ -1297,6 +1312,7 @@ function setRender(){
   var sig=JSON.stringify([S.farms.map(function(f){ return [f.id,f.name,f.wagons,f.haul]; }), ftMain(), LANG]); if(sig===SET_SIG && box.innerHTML) return; SET_SIG=sig;
   var desc={ tap1:'Pick the harvester (or Both) on the Board, then tap the truck.', triangle:'A box for each wagon under every truck. Tap the harvester, then the box as each wagon dumps. The last wagon logs the truck.', auto:'Tap the truck loading now. Each wagon a harvester releases on its Edge 101 drops into the next box; the last one logs the truck. A harvester without an Edge 101: tap its box by hand.' };
   var h='<div class="card col"><h2>'+tr('Settings')+'</h2><p class="small">'+tr('Only for your operation for now.')+'</p>'+
+    '<div class="lbl">Language / Idioma</div><div class="fchips" role="group" aria-label="Language / Idioma"><button type="button" class="fchip" data-act="meLang" data-lang="en" aria-pressed="'+(LANG==='es'?'false':'true')+'">English</button><button type="button" class="fchip" data-act="meLang" data-lang="es" aria-pressed="'+(LANG==='es'?'true':'false')+'">Español</button></div>'+
     (S.farms.length>1?'<label class="f">'+tr('Main farm')+'<select id="setMain"><option value="">'+tr('None')+'</option>'+S.farms.map(function(f){ return '<option value="'+esc(f.id)+'"'+(ftMain()===f.id?' selected':'')+'>'+esc(f.name)+'</option>'; }).join('')+'</select></label><p class="small">'+tr('The app opens on it on every phone.')+'</p>':'')+'</div>';
   h+='<div class="card col"><h2>'+tr('Trucks and wagons')+'</h2>'+S.farms.map(function(f){ var c=wagCfg(f.id);
     return '<div class="col" style="gap:6px;padding:8px 0;border-top:1px solid var(--line)"><b>'+esc(f.name)+'</b><div class="row" style="grid-template-columns:2fr 1fr;gap:8px 10px"><label class="f">'+tr('How trucks are logged')+'<select data-wagcfg="mode" data-farm="'+esc(f.id)+'">'+[['tap1','One tap a truck'],['triangle','Tap each wagon (wagon triangle)'],['auto','Edge 101 fills the wagons']].map(function(m){ return '<option value="'+m[0]+'"'+(c.mode===m[0]?' selected':'')+'>'+esc(tr(m[1]))+'</option>'; }).join('')+'</select></label><label class="f">'+tr('Wagons per truck')+'<select data-wagcfg="n" data-farm="'+esc(f.id)+'">'+[2,3,4].map(function(k){ return '<option value="'+k+'"'+(c.n===k?' selected':'')+'>'+k+'</option>'; }).join('')+'</select></label></div><p class="small">'+esc(tr(desc[c.mode]))+'</p>'+
@@ -1958,21 +1974,24 @@ function renderAll(){
   $('#view-pending').hidden=!wait;
   document.querySelector('.tabs').hidden=gate||wait;
   $('#meBtn').hidden=gate||wait;
+  $('#langBtn').hidden=!(gate||wait);   /* 2026-12-24.2: signed in, the language is picked on Your details and Settings */
   if(gate||wait){
     ['board','farm','live','report','mill','all','tools','setup','settings','me'].forEach(function(v){ $('#view-'+v).hidden=true; });
-    $('#adminBar').hidden=true; $('#subNav').hidden=true; renderBanner(); return;
+    $('#adminBar').hidden=true; $('#selFarm').hidden=true; $('#mainStar').hidden=true; $('#subNav').hidden=true; renderBanner(); return;
   }
   ftStartup();
   if(resolveFarm()) onFarmChange();
   var fn=farmName(S.farmId);
-  $('#dayLine').innerHTML = esc(dayLabel(today())) + (fn ? ' · <b>'+esc(fn)+'</b>' : '');
+  var fsel=$('#selFarm'), fTop = S.isAdmin && S.farms.length>1;   /* 2026-12-24.2: on every tab, so you always see the farm you are on */
+  $('#dayLine').innerHTML = esc(dayLabel(today())) + (fn && !fTop ? ' · <b>'+esc(fn)+'</b>' : '');   /* 2026-12-24.2: the picker in the top bar shows the farm */
   $('#meLabel').textContent = S.profile && S.profile.name ? S.profile.name + ' · ' + roleLabel() : 'Set up your name';
-  var ab=$('#adminBar');
-  ab.hidden = !(S.isAdmin && S.farms.length>1 && S.tab!=='me' && S.tab!=='setup' && S.tab!=='farm');   /* 2026-12-15.3: on the Map, All farms › Farm does it */
-  if(!ab.hidden){ var fo5=S.farms.map(function(f){ return [f.id,f.name]; }); if(S.tab==='report'||S.tab==='all') fo5=[['__all','All farms']].concat(fo5);   /* 2026-12-04: All farms is a choice in the Report */
-    setOptions($('#selFarm'), fo5, S.tab==='all'?'__all':S.farmId);
-    var mfm=ftMain(), ml=$('#mainLine'), mh=S.tab==='all' ? '' : (mfm && mfm===S.farmId) ? '★ Your main farm. The app opens on it.' : '<button class="btn ghost sm" type="button" data-act="makeMain">★ Make '+esc(farmName(S.farmId))+' my main farm</button>'+(mfm&&farmById(mfm)?' <span>Main farm: '+esc(farmName(mfm))+'</span>':'');
-    if(ml && ml.getAttribute('data-h')!==mh){ ml.innerHTML=mh; ml.setAttribute('data-h',mh); } }
+  $('#meLabel').hidden = !!(S.profile && S.profile.name);   /* 2026-12-24.2: once your name is set, the top bar shows just a small person button */
+  $('#adminBar').hidden=true;
+  fsel.hidden=!fTop;
+  if(fTop){ var fo5=S.farms.map(function(f){ return [f.id,f.name]; }); if(S.tab==='report'||S.tab==='all'||S.tab==='farm') fo5=[['__all','All farms']].concat(fo5);   /* 2026-12-04: All farms is a choice in the Report (and on the Map) */
+    setOptions(fsel, fo5, (S.tab==='all'||(S.tab==='farm'&&FT.all))?'__all':S.farmId); }
+  var mfm=ftMain();
+  $('#mainStar').hidden = !(fTop && S.tab!=='all' && !(S.tab==='farm'&&FT.all) && S.farmId && mfm!==S.farmId);   /* ☆ only when this farm is not your main farm yet */
   /* 2026-11-29: crew on more than one farm: the farm he is on, one tap to switch */
   var cs=$('#crewSw'), cok=S.farmsOk||[], csOn=!S.isAdmin && !S.isMill && cok.length>1 && S.tab!=='me';
   cs.hidden=!csOn;
@@ -5322,6 +5341,7 @@ document.addEventListener('click',function(e){
 
 function renderMe(){
   var p=S.profile||{};
+  var le=$('#meLangEn'), ls=$('#meLangEs'); if(le&&ls){ le.setAttribute('aria-pressed', LANG==='es'?'false':'true'); ls.setAttribute('aria-pressed', LANG==='es'?'true':'false'); }
   var locked = !S.isAdmin;                      /* crew stay on the farm their code opens */
   $('#meTitle').textContent = 'Your details';
   $('#portalCard').hidden=!S.portal; $('#portalNameTxt').textContent=S.portal||''; $('#portalRen').hidden=!(S.isAdmin&&S.isOwner); if(S.isAdmin&&S.isOwner && document.activeElement!==$('#portalName')) $('#portalName').value=S.portal||'';
@@ -6460,6 +6480,7 @@ document.addEventListener('click', function(e){
     case 'goMe': S.tab='me'; $('#meForm').removeAttribute('data-init'); schedule(); break;
     case 'log': var lt=truckById(el.getAttribute('data-id')); if(lt){ if(S.boardEdit) openQuick(lt.id); else if(HV_WAGONS) wagTruckTap(lt); else logLoad(lt); } break;
     case 'lang': setLang(LANG==='es'?'en':'es'); break;
+    case 'meLang': if(el.getAttribute('data-lang')!==LANG) setLang(el.getAttribute('data-lang')); break;
     case 'setLang': if(el.getAttribute('data-lang')!==LANG){ try{ sessionStorage.setItem('cane-truck-log:reg','1'); }catch(_){} setLang(el.getAttribute('data-lang')); } break;
     case 'dropWeight': rpc('scale_pending_drop',{ p_id:el.getAttribute('data-id') }).then(function(){ S.pendingW=S.pendingW.filter(function(x){ return x.id!==el.getAttribute('data-id'); }); last.board=''; schedule(); }).catch(fail); break;
     case 'scaleMake':
@@ -6688,6 +6709,10 @@ document.addEventListener('change', function(e){
   else if(id==='selTrack'){ S.active.track=e.target.value; if(mapOk(S.farmId) && S.active.field && S.active.track){ var inT=ftGroups(S.farmId).some(function(o){ return o.track===S.active.track && o.id===S.active.field; }); if(!inT){ S.active.field=''; S.active.variety=''; } } saveActive(); last.board=''; schedule(); }
   else if(id==='selField'){ S.active.field=e.target.value; if(mapOk(S.farmId) && S.active.field){ var mo=ftGroups(S.farmId).filter(function(o){ return o.id===S.active.field && (!S.active.track || o.track===S.active.track); }); if(mo.length===1){ S.active.track=mo[0].track||S.active.track; if(mo[0].variety) S.active.variety=mo[0].variety; } } saveActive(); last.board=''; schedule(); }
   else if(id==='selVariety'){ S.active.variety=e.target.value; saveActive(); last.board=''; schedule(); }
+  else if(id==='selFarm' && isOffice() && S.tab==='farm'){   /* 2026-12-24.2: on the Map the top-bar picker opens the farm on the map */
+    if(e.target.value==='__all'){ FT.all=true; FT.sel={}; FT.msect=''; FM.sig=''; FM.fit=''; FT.sig=''; ftRender(); schedule(); }
+    else fmOpenFarm(e.target.value);
+  }
   else if(id==='selFarm' && isOffice()){
     if(e.target.value==='__all'){ S.tab='all'; S.tabTouched=true; last.comb=''; loadComb(); schedule(); }   /* 2026-12-04: All farms, picked like a farm in the Report */
     else { var same5=(e.target.value===S.farmId);
@@ -8659,7 +8684,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-24.1', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-24.2', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
