@@ -497,6 +497,9 @@ header.top .me{background:#1B4731;border-color:#35664B;color:#fff}
 header.top .tab{background:#1B4731;border-color:#35664B;color:#E3EEE3}
 header.top .tab[aria-selected="true"]{background:#8FD14F;border-color:#8FD14F;color:#123524}
 header.top :focus-visible{outline-color:#F2D024}
+/* 2026-12-26.1: the light cards on the Board keep dark words when the phone is in dark mode (they were pale on pale) */
+.sbw,.sbtk,.sbmiss,.sbold,.sbnowag,.sbnote,.sblate,#waitLine,[style*="background:#fff5f5"],[style*="background:#fffaf0"],[style*="background:#f4f8ff"],[style*="background:#f6f6f6"]{--surface:#F6FAF4;--raise:#FFFFFF;--ink:#12241A;--ink2:#44584A;--line:#C3D0C3}
+.sbw,.sbtk,.sbmiss,#waitLine,[style*="background:#fff5f5"],[style*="background:#fffaf0"],[style*="background:#f4f8ff"],[style*="background:#f6f6f6"]{color:#12241A}
 /* 2026-12-24.2: the farm you are viewing is picked in the top bar */
 header.top select.farmTop{width:auto;max-width:46vw;min-height:44px;border-radius:999px;padding:6px 30px 6px 14px;font-weight:700;font-size:16px;background:#1B4731;border-color:#35664B;color:#fff}
 header.top select.farmTop option{color:#12241A;background:#fff}
@@ -8684,7 +8687,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-24.2', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-26.1', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];

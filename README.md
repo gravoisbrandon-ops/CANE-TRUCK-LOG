@@ -5,12 +5,12 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2026-12-26.1: words you can read on the Board in dark mode (preview)
+## Build 2026-12-26.1: words you can read on the Board in dark mode (live)
 
 - Built on 2026-12-24.2. **Looks only.** The light cards on the Board (Wagons waiting, "Came in, but on no truck", "Left out today", the
   truck being loaded, the yellow and red notes) had pale words on a pale card when the phone was in dark mode. The words are dark now, and
   the grey buttons on those cards are white with dark words. Phones in light mode look the same as before.
-- No database changes. Preview: `index-2026-12-26.1.html`.
+- No database changes. Preview: `index-2026-12-26.1.html`. **Live** as `index.html` on 26 Dec 2026.
 
 ## Build 2026-12-24.2: a roomier top bar (live)
 
