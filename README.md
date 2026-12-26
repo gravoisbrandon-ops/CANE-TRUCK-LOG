@@ -5,6 +5,15 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-26.2: a truck loads only when somebody taps it (preview)
+
+- Built on 2026-12-26.1. **A truck in line no longer starts loading by itself** when the truck ahead is sent. It stays in line until somebody
+  taps **Load now** on it. Before, the phone that sent the truck ahead moved it up, and the Board showed that phone's name as "picked by".
+- When no truck is loading and one is in line, a yellow note says "Truck 237 is next in line. Tap Load now when it starts loading", with the button.
+- Wagons that come in while no truck is loading wait on the line and go in, oldest first, when a truck is tapped. A full truck still sends itself.
+- Every farm. English and Spanish. No database changes. Every phone has to reload: one still on the old page moves the next truck up as before.
+- Preview: `index-2026-12-26.2.html`.
+
 ## Build 2026-12-26.1: words you can read on the Board in dark mode (live)
 
 - Built on 2026-12-24.2. **Looks only.** The light cards on the Board (Wagons waiting, "Came in, but on no truck", "Left out today", the
