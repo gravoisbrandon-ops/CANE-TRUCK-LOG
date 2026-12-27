@@ -5,6 +5,15 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-27.1: Variety breakdown on the Map
+
+- **Variety breakdown** under the map: variety down the side, stubble across, tons per acre with the acres cut under it, and totals
+  both ways. It opens by itself, on **All farms**, on **one farm**, on **one track**, or on the fields picked.
+- Follows Today, 3 days, 7 days and Season. Same fields, acres and tons rules as Numbers: tons per acre count only fields with
+  weighed tons. A field with more than one variety counts under its largest one, and the card says how many.
+- On All farms the loads are read one farm after another, so the table fills in as they come.
+- No database changes. Spanish: all new words. Preview: `index-2026-12-27.1.html`.
+
 ## Build 2026-12-26.2: a truck loads only when somebody taps it (live)
 
 - Built on 2026-12-26.1. **A truck in line no longer starts loading by itself** when the truck ahead is sent. It stays in line until somebody
