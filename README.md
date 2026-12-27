@@ -12,6 +12,8 @@ Vercel, with Supabase for the database and sign-in.
 - Follows Today, 3 days, 7 days and Season. Same fields, acres and tons rules as Numbers: tons per acre count only fields with
   weighed tons. A field with more than one variety counts under its largest one, and the card says how many.
 - On All farms the loads are read one farm after another, so the table fills in as they come.
+- **Mill report weather:** a freeze (32° or less) shows on the day it froze. The days after say "froze in the week before". Before, the
+  day of the freeze said nothing and the next day read as if it froze then.
 - No database changes. Spanish: all new words. Preview: `index-2026-12-27.1.html`.
 
 ## Build 2026-12-26.2: a truck loads only when somebody taps it (live)
