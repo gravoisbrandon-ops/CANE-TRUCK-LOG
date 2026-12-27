@@ -15,6 +15,7 @@ Vercel, with Supabase for the database and sign-in.
 - **Mill report weather:** a freeze (32° or less) shows on the day it froze. The days after say "froze in the week before". Before, the
   day of the freeze said nothing and the next day read as if it froze then.
 - No database changes. Spanish: all new words. Preview: `index-2026-12-27.1.html`.
+- **Live** as `index.html` on 27 Dec 2026.
 
 ## Build 2026-12-26.2: a truck loads only when somebody taps it (live)
 
