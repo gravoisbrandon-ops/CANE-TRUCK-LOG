@@ -5,6 +5,12 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-28.3: whole-season yield map draws every row (preview)
+
+- The Yield map, Which machine and field maps broke a row wherever two points were over 25 m apart. A long season is thinned, so most rows of Harvester A and B on Edgard stopped drawing. The gap now follows each path's own spacing (25 to 60 m).
+- 28 Dec 2026: the nine uploaded Edgard yield files (Johnson, Columbia) were also copied into `edge_tracks` as records `U000001`-`U000008`, so they show in the Edge 101 live layer. To undo: delete `edge_tracks` rows of that farm with rec like 'U%'.
+- Preview: `index-2026-12-28.3.html`. Not live yet.
+
 ## Build 2026-12-28.2: Burnt / green by the row
 
 - Burnt / green map: where the harvester card shows both, the actual rows are drawn, orange burnt and green green. Hover or tap shows the acres of each.
