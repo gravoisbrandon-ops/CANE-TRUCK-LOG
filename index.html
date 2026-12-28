@@ -1803,7 +1803,7 @@ async function logLoad(t, auto){
   var rec={ truck:t.id, no:t.no, farm:t.farm, hauler:t.hauler||'', track:S.active.track||'', field:S.active.field||'', variety:S.active.variety||'', mill:mill, loadedAt:now, loadedBy:byName(), day:wd };
   if(t.trailer && haulCfg(t.farm).trl) rec.trailer=String(t.trailer);   /* 2026-12-21: the trailer (or tractor wagon) it is pulling now */
   /* 2026-12-06 (.6): a truck that sends itself is logged under the person who picked it to load (not whoever's phone was open) */
-  if(auto){ var lw=(S.loadingWho&&S.loadingWho[t.id])||{}, wb=(S.wag&&S.wag[t.id]&&S.wag[t.id].by)||''; rec.loadedBy=lw.by||wb||byName(); rec.autoSent=true; rec.sentFrom=byName(); }
+  if(auto){ var lw=ldWho(t.id)||{}, wb=(S.wag&&S.wag[t.id]&&S.wag[t.id].by)||''; rec.loadedBy=lw.by||wb||byName(); rec.autoSent=true; rec.sentFrom=byName(); }
   var dm=hvDefaultDumps(), nOpen=hvOpen().length, wgd=hvWagons(t.id), tapped=!!(wgd && wgd.some(Boolean)); PTS_BUF=[];
   if(dm && !HV_WAGONS && hvPick()==='*' && nOpen>1){   /* both (or all) harvesters loading this truck */
     try{ var sa=await hvSplitAll(t.farm, hvOpen()); if(sa){ rec.split=sa.parts; rec.harvesters=sa.harvesters; rec.harvester=sa.harvesters.join(' + '); rec.mixed=sa.parts.length>1; if(sa.even) rec.splitBlend=true; if(sa.edge) rec.splitWagons=sa.edge;
@@ -1833,11 +1833,13 @@ async function logLoad(t, auto){
   if(PTS_BUF && PTS_BUF.length) rec.wpts=PTS_BUF.map(function(x){ return { h:x.h, n:x.n, t:x.t, pt:x.pt }; }); PTS_BUF=null;
   if(!rec.split){ var ms=multiSplit(rec.track, rec.field); if(ms){ rec.split=ms; rec.splitBlend=true; rec.mixed=true; var mt=ms[0]; rec.track=mt.track; rec.field=mt.field; rec.variety=mt.variety; if(mt.stubble!=='') rec.stubble=mt.stubble; } }   /* 2026-11-26: several fields set on the Board: the load is shared between them */
   { var lbo=S.loadingBy&&S.loadingBy[t.id]; if(lbo && lbo.length===1 && lbo[0]!=='*') rec.only=lbo[0]; }   /* 2026-12-03: a one-machine truck */
+  var lbq=((S.loadingBy&&S.loadingBy[t.id])||[]).slice();   /* 2026-12-28.4: it was loading: the next truck in line takes over */
   try{
     await ref.set(rec);
     markUsed(t,wd);
     if(tapped) wagBoxClear(t);   /* 2026-12-14: tried again until it goes (398 stayed full on the Board after it was sent at 12:15) */
     if(S.loadingBy && S.loadingBy[t.id]){ delete S.loadingBy[t.id]; if(S.loadingTruck===t.id) S.loadingTruck=''; rpc('wag_loading_done',{ p_farm:t.farm, p_truck:t.id }).catch(function(){}); }
+    if(lbq.length) setTimeout(function(){ tqAdvance(t, lbq).catch(function(){}); }, 400);
     if(hold5){ S.held=(S.held||[]).concat([Object.assign({ id:ref.id }, rec)]); last.board=''; schedule(); }
     toast((hold5?tr('Held for tomorrow')+': ':'')+'Truck '+t.no+' loaded at '+timeOf(now)+(mill?' for '+mill:'')+(millTruckNo(t.no,mill,t.farm)?' (mill ID '+millTruckNo(t.no,mill,t.farm)+')':'')+(dm&&!HV_WAGONS?' · '+(dm[0].field||dm[0].track)+' ('+hvCode(dm[0].h)+')':'')+(dm&&HV_WAGONS&&nOpen>1&&!tapped?'. 3 wagons from '+dm[0].h+'.':''), loadsPath(t.farm,wd)+'/'+ref.id);
   }catch(e){ S.lastTap[t.id]=0; fail(e); }
@@ -2381,7 +2383,7 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
   if(!lt.length) h+='<p class="small" style="margin:0 0 8px">'+tr('No truck loading. Tap a truck number above.')+'</p>';
   /* 2026-12-26.2: nothing loading and a truck in line: say so, big enough to see */
   var nx=truckById(tqList()[0]); if(nx && !lt.some(function(t){ return lbOf(t).length; })) h+='<div class="sbnote" style="margin:0 0 10px;display:flex;align-items:center;gap:10px"><span style="flex:1"><b>'+tr('Truck')+' '+esc(nx.no)+'</b> '+tr('is next in line. Tap Load now when it starts loading.')+'</span>'+(S.canWrite?'<button type="button" class="btn sm" data-tq="now" data-id="'+esc(nx.id)+'">'+tr('Load now')+'</button>':'')+'</div>';
-  lt.forEach(function(t){ var lb=lbOf(t), w=hvWagons(t.id)||Array(n).fill(null), k=w.filter(Boolean).length, full=k>=n, who=S.loadingWho&&S.loadingWho[t.id];
+  lt.forEach(function(t){ var lb=lbOf(t), w=hvWagons(t.id)||Array(n).fill(null), k=w.filter(Boolean).length, full=k>=n, who=ldWho(t.id);
     var srv=lb.indexOf('*')>=0?cut.filter(function(hn){ return !ownH[hn]; }):[];   /* a shared truck gets the machines that have no truck of their own */
     var from=!lb.length?tr('not loading now'):lb.indexOf('*')<0?lb.map(hvCode).join(' + ')+' '+tr('only'):(srv.length>=cut.length?(cut.length>2?tr('all machines'):cut.length>1?tr('both machines'):''):srv.length?srv.map(hvCode).join(' + ')+' '+tr('only'):tr('not loading now'));
     h+='<div class="sbtk"'+(lb.length?'':' style="border-color:#c98a00;background:#fffaf0"')+'><div class="sbtkh"><b class="sbno">'+esc(t.no)+'</b><span class="small">'+esc([from, truckMill(t)||''].filter(Boolean).join(' · '))+(who&&who.by?'<br>'+tr('picked by')+' '+esc(who.by)+(who.at?' · '+esc(timeOf(who.at)):''):'')+'</span></div>'+
@@ -2391,7 +2393,7 @@ function sbHtml(waiting, enRoute, mills, tile, needPick){
         '<button type="button" class="btn ghost sm" data-park="'+esc(t.id)+'">'+(k?tr('Not here: back to waiting'):tr('Not this truck'))+'</button></div>':'')+'</div>'; });
   /* 2b. 2026-12-07 (.3): the trucks in line, next to load */
   var ql=tqList();
-  if(ql.length) h+='<div class="sec-head"><h2>'+tr('Next in line')+' <b>'+ql.length+'</b></h2><span class="small">'+tr('tap Load now when it starts loading')+'</span></div><div class="card sbq">'+ql.map(function(id,k){ var t=truckById(id), g=loadTo(t);
+  if(ql.length) h+='<div class="sec-head"><h2>'+tr('Next in line')+' <b>'+ql.length+'</b></h2><span class="small">'+tr('the first one starts loading when the truck ahead is sent')+'</span></div><div class="card sbq">'+ql.map(function(id,k){ var t=truckById(id), g=loadTo(t);
       return '<div class="sbqr"><b class="sbqn">'+(k+1)+'</b><b class="sbqt">'+esc(t.no)+'</b><span class="small" style="flex:1;min-width:0">'+esc([truckMill(t)||'', g?tr('load to')+' '+f1(g)+' t':''].filter(Boolean).join(' · '))+'</span>'+
         (S.canWrite?(k?'<button type="button" class="btn ghost sm" data-tq="up" data-id="'+esc(id)+'" aria-label="'+esc(tr('Move up'))+'">↑</button>':'')+'<button type="button" class="btn sm" data-tq="now" data-id="'+esc(id)+'">'+tr('Load now')+'</button><button type="button" class="btn ghost sm" data-tq="del" data-id="'+esc(id)+'" aria-label="'+esc(tr('Take out of line'))+'">×</button>':'')+'</div>'; }).join('')+'</div>';
   /* 3. the wagons waiting, in the order they go */
@@ -2493,6 +2495,7 @@ function sbEnds(tid, forH){   /* the trucks that stop loading when truck tid is 
     return false; }); }
 async function sbPickDo(tid, f){ var p=S.sbPick, t=truckById(tid), f0=f||(p&&p.f); if(!f0 || !t) return; var forH=f0==='*'?'':f0, n=wagN();
   if(truckMill(t)===null){ toast(tr('Pick the mill at the top of the Board first, then the truck.')); return; }
+  if(S.tq && S.tq.up && S.tq.up[tid]) tqSave(tqList().filter(function(x){ return x!==tid; }), function(q){ delete q.up[tid]; }); else   /* 2026-12-28.4: picked by hand now: that name shows */
   tqDrop(tid);   /* 2026-12-07 (.3): a truck picked to load is out of the line */
   var kOf=function(id){ return (hvWagons(id)||[]).filter(Boolean).length; }, ends=sbEnds(tid, forH), part=ends.filter(function(id){ var k=kOf(id); return k>0 && k<n; });
   /* a truck with wagons in it that was not sent: switching away from it takes a second tap, and its wagons go back to waiting */
@@ -2505,11 +2508,11 @@ async function sbPickDo(tid, f){ var p=S.sbPick, t=truckById(tid), f0=f||(p&&p.f
   }catch(e){ fail(e); }
   poke(); last.board=''; schedule(); }
 /* 2026-12-07 (.3): trucks in line. A truck that pulls up while another is loading is tapped into line instead of taking
-   the other's place. A truck in line starts loading when somebody taps Load now on it (2026-12-26.2). One line for the farm, for
+   the other's place. That tap says the truck is here, so the first in line starts loading by itself when the truck ahead is sent (2026-12-28.4). One line for the farm, for
    the day, on every phone (active/queue). */
 function tqList(){ var q=S.tq, lb=S.loadingBy||{}; if(!q || q.day!==today() || !Array.isArray(q.list)) return [];
   return q.list.filter(function(id,k,a){ var t=truckById(id); return t && t.farm===S.farmId && a.indexOf(id)===k && !((lb[id]||[]).length); }); }
-function tqSave(list){ if(!S.farmId) return; S.tq={ day:today(), list:list, at:Date.now(), by:byName() }; S.tqAt=Date.now();
+function tqSave(list, fn){ if(!S.farmId) return; var q0=(S.tq && S.tq.day===today())?S.tq:{}; S.tq={ day:today(), list:list, at:Date.now(), by:byName(), who:q0.who||{}, up:q0.up||{} }; if(fn) fn(S.tq); S.tqAt=Date.now();
   dref('farms/'+S.farmId+'/active/queue').set(S.tq).catch(function(){}); last.board=''; schedule(); }
 function tqDrop(tid){ var l=tqList(); if(l.indexOf(tid)>=0) tqSave(l.filter(function(x){ return x!==tid; })); }
 function tqBusy(tid){ var lb=S.loadingBy||{}, cut=hvRunNames();
@@ -2518,13 +2521,22 @@ function tqBusy(tid){ var lb=S.loadingBy||{}, cut=hvRunNames();
   var own=sbOwn(tid); return cut.every(function(hn){ return own[hn]; }); }   /* separate: in line only when every machine has a truck */
 function tqAdd(tid){ var t=truckById(tid); if(!t) return; var l=tqList(), k=l.indexOf(tid);
   if(k>=0){ toast(tr('Truck')+' '+t.no+' '+tr('is already in line, number')+' '+(k+1)+'.'); return; }
-  l.push(tid); tqSave(l); toast(tr('Truck')+' '+t.no+': '+tr('in line, number')+' '+l.length+'. '+tr('Tap Load now when it starts loading.')); }
+  l.push(tid); tqSave(l, function(q){ q.who[tid]=byName(); delete q.up[tid]; }); toast(tr('Truck')+' '+t.no+': '+tr('in line, number')+' '+l.length+'. '+tr('It starts loading when the truck ahead is sent.')); }
 function tqDo(a, tid){ if(!S.canWrite || needName()) return; var l=tqList(), k=l.indexOf(tid); if(k<0) return;
   if(a==='del'){ l.splice(k,1); tqSave(l); }
   else if(a==='up' && k>0){ l.splice(k,1); l.splice(k-1,0,tid); tqSave(l); }
   else if(a==='now'){ var cut=hvRunNames(); if(sbMode()==='sep' && cut.length>1) sbWhoOpen(tid, cut); else sbPickDo(tid, '*'); } }
-/* 2026-12-26.2: a truck in line never starts loading by itself: somebody taps Load now on it (before, the phone that sent the
-   truck ahead moved it up, under that phone's name) */
+/* 2026-12-28.4: the truck ahead was sent: the first truck in line starts loading, for the same machine(s). It was tapped when
+   it pulled up, so it needs no second tap. A truck nobody tapped never loads. "Picked by" is who tapped it into line, not the
+   phone that sent the truck ahead (that was the trouble before 2026-12-26.2). */
+async function tqAdvance(t, lb){ var l=tqList().filter(function(x){ return x!==t.id; }); if(!l.length) return;
+  var nt=truckById(l[0]); if(!nt) return; var forH=(lb && lb.length===1 && lb[0]!=='*')?lb[0]:'*', m=S.loadingBy||{};
+  if(Object.keys(m).some(function(k){ return k!==t.id && k!==nt.id && (m[k]||[]).indexOf(forH)>=0; })) return;   /* somebody already put another truck there */
+  if(truckMill(nt)===null){ toast(tr('Truck')+' '+nt.no+' '+tr('is next in line: pick the mill, then tap Load now.')); return; }
+  tqSave(l.slice(1), function(q){ if(q.who[nt.id]) q.up[nt.id]=q.who[nt.id]; });
+  await wagTruckOnly(nt, forH); }
+/* who picked the truck being loaded */
+function ldWho(id){ var w=S.loadingWho&&S.loadingWho[id], u=S.tq && S.tq.day===today() && S.tq.up && S.tq.up[id]; return w && u ? { by:u, at:w.at } : w; }
 /* 2026-12-07 (.3): what a truck is loaded to. Trucks haul to 50 t gross (100,000 lb); the mill's report never shows more than
    50.00, so cane past that is not counted. Each truck's tare comes from the mill tickets (truck_load_info: the median of the
    last 21 days), so it loads to 50 t minus its tare, unless a Load to is typed on the truck. The recorders read differently
@@ -8004,8 +8016,8 @@ var ES = {
  'Map':'Mapa','Live':'En vivo','Harvest':'Cosecha','Quality':'Calidad','Compare':'Comparar','Field map, export and main farm':'Mapa de campos, exportar y finca principal','Field map and export':'Mapa de campos y exportar','Export':'Exportar','What each harvester is doing right now. It updates by itself.':'Lo que hace cada cosechadora ahora mismo. Se actualiza sola.','Last hour':'Última hora','Last wagon':'Última carreta','now':'ahora','No Edge 101 wagons yet today.':'Todavía no hay carretas del Edge 101 hoy.','Show on map':'Ver en el mapa','loads today':'cargas hoy','Open the Board':'Abrir el tablero','No harvesters yet':'Todavía no hay cosechadoras','Add your harvesters on the Board, under Fields and tracks.':'Agregue sus cosechadoras en el tablero, en Campos y tracks.','Live from the field':'En vivo desde el campo','Add a farm in Setup first.':'Primero agregue una finca en Configuración.',
  'To move a wagon: press and hold it, then drag it to another box, another truck, or here to the waiting line.':'Para mover una carreta: déjela presionada y arrástrela a otra caja, a otro camión, o aquí a la fila de espera.',
  'A truck pulled up: tap its number to put it in line':'Llegó un camión: toque su número para ponerlo en la fila',
- 'Next in line':'Siguientes en la fila','tap Load now when it starts loading':'toque Cargar ahora cuando empiece a cargar',
- 'is already in line, number':'ya está en la fila, número','in line, number':'en la fila, número','Tap Load now when it starts loading.':'Toque Cargar ahora cuando empiece a cargar.','is next in line. Tap Load now when it starts loading.':'sigue en la fila. Toque Cargar ahora cuando empiece a cargar.',
+ 'Next in line':'Siguientes en la fila','the first one starts loading when the truck ahead is sent':'el primero empieza a cargar cuando se manda el camión de adelante',
+ 'is already in line, number':'ya está en la fila, número','in line, number':'en la fila, número','It starts loading when the truck ahead is sent.':'Empieza a cargar cuando se manda el camión de adelante.','is next in line. Tap Load now when it starts loading.':'sigue en la fila. Toque Cargar ahora cuando empiece a cargar.',
  'is next in line: pick the mill, then tap Load now.':'es el siguiente en la fila: escoja el ingenio y toque Cargar ahora.',
  'is down for repair.':'está en reparación.','is down for repair':'está en reparación','are down for repair':'están en reparación','trucks load for':'los camiones cargan para','It comes back by itself when its Edge 101 sends a wagon, or tap Back running.':'Vuelve sola cuando su Edge 101 mande una carreta, o toque Trabajando otra vez.','Load it for':'Cargarlo para','Load now':'Cargar ahora','Move up':'Subir','Take out of line':'Sacar de la fila','Load to':'Cargar a','load to':'cargar a','to go':'faltan','over by':'pasado por','right on':'justo','in so far':'cargadas',
  'Load to (tons)':'Cargar a (toneladas)','set on the truck':'puesto en el camión','gross minus tare':'bruto menos tara','Wagons':'Carretas','on':'en','last wagon':'última carreta','next':'siguientes','wagons, each':'carretas, cada una','short':'falta',
@@ -8684,7 +8696,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-28.3', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-28.4', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
