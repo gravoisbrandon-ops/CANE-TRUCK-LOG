@@ -5,11 +5,11 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2026-12-28.2: Burnt / green by the row (preview)
+## Build 2026-12-28.2: Burnt / green by the row
 
 - Burnt / green map: where the harvester card shows both, the actual rows are drawn, orange burnt and green green. Hover or tap shows the acres of each.
 - Rows come from `bgRows` on the harvest record (straight passes, half-meter steps from a corner). Added 28 Dec 2026 to 13 closed records: Belmont 21, 38/39, 43, 44, 57, 243; Edgard 78, 79. Old records are in `fix_backup`, note `burnt-green-rows-2026-12-28`.
-- Fields with no card rows stay one color. Preview: `index-2026-12-28.2.html`. Not live yet.
+- Fields with no card rows stay one color. Live 28 Dec 2026.
 
 ## Build 2026-12-28.1: Burnt / green map (preview)
 
@@ -17,7 +17,7 @@ Vercel, with Supabase for the database and sign-in.
 - Uses the Burn log and the harvesters' own burnt tons. Before, a field cut with no burn logged only said "no burn logged".
 - Some of each: 15% or more of the field's recorder tons were cut each way. Recorder data counts from 26 Nov 2026 on.
 - The Breakdown under the map uses the same four groups. No database changes. Spanish: all new words.
-- Preview: `index-2026-12-28.1.html`. Not live yet.
+- Went live with 28.2.
 
 ## Build 2026-12-27.1: Variety breakdown on the Map
 
