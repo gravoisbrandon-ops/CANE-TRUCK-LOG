@@ -5,6 +5,15 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-28.4: a truck tapped into line needs no second tap (preview)
+
+- A truck gets in line only when somebody taps its number, and that tap says it is here. So when the truck ahead is sent, the first
+  truck in line **starts loading by itself**. Changes 2026-12-26.2, which wanted Load now tapped again.
+- A truck nobody tapped still never loads. **Load now** stays, for when nothing is loading or to take a truck out of turn.
+- "Picked by" is the person who tapped it into line, not the phone that sent the truck ahead. It waits if another truck is already
+  loading for that machine, or if it has no mill picked.
+- Every farm. English and Spanish. No database changes. Every phone has to reload. Preview: `index-2026-12-28.4.html`.
+
 ## Build 2026-12-28.3: whole-season yield map draws every row
 
 - The Yield map, Which machine and field maps broke a row wherever two points were over 25 m apart. A long season is thinned, so most rows of Harvester A and B on Edgard stopped drawing. The gap now follows each path's own spacing (25 to 60 m).
