@@ -5,6 +5,14 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-28.1: Burnt / green map (preview)
+
+- Map, Field, **Burnt / green** (it was Burned). Four colors: burnt, green, some of each, and cut but not known.
+- Uses the Burn log and the harvesters' own burnt tons. Before, a field cut with no burn logged only said "no burn logged".
+- Some of each: 15% or more of the field's recorder tons were cut each way. Recorder data counts from 26 Nov 2026 on.
+- The Breakdown under the map uses the same four groups. No database changes. Spanish: all new words.
+- Preview: `index-2026-12-28.1.html`. Not live yet.
+
 ## Build 2026-12-27.1: Variety breakdown on the Map
 
 - **Variety breakdown** under the map: variety down the side, stubble across, tons per acre with the acres cut under it, and totals
