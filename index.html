@@ -8684,7 +8684,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-28.2', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-28.3', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -9175,7 +9175,7 @@ function vyMapHtml(farm, o, vd, days, forceMD){
     var flush=function(){ if(cur.length>1) segs.push({ d:dd, h:c.h, pts:cur }); cur=[]; };
     (c.pts||[]).forEach(function(p){ if(!p || p[0]==null) return; var ok=inF(p);
       if(!ok){ flush(); prev=null; return; }
-      if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); if(Math.sqrt(dx*dx+dy*dy)>25) flush(); }
+      if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); if(Math.sqrt(dx*dx+dy*dy)>fmGap(c.pts)) flush(); }
       var vv=vOf(p); cur.push([p[0],p[1],vv]); prev=p; if(vv!=null){ all.push(vv); TP.push(LT); if(dd===vd) day.push(vv); } });
     flush(); });
   var src='edge';
@@ -9188,7 +9188,7 @@ function vyMapHtml(farm, o, vd, days, forceMD){
       var vOf=function(p){ if(CAT) return dIdx(dd); var tp=p[2]!=null&&p[2]>0?p[2]:null; LT=tp; if(MD==='tpa') return tp; if(!ds) return null; var tv=ds.TRS; if(MD==='sug') return tp!=null&&tv!=null?tp*tv:null; return MD==='trs'?tv:MD==='brix'?ds.BRIX:ds.FIB; };
       var flush=function(){ if(cur.length>1) fsegs.push({ d:dd, h:'file', pts:cur }); cur=[]; };
       (fp.pts||[]).forEach(function(p){ if(!p || p[0]==null) return; if(!inF(p)){ flush(); prev=null; return; }
-        if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); if(Math.sqrt(dx*dx+dy*dy)>25) flush(); }
+        if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); if(Math.sqrt(dx*dx+dy*dy)>fmGap(fp.pts)) flush(); }
         var vv=vOf(p); cur.push([p[0],p[1],vv]); prev=p; if(vv!=null){ fall.push(vv); FTP.push(LT); if(dd===vd) fday.push(vv); } });
       flush(); });
     if(fall.length){ segs=segs.concat(fsegs); all=fall; day=fday; TP=FTP; src='file'; } else if(!segs.length && fsegs.length) segs=fsegs;
@@ -10237,6 +10237,10 @@ document.addEventListener('change',async function(e){ var t=e.target; if(!t || !
   else if(t.id==='ymCol'){ FMY.up.col=t.value; FMY.ver++; FM.sig=''; fmDraw(); } else if(t.id==='ymUnit'){ FMY.up.unit=t.value; FMY.ver++; FM.sig=''; fmDraw(); } });
 /* 2026-12-22.2: a row cut again (cut high, then gone back over): the second pass adds to the first instead of covering it with a very low reading.
    Only a run of very low points (under 35% of that record's middle) lying on a path that machine already cut there. Points sent twice are kept once. */
+/* 2026-12-28.3: how far apart two points of a path can be and still be one row: 25 m, or three times that path's usual spacing when a long season is thinned (never over 60 m) */
+function fmGap(pts){ if(!pts) return 25; if(pts._gap) return pts._gap; var d=[], q=null, st=Math.max(1,Math.floor(pts.length/200));
+  for(var i=1;i<pts.length;i+=st){ var a=pts[i-1], b=pts[i]; if(!a || !b) continue; var y=(b[0]-a[0])*111320, x=(b[1]-a[1])*111320*Math.cos(b[0]*Math.PI/180); d.push(Math.sqrt(x*x+y*y)); }
+  d.sort(function(m,n){ return m-n; }); q=d.length?3*d[Math.floor(d.length/2)]:25; return (pts._gap=Math.max(25,Math.min(60,q))); }
 function ymRecut(T){ try{ var S={}; (T||[]).forEach(function(c){ (S[c.h+'|'+c.rec]=S[c.h+'|'+c.rec]||[]).push(c); });
   Object.keys(S).forEach(function(k){ var P=[], ys=[]; S[k].forEach(function(c){ (c.pts||[]).forEach(function(p){ P.push(p); if(p[2]>0) ys.push(p[2]); }); }); if(ys.length<60) return;
     ys.sort(function(a,b){ return a-b; }); var low=0.35*ys[Math.floor(ys.length/2)], kx=111320*Math.cos(P[0][0]*Math.PI/180), g={}, m=[], seen={};
@@ -10638,7 +10642,7 @@ function fmDraw(){ var BG9=null, BR9=null;
         YD.t.forEach(function(c){ if(FM.hpick && hvKey(c.h)!==FM.hpick) return; var hi=c.h?hk.indexOf(hvKey(c.h)):-1, col=hi<0?'#bbbbbb':FM_MCOL[hi%FM_MCOL.length], seg=[], prev=null;
           var put=function(){ if(seg.length>1){ nWho++; FM.layer.addLayer(L.polyline(seg,{ color:col, weight:5, opacity:0.95, lineCap:'round', renderer:rdw, interactive:false })); } seg=[]; };
           (c.pts||[]).forEach(function(p){ var on=p[2]!=null && p[2]>0, far=false;
-            if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); far=Math.sqrt(dx*dx+dy*dy)>25; }
+            if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); far=Math.sqrt(dx*dx+dy*dy)>fmGap(c.pts); }
             if(!on || far) put(); if(on) seg.push([p[0],p[1]]); prev=p; }); put(); }); }
       FM.whoN=nWho; }
     if(mode==='day'){ FM.dayN=0; FM.dayW=FM.dpick||FDAYS[0]||''; FM.dayBy={};
@@ -10656,7 +10660,7 @@ function fmDraw(){ var BG9=null, BR9=null;
       var put=function(seg,ci,h){ if(seg.length<2) return; nseg++; FM.layer.addLayer(L.polyline(seg,{ color:FMY_C[YM_V[YV].rev?FMY_C.length-1-ci:ci], weight:4, opacity:0.95, lineCap:'butt', renderer:rd, interactive:false })); };
       YT.forEach(function(c){ var seg=[], ci=-1, prev=null;
         (c.pts||[]).forEach(function(p){ var ok=p[2]!=null, far=false;
-          if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); far=Math.sqrt(dx*dx+dy*dy)>25; }
+          if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); far=Math.sqrt(dx*dx+dy*dy)>fmGap(c.pts); }
           if(!ok || far){ put(seg,ci,c.h); seg=[]; ci=-1; prev=ok?p:null; if(ok){ seg=[[p[0],p[1]]]; ci=ycl(p[2]); } return; }
           var k2=ycl(p[2]), q=[p[0],p[1]];
           if(!seg.length){ seg=[q]; ci=k2; }
