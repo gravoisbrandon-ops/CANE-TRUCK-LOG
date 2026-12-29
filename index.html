@@ -5530,6 +5530,7 @@ function sumTons(rows){ var t=0; rows.forEach(function(x){ var n=tonsOf(x); if(n
 function weighedOf(rows){ return rows.filter(function(x){ return tonsOf(x)!=null; }).length; }
 function avgTrs(rows){ var a=0,w=0; rows.forEach(function(x){ var n=tonsOf(x), r=Number(x.trs); if(n!=null && x.trs!=null && isFinite(r) && r>0){ a+=n*r; w+=n; } }); return w ? a/w : null; }
 function avgBrix(rows){ var a=0,w=0; rows.forEach(function(x){ var b=Number(x.brix); if(x.brix!=null && x.brix!=='' && isFinite(b) && b>0){ var n=tonsOf(x); if(n==null) n=1; a+=n*b; w+=n; } }); return w ? a/w : null; }
+function avgPol(rows){ var a=0,w=0; rows.forEach(function(x){ var b=Number(x.pol); if(x.pol!=null && x.pol!=='' && isFinite(b) && b>0){ var n=tonsOf(x); if(n==null) n=1; a+=n*b; w+=n; } }); return w ? a/w : null; }
 function avgFiber(rows){ var a=0,w=0; rows.forEach(function(x){ var b=Number(x.fiber); if(x.fiber!=null && x.fiber!=='' && isFinite(b) && b>0){ var n=tonsOf(x); if(n==null) n=1; a+=n*b; w+=n; } }); return w ? a/w : null; }
 /* 2026-11-25: not every truck is core sampled; the mill still puts a TRS on every load (the tract's for the rest) */
 function isSampled(x){ return x.trsFrom==='core' || (x.trsFrom==null && (x.brix!=null&&x.brix!==''||x.millSample)); }
@@ -5545,7 +5546,7 @@ function dayStats(list){
   var L=list.filter(function(x){ return x.loadedAt; });
   var ids={}; L.forEach(function(x){ ids[x.truck]=1; });
   var times=L.map(function(x){ return x.loadedAt; });
-  return { tons:sumTons(L), weighed:weighedOf(L), trs:avgTrs(L), brix:avgBrix(L), fiber:avgFiber(L), smp:sampledCount(L), fin:finalCount(L), loaded:L.length, trucks:Object.keys(ids).length, first:times.length?Math.min.apply(null,times):null, last:times.length?Math.max.apply(null,times):null, rows:L };
+  return { tons:sumTons(L), weighed:weighedOf(L), trs:avgTrs(L), brix:avgBrix(L), pol:avgPol(L), fiber:avgFiber(L), smp:sampledCount(L), fin:finalCount(L), loaded:L.length, trucks:Object.keys(ids).length, first:times.length?Math.min.apply(null,times):null, last:times.length?Math.max.apply(null,times):null, rows:L };
 }
 /* 2026-11-22: a day whose loads could not be fetched (weak signal, a timeout) used to be kept as an empty day, and
    "All crop" only fetches days it does not have yet, so those days stayed blank with no warning. Now a failed day
@@ -5763,6 +5764,7 @@ function renderReport(){
       (sd.trs?'<div class="stat"><span class="lbl">Average TRS</span><b>'+Math.round(sd.trs)+'</b></div>':'')+
       (sd.fiber?'<div class="stat"><span class="lbl">Average fiber</span><b>'+sd.fiber.toFixed(1)+'</b><span class="small">'+sd.rows.filter(function(x){ return x.fiber; }).length+' sampled</span></div>':'')+
       (sd.brix?'<div class="stat"><span class="lbl">Average brix</span><b>'+sd.brix.toFixed(1)+'</b><span class="small">'+sd.rows.filter(function(x){ return x.brix; }).length+' sampled</span></div>':'')+
+      (sd.pol?'<div class="stat"><span class="lbl">Average juice pol</span><b>'+sd.pol.toFixed(1)+'</b><span class="small">'+sd.rows.filter(function(x){ return x.pol; }).length+' sampled</span></div>':'')+
       (sd.fin&&sd.fin.t?'<div class="stat"><span class="lbl">TRS final</span><b>'+sd.fin.f+' of '+sd.fin.t+'</b></div>':'')+
       (sd.smp&&sd.smp.t?'<div class="stat"><span class="lbl">Core sampled</span><b>'+sd.smp.s+' of '+sd.smp.t+'</b><span class="small">'+(sd.smp.t>sd.smp.s?'the rest get the tract TRS':'every load')+'</span></div>':'')+
       (cycAll.length?'<div class="stat"><span class="lbl">Truck turnaround</span><b>'+fmtDur(avgOf(cycAll))+'</b></div>':'')+
@@ -5778,6 +5780,7 @@ function renderReport(){
     (ss.trs?'<div class="stat"><span class="lbl">Average TRS</span><b>'+Math.round(ss.trs)+'</b></div>':'')+
     (ss.fiber?'<div class="stat"><span class="lbl">Average fiber</span><b>'+ss.fiber.toFixed(1)+'</b><span class="small">'+ss.rows.filter(function(x){ return x.fiber; }).length+' sampled</span></div>':'')+
     (ss.brix?'<div class="stat"><span class="lbl">Average brix</span><b>'+ss.brix.toFixed(1)+'</b><span class="small">'+ss.rows.filter(function(x){ return x.brix; }).length+' sampled</span></div>':'')+
+    (ss.pol?'<div class="stat"><span class="lbl">Average juice pol</span><b>'+ss.pol.toFixed(1)+'</b><span class="small">'+ss.rows.filter(function(x){ return x.pol; }).length+' sampled</span></div>':'')+
     (ss.fin&&ss.fin.t?'<div class="stat"><span class="lbl">TRS final</span><b>'+ss.fin.f+' of '+ss.fin.t+'</b></div>':'')+
     (ss.smp&&ss.smp.t?'<div class="stat"><span class="lbl">Core sampled</span><b>'+ss.smp.s+' of '+ss.smp.t+'</b><span class="small">'+(ss.smp.t>ss.smp.s?'the rest get the tract TRS':'every load')+'</span></div>':'')+
     (cycAll.length?'<div class="stat"><span class="lbl">Truck turnaround</span><b>'+fmtDur(avgOf(cycAll))+'</b></div>':'')+
@@ -5841,8 +5844,8 @@ function renderReport(){
     var lbl=ids.length?esc(ids.join(', ')):esc(r.k);
     return [season?lbl:newNoChip(no,sel,lbl),r.n].concat((season?WS:W)?[f1(r.t)]:[]).concat(cells); }))+(cycSel.length?'<p class="small">Avg between is the time from a truck\'s load to its next load. Efficiency compares it only with other trucks hauling to the same mill from the same track, since each mill is a different distance: 100% is average for that mill, higher is faster. Gaps under 10 minutes or over 4 hours are not counted.</p>':'');
   var log=season?[]:ss.rows.slice().sort(function(a,b){ return b.loadedAt-a.loadedAt; }).slice(0,300);
-  if(!season) html+='<div class="lbl">'+esc(dayLabel(sel))+' load log</div>'+tbl(['Truck','Mill','Track','Field','Loaded at','Logged by'].concat(W?['Tons','TRS']:[]).concat(log.some(function(x){ return x.brix; })?['Brix']:[]).concat(log.some(function(x){ return x.fiber; })?['Fiber']:[]),log.map(function(x){
-    return [newNoChip(x.no,sel,'<b>'+esc(millTruckNo(x.no,x.mill,S.farmId)||x.no)+'</b>'), (x.mill?'<span class="sw" style="background:'+millColor(S.farmId,x.mill)+'"></span>':'')+esc(x.mill||'–'), esc(x.track||'–'), esc(x.field||'–'), esc(timeOf(x.loadedAt)), esc(x.loadedBy||'')+(x.autoSent?' <span class="small">'+tr('(sent by itself)')+'</span>':'')].concat(W?[tonsOf(x)!=null?f1(tonsOf(x)):'–', x.trs?Math.round(x.trs)+(x.trsFrom||x.certified?' <span class="small">'+(isSampled(x)?'sampled':'tract')+'</span>':(x.trsFinal?' <span class="small">final</span>':'')):'–']:[]).concat(log.some(function(z){ return z.brix; })?[x.brix?Number(x.brix).toFixed(1):'–']:[]).concat(log.some(function(z){ return z.fiber; })?[x.fiber?Number(x.fiber).toFixed(1):'–']:[]);
+  if(!season) html+='<div class="lbl">'+esc(dayLabel(sel))+' load log</div>'+tbl(['Truck','Mill','Track','Field','Loaded at','Logged by'].concat(W?['Tons','TRS']:[]).concat(log.some(function(x){ return x.brix; })?['Brix']:[]).concat(log.some(function(x){ return x.pol; })?['Pol']:[]).concat(log.some(function(x){ return x.fiber; })?['Fiber']:[]),log.map(function(x){
+    return [newNoChip(x.no,sel,'<b>'+esc(millTruckNo(x.no,x.mill,S.farmId)||x.no)+'</b>'), (x.mill?'<span class="sw" style="background:'+millColor(S.farmId,x.mill)+'"></span>':'')+esc(x.mill||'–'), esc(x.track||'–'), esc(x.field||'–'), esc(timeOf(x.loadedAt)), esc(x.loadedBy||'')+(x.autoSent?' <span class="small">'+tr('(sent by itself)')+'</span>':'')].concat(W?[tonsOf(x)!=null?f1(tonsOf(x)):'–', x.trs?Math.round(x.trs)+(x.trsFrom||x.certified?' <span class="small">'+(isSampled(x)?'sampled':'tract')+'</span>':(x.trsFinal?' <span class="small">final</span>':'')):'–']:[]).concat(log.some(function(z){ return z.brix; })?[x.brix?Number(x.brix).toFixed(1):'–']:[]).concat(log.some(function(z){ return z.pol; })?[x.pol?Number(x.pol).toFixed(1):'–']:[]).concat(log.some(function(z){ return z.fiber; })?[x.fiber?Number(x.fiber).toFixed(1):'–']:[]);
   }));
   var keep=document.activeElement && (document.activeElement.id==='rRange' || document.activeElement.id==='rMill' || document.activeElement.id==='rTrack' || document.activeElement.id==='rField') ? document.activeElement.id : '';
   $('#reportBody').innerHTML=html;
@@ -5852,10 +5855,10 @@ function csvCell(v){ v=v==null?'':String(v); return /[",\n]/.test(v) ? '"'+v.rep
 async function exportCsv(){
   if(!S.dl || !S.farmId) return;
   var days=(S.report.mode!=='range' && S.report.mode!=='season' && S.report.sel ? [S.report.sel] : reportDays()).slice().reverse(), fn=farmName(S.farmId);
-  var lines=[['Date','Farm','Mill','Truck','Mill truck ID','Track','Field','Hauler','Trailer','Loaded at','Logged by','Variety','Tons','TRS','TRS final','Brix','Ticket','Split (Edge 101)'].join(',')];
+  var lines=[['Date','Farm','Mill','Truck','Mill truck ID','Track','Field','Hauler','Trailer','Loaded at','Logged by','Variety','Tons','TRS','TRS final','Brix','Juice pol','Ticket','Split (Edge 101)'].join(',')];
   days.forEach(function(d){
     repLoads(d).filter(function(x){ return x.loadedAt; }).sort(function(a,b){ return a.loadedAt-b.loadedAt; }).forEach(function(x){
-      lines.push([d,fn,x.mill,x.no,millTruckNo(x.no,x.mill,x.farm||S.farmId),x.track,x.field,x.hauler,x.trailer||'',timeOf(x.loadedAt),x.loadedBy,x.variety,x.tons,x.trs,x.trsFinal?'yes':'',x.brix,x.ticket,(x.split&&x.split.length>1?x.split.map(function(p){ return [p.track,p.field,p.variety].filter(Boolean).join(' ')+' '+Math.round((p.share||0)*100)+'%'; }).join('; '):'')].map(csvCell).join(','));
+      lines.push([d,fn,x.mill,x.no,millTruckNo(x.no,x.mill,x.farm||S.farmId),x.track,x.field,x.hauler,x.trailer||'',timeOf(x.loadedAt),x.loadedBy,x.variety,x.tons,x.trs,x.trsFinal?'yes':'',x.brix,x.pol,x.ticket,(x.split&&x.split.length>1?x.split.map(function(p){ return [p.track,p.field,p.variety].filter(Boolean).join(' ')+' '+Math.round((p.share||0)*100)+'%'; }).join('; '):'')].map(csvCell).join(','));
     });
   });
   var slug=fn.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'farm';
@@ -6117,11 +6120,11 @@ function renderAll_(){
 async function exportCombCsv(){
   if(!S.dl) return;
   var days=combDays().slice().reverse();
-  var lines=[['Date','Farm','Mill','Truck','Mill truck ID','Track','Field','Hauler','Trailer','Loaded at','Logged by','Variety','Tons','TRS','TRS final','Brix','Ticket','Split (Edge 101)'].join(',')];
+  var lines=[['Date','Farm','Mill','Truck','Mill truck ID','Track','Field','Hauler','Trailer','Loaded at','Logged by','Variety','Tons','TRS','TRS final','Brix','Juice pol','Ticket','Split (Edge 101)'].join(',')];
   days.forEach(function(d){
     S.farms.forEach(function(f){
       combRows(f.id,d).sort(function(a,b){ return a.loadedAt-b.loadedAt; }).forEach(function(x){
-        lines.push([d,f.name,x.mill,x.no,millTruckNo(x.no,x.mill,f.id),x.track,x.field,x.hauler,x.trailer||'',timeOf(x.loadedAt),x.loadedBy,x.variety,x.tons,x.trs,x.trsFinal?'yes':'',x.brix,x.ticket,(x.split&&x.split.length>1?x.split.map(function(p){ return [p.track,p.field,p.variety].filter(Boolean).join(' ')+' '+Math.round((p.share||0)*100)+'%'; }).join('; '):'')].map(csvCell).join(','));
+        lines.push([d,f.name,x.mill,x.no,millTruckNo(x.no,x.mill,f.id),x.track,x.field,x.hauler,x.trailer||'',timeOf(x.loadedAt),x.loadedBy,x.variety,x.tons,x.trs,x.trsFinal?'yes':'',x.brix,x.pol,x.ticket,(x.split&&x.split.length>1?x.split.map(function(p){ return [p.track,p.field,p.variety].filter(Boolean).join(' ')+' '+Math.round((p.share||0)*100)+'%'; }).join('; '):'')].map(csvCell).join(','));
       });
     });
   });
@@ -8011,7 +8014,7 @@ var ES = {
  'Pick on the Map':'Escoger en el Mapa','Pick the field on the Map':'Escoger el campo en el Mapa','Pick fields on the Map':'Escoger campos en el Mapa',
  'Burn log':'Registro de quemas','Variability':'Variabilidad','Yield check':'Revisar rendimiento','Day counter':'Contador de días','Spray':'Aspersión','Fertilizer':'Fertilizante','Planting':'Siembra','Scouting':'Monitoreo','Note':'Nota','Layers':'Capas',
  /* 2026-12-15.3: the Map page */
- 'Export / Import':'Exportar / Importar','Fields with lines show the rows as they were cut, from the harvester card. Zoom in to see them.':'Los campos con líneas muestran los surcos como se cortaron, según la tarjeta de la cosechadora. Acerque para verlos.','Machine':'Máquina','Which machine':'Qué máquina','Throughput t/hr':'Rendimiento t/h','Fuel gal/ton':'Combustible gal/ton','Fan rpm':'Ventilador rpm','Speed mph':'Velocidad mph','Variety':'Variedad','Records':'Registros','Record':'Registrar','Burn':'Quema','Breakdown':'Desglose','Yield':'Rendimiento','Not cut yet':'Sin cortar aún','Not known':'No se sabe','More than one':'Más de una','fields':'campos','in cane':'en caña','No field map yet':'Todavía no hay mapa de campos','Touch a farm to open it.':'Toque una finca para abrirla.','Loading the field maps…':'Cargando los mapas de campos…','What is burning':'Qué se quema','Standing cane':'Caña en pie','Trash mat':'Paja (después del corte)','After cutting: the leaves and tops left on the rows. A lower, slower fire that can smolder.':'Después del corte: las hojas y puntas que quedan en los surcos. Un fuego más bajo y lento que puede quedar ardiendo.','Before cutting: the cane still standing. A fast fire, usually out within the hour.':'Antes del corte: la caña todavía en pie. Un fuego rápido, por lo general apagado en menos de una hora.','Wagon fix':'Arreglar carretas','more than one':'más de una','cut, machine not known':'cortado, máquina no conocida','From the loads: the harvester behind each wagon or truck.':'De las cargas: la cosechadora detrás de cada carreta o camión.','5th+ stubble':'5ta+ soca','Burnt / green':'Quemada / verde','Burnt':'Quemada','Some of each':'De las dos','Cut, not known':'Cortado, no se sabe','Cut, no burn logged':'Cortado, sin quema registrada','Loading the burn log…':'Cargando el registro de quemas…','Has a field record':'Tiene un registro','Reading this harvest\'s loads…':'Leyendo las cargas de esta zafra…','cut':'cortado','t/hr':'t/h','Gal/t':'Gal/t','Fan':'Ventilador','Mph':'Mph','Acres':'Acres','T/ac':'T/ac','Lb/ac':'Lb/ac','Brix':'Brix','Fiber':'Fibra','field map, exports and main farm':'mapa de campos, exportar y finca principal','field map and exports':'mapa de campos y exportar','Reading the harvesters\' numbers…':'Leyendo los números de las cosechadoras…','The last 30 days: throughput, fuel per ton, fan rpm and speed from the harvesters that send them (the CM5 box, the 570). The rest show –.':'Los últimos 30 días: rendimiento, combustible por tonelada, rpm del ventilador y velocidad de las cosechadoras que los mandan (la caja CM5, la 570). Las demás muestran –.','TRS, brix and fiber from the mill reports. Burnt cane shows each variety\'s lowest, truest fiber.':'TRS, brix y fibra de los reportes del ingenio. La caña quemada muestra la fibra más baja y real de cada variedad.','Tons per acre over the acres cut. Mill tons and TRS from the mill reports.':'Toneladas por acre sobre los acres cortados. Toneladas y TRS de los reportes del ingenio.',
+ 'Export / Import':'Exportar / Importar','Fields with lines show the rows as they were cut, from the harvester card. Zoom in to see them.':'Los campos con líneas muestran los surcos como se cortaron, según la tarjeta de la cosechadora. Acerque para verlos.','Machine':'Máquina','Which machine':'Qué máquina','Throughput t/hr':'Rendimiento t/h','Fuel gal/ton':'Combustible gal/ton','Fan rpm':'Ventilador rpm','Speed mph':'Velocidad mph','Variety':'Variedad','Records':'Registros','Record':'Registrar','Burn':'Quema','Breakdown':'Desglose','Yield':'Rendimiento','Not cut yet':'Sin cortar aún','Not known':'No se sabe','More than one':'Más de una','fields':'campos','in cane':'en caña','No field map yet':'Todavía no hay mapa de campos','Touch a farm to open it.':'Toque una finca para abrirla.','Loading the field maps…':'Cargando los mapas de campos…','What is burning':'Qué se quema','Standing cane':'Caña en pie','Trash mat':'Paja (después del corte)','After cutting: the leaves and tops left on the rows. A lower, slower fire that can smolder.':'Después del corte: las hojas y puntas que quedan en los surcos. Un fuego más bajo y lento que puede quedar ardiendo.','Before cutting: the cane still standing. A fast fire, usually out within the hour.':'Antes del corte: la caña todavía en pie. Un fuego rápido, por lo general apagado en menos de una hora.','Wagon fix':'Arreglar carretas','more than one':'más de una','cut, machine not known':'cortado, máquina no conocida','From the loads: the harvester behind each wagon or truck.':'De las cargas: la cosechadora detrás de cada carreta o camión.','5th+ stubble':'5ta+ soca','Burnt / green':'Quemada / verde','Burnt':'Quemada','Some of each':'De las dos','Cut, not known':'Cortado, no se sabe','Cut, no burn logged':'Cortado, sin quema registrada','Loading the burn log…':'Cargando el registro de quemas…','Has a field record':'Tiene un registro','Reading this harvest\'s loads…':'Leyendo las cargas de esta zafra…','cut':'cortado','t/hr':'t/h','Gal/t':'Gal/t','Fan':'Ventilador','Mph':'Mph','Acres':'Acres','T/ac':'T/ac','Lb/ac':'Lb/ac','Brix':'Brix','Juice pol':'Pol del jugo','pol':'pol','Juice pol ran':'El pol del jugo fue de','Each wagon where it was cut, by its truck\'s juice pol:':'Cada carreta donde se cortó, por el pol del jugo de su camión:','not core-sampled, or no mill report yet':'sin muestra, o sin reporte del ingenio todavía','Pol':'Pol','Map: Juice pol':'Mapa: Pol del jugo','Graph: Juice pol':'Gráfica: Pol del jugo','Average juice pol':'Pol del jugo promedio','Fiber':'Fibra','field map, exports and main farm':'mapa de campos, exportar y finca principal','field map and exports':'mapa de campos y exportar','Reading the harvesters\' numbers…':'Leyendo los números de las cosechadoras…','The last 30 days: throughput, fuel per ton, fan rpm and speed from the harvesters that send them (the CM5 box, the 570). The rest show –.':'Los últimos 30 días: rendimiento, combustible por tonelada, rpm del ventilador y velocidad de las cosechadoras que los mandan (la caja CM5, la 570). Las demás muestran –.','TRS, brix, juice pol and fiber from the mill reports. Burnt cane shows each variety\'s lowest, truest fiber.':'TRS, brix y fibra de los reportes del ingenio. La caña quemada muestra la fibra más baja y real de cada variedad.','Tons per acre over the acres cut. Mill tons and TRS from the mill reports.':'Toneladas por acre sobre los acres cortados. Toneladas y TRS de los reportes del ingenio.',
  /* 2026-12-15.1: tabs, Live and the Map panel */
  'Map':'Mapa','Live':'En vivo','Harvest':'Cosecha','Quality':'Calidad','Compare':'Comparar','Field map, export and main farm':'Mapa de campos, exportar y finca principal','Field map and export':'Mapa de campos y exportar','Export':'Exportar','What each harvester is doing right now. It updates by itself.':'Lo que hace cada cosechadora ahora mismo. Se actualiza sola.','Last hour':'Última hora','Last wagon':'Última carreta','now':'ahora','No Edge 101 wagons yet today.':'Todavía no hay carretas del Edge 101 hoy.','Show on map':'Ver en el mapa','loads today':'cargas hoy','Open the Board':'Abrir el tablero','No harvesters yet':'Todavía no hay cosechadoras','Add your harvesters on the Board, under Fields and tracks.':'Agregue sus cosechadoras en el tablero, en Campos y tracks.','Live from the field':'En vivo desde el campo','Add a farm in Setup first.':'Primero agregue una finca en Configuración.',
  'To move a wagon: press and hold it, then drag it to another box, another truck, or here to the waiting line.':'Para mover una carreta: déjela presionada y arrástrela a otra caja, a otro camión, o aquí a la fila de espera.',
@@ -8696,7 +8699,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-28.4', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-29.2', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -8883,7 +8886,7 @@ function ftWagons(farm){
         else parts.push({ key:ftKey(x.track, x.field), field:x.field||'', t:null, f:1 }); }
       var no=wgNo(x), wp=pts.filter(function(q){ return q.h===x.h && String(q.n||'')===String(no||'') && no; })[0];
       var mt=M!=null ? M*share : null;
-      out.push({ day:l.day, at:l.loadedAt, truck:l.no, mill:l.mill||'', h:x.h||'', n:no, t:Number(x.t)||null, parts:parts, pt:wp?wp.pt:null, mt:mt, trs:trs, smp:isSampled(l), brix:Number(l.brix)||null, fiber:Number(l.fiber)||null, sug:(mt!=null&&trs)?mt*trs:null, i:i });
+      out.push({ day:l.day, at:l.loadedAt, truck:l.no, mill:l.mill||'', h:x.h||'', n:no, t:Number(x.t)||null, parts:parts, pt:wp?wp.pt:null, mt:mt, trs:trs, smp:isSampled(l), brix:Number(l.brix)||null, pol:Number(l.pol)||null, fiber:Number(l.fiber)||null, sug:(mt!=null&&trs)?mt*trs:null, i:i });
     });
   });
   FT.wagCache={ L:L, out:out }; return out;
@@ -8895,18 +8898,18 @@ function ftFieldWagons(farm, o){ var W=ftWagons(farm); if(!W) return null; var r
 function ftWagonsHtml(farm, o){ if(!S.home) return '';   /* 2026-11-28: Edge 101 wagons: the site owner's group only */
   if(!FT.loads[farm]){ ftLoadLoads(farm); return '<p class="small">'+tr('Loading the wagons…')+'</p>'; }
   var R=ftFieldWagons(farm,o)||[]; if(!R.length) return '<div class="lbl" style="margin-top:12px">'+tr('Wagons')+'</div><p class="small">'+tr('No wagons logged from this field yet (wagons show once trucks are loaded with wagon boxes).')+'</p>';
-  var et=0, mt=0, sg=0, nm=0, ac=0;
+  var et=0, mt=0, sg=0, nm=0, ac=0, pT=0, pS=0;
   (FT.sess[farm]||[]).forEach(function(r){ if(ftKey(r.track,r.field)===o.key && Number(r.cutAcres)>0) ac+=Number(r.cutAcres); });
   var acres=ac>0?ac:(o.acres||0);
-  R.forEach(function(r){ if(r.t) et+=r.t; if(r.mt!=null){ mt+=r.mt; nm++; } if(r.sug) sg+=r.sug; });
+  R.forEach(function(r){ if(r.t) et+=r.t; if(r.mt!=null){ mt+=r.mt; nm++; } if(r.sug) sg+=r.sug; if(r.mt!=null&&r.w.pol){ pT+=r.mt; pS+=r.mt*r.w.pol; } });
   var h='<div class="lbl" style="margin-top:12px">'+tr('Wagons')+' · '+R.length+'</div>';
   h+='<p class="small"><b>'+(et?f1(et)+' t '+tr('by the Edge 101')+' · ':'')+(nm?f1(mt)+' t '+tr('mill')+' ('+nm+' '+tr('of')+' '+R.length+' '+tr('wagons have the mill report')+')':tr('no mill report yet'))+'</b>'+
-    (sg?'<br>'+Math.round(sg).toLocaleString()+' lb '+tr('sugar')+(mt?' · TRS '+Math.round(sg/mt):'')+(acres?' · <b>'+Math.round(sg/acres).toLocaleString()+' lb '+tr('sugar per acre')+'</b> · '+f1(mt/acres)+' t/ac':''):'')+
+    (sg?'<br>'+Math.round(sg).toLocaleString()+' lb '+tr('sugar')+(mt?' · TRS '+Math.round(sg/mt):'')+(pT?' · '+tr('pol')+' '+(pS/pT).toFixed(1):'')+(acres?' · <b>'+Math.round(sg/acres).toLocaleString()+' lb '+tr('sugar per acre')+'</b> · '+f1(mt/acres)+' t/ac':''):'')+
     (acres?'<br><span class="small">'+(ac>0?tr('Acres cut (Edge 101)'):tr('Field acres (map)'))+': '+f1(acres)+'</span>':'')+'</p>';
   var withPt=R.filter(function(r){ return r.w.pt; });
   if(withPt.length) h+=cutMapSvg(withPt.slice(0,60).map(function(r){ return { h:r.w.h, n:r.w.n, t:r.t, pt:r.w.pt }; }), farm);
-  h+=mrTable(['Loaded','Wagon','From here','Truck','Mill t','TRS','Sugar lb'], R.slice(0,80).map(function(r){ var w=r.w;
-    return [mrDay(w.day)+' '+timeOf(w.at), (w.h?hvCode(w.h):'')+(w.n?' #'+w.n:''), r.t!=null?f1(r.t)+(w.t&&r.f<0.999?' of '+f1(w.t):'')+' t':(r.f<0.999?Math.round(r.f*100)+'%':'whole'), w.truck||'', r.mt!=null?f1(r.mt):'–', w.trs?Math.round(w.trs):'–', r.sug?Math.round(r.sug).toLocaleString():'–']; }));
+  h+=mrTable(['Loaded','Wagon','From here','Truck','Mill t','TRS','Pol','Sugar lb'], R.slice(0,80).map(function(r){ var w=r.w;
+    return [mrDay(w.day)+' '+timeOf(w.at), (w.h?hvCode(w.h):'')+(w.n?' #'+w.n:''), r.t!=null?f1(r.t)+(w.t&&r.f<0.999?' of '+f1(w.t):'')+' t':(r.f<0.999?Math.round(r.f*100)+'%':'whole'), w.truck||'', r.mt!=null?f1(r.mt):'–', w.trs?Math.round(w.trs):'–', w.pol?w.pol.toFixed(1):'–', r.sug?Math.round(r.sug).toLocaleString():'–']; }));
   return h;
 }
 /* 2026-11-27: everything the machines recorded for one field or a group of fields, next to the mill: the Edge 101's tons,
@@ -8914,16 +8917,16 @@ function ftWagonsHtml(farm, o){ if(!S.home) return '';   /* 2026-11-28: Edge 101
    harvesters and which days; then the mill's tons, mill vs machine, TRS and sugar per acre. One row per field, Together. */
 function ftMachine(farm, L){
   if(!(farm in FT.sess)) ftLoadSess(farm);
-  var G=ftGroups(farm), A=ftAgg(farm,G), S0=FT.sess[farm]||[], rows=[], T={ et:0, ac:0, nw:0, wt:0, mt:0, mtE:0, mill:0, sug:0, macres:0, bt:0, hv:{}, days:{}, calT:0, calW:0, acres:0 };
+  var G=ftGroups(farm), A=ftAgg(farm,G), S0=FT.sess[farm]||[], rows=[], T={ et:0, ac:0, nw:0, wt:0, mt:0, mtE:0, mill:0, sug:0, pT:0, pS:0, macres:0, bt:0, hv:{}, days:{}, calT:0, calW:0, acres:0 };
   L.forEach(function(o){ var a=A[o.key], ss=S0.filter(function(r){ return ftKey(r.track,r.field)===o.key; }), R=ftFieldWagons(farm,o)||[];
-    var r={ o:o, et:0, ac:0, bt:0, cal:null, calW:0, hv:{}, days:{}, nw:R.length, wt:0, mtW:0, nmW:0, mill:a.tw||0, trs:a.cT?a.trs/a.cT:null };
+    var r={ o:o, et:0, ac:0, bt:0, cal:null, calW:0, hv:{}, days:{}, nw:R.length, wt:0, mtW:0, nmW:0, mill:a.tw||0, trs:a.cT?a.trs/a.cT:null, pT:a.pT||0, pS:a.pol||0 };
     ss.forEach(function(x){ var t=Number(x.monitorTons)||0; r.et+=t; r.ac+=Number(x.cutAcres)||0; r.bt+=Number(x.burntTons)||0; if(x.harvester) r.hv[x.harvester]=1; if(x.openedAt) r.days[ymd(new Date(x.openedAt))]=1;
       if(Number(x.monitorCal)>0 && t>0){ r.cal=(r.cal||0)+Number(x.monitorCal)*t; r.calW+=t; } });
     if(r.calW) r.cal/=r.calW;
     R.forEach(function(w){ if(w.t) r.wt+=w.t; if(w.mt!=null){ r.mtW+=w.mt; if(w.t) r.nmW+=w.t; } if(w.w.h) r.hv[w.w.h]=1; if(w.w.day) r.days[w.w.day]=1; });
     Object.keys(a.days||{}).forEach(function(d){ r.days[d]=1; });
     rows.push(r);
-    T.et+=r.et; T.ac+=r.ac; T.bt+=r.bt; T.nw+=r.nw; T.wt+=r.wt; T.mill+=r.mill; T.acres+=o.acres||0; if(r.calW){ T.calT+=r.cal*r.calW; T.calW+=r.calW; }
+    T.et+=r.et; T.ac+=r.ac; T.bt+=r.bt; T.nw+=r.nw; T.wt+=r.wt; T.mill+=r.mill; T.pT+=r.pT; T.pS+=r.pS; T.acres+=o.acres||0; if(r.calW){ T.calT+=r.cal*r.calW; T.calW+=r.calW; }
     if(r.trs!=null && r.mill){ T.sug+=r.mill*r.trs; T.mtE+=r.mill; }
     Object.keys(r.hv).forEach(function(h){ T.hv[h]=1; }); Object.keys(r.days).forEach(function(d){ T.days[d]=1; }); });
   return { rows:rows, T:T };
@@ -8933,10 +8936,10 @@ function ftMachineHtml(farm, L){ if(!S.home) return '';   /* 2026-11-28: Edge 10
   var h='<div class="lbl" style="margin-top:10px">'+tr('Machine and mill')+'</div>';
   if(FT.sess[farm]===null) h+='<p class="small">'+tr('Loading harvester sessions…')+'</p>';
   var cell=function(r){ var o=r.o, ac=r.ac>0?r.ac:o.acres;
-    return [one?tr('This field'):(o.id+(o.track?' '+o.track:'')), r.et?f1(r.et):'–', r.ac?f1(r.ac):'–', (r.et&&ac)?f1(r.et/ac):'–', r.nw?String(r.nw)+(r.wt?' · '+f1(r.wt/r.nw)+' avg':''):'–', r.mill?f1(r.mill):'–', pct(r.mill, r.et), r.trs!=null?Math.round(r.trs):'–']; };
+    return [one?tr('This field'):(o.id+(o.track?' '+o.track:'')), r.et?f1(r.et):'–', r.ac?f1(r.ac):'–', (r.et&&ac)?f1(r.et/ac):'–', r.nw?String(r.nw)+(r.wt?' · '+f1(r.wt/r.nw)+' avg':''):'–', r.mill?f1(r.mill):'–', pct(r.mill, r.et), r.trs!=null?Math.round(r.trs):'–', r.pT?(r.pS/r.pT).toFixed(1):'–']; };
   var body=M.rows.map(cell);
-  if(!one){ var ac=T.ac>0?T.ac:T.acres; body.push([tr('Together'), T.et?f1(T.et):'–', T.ac?f1(T.ac):'–', (T.et&&ac)?f1(T.et/ac):'–', T.nw?String(T.nw)+(T.wt?' · '+f1(T.wt/T.nw)+' avg':''):'–', T.mill?f1(T.mill):'–', pct(T.mill,T.et), T.mtE?Math.round(T.sug/T.mtE):'–']); }
-  h+=mrTable([tr('Field'),tr('Edge t'),tr('Acres cut'),tr('Edge t/ac'),tr('Wagons'),tr('Mill t'),tr('Mill vs Edge'),'TRS'], body, !one);
+  if(!one){ var ac=T.ac>0?T.ac:T.acres; body.push([tr('Together'), T.et?f1(T.et):'–', T.ac?f1(T.ac):'–', (T.et&&ac)?f1(T.et/ac):'–', T.nw?String(T.nw)+(T.wt?' · '+f1(T.wt/T.nw)+' avg':''):'–', T.mill?f1(T.mill):'–', pct(T.mill,T.et), T.mtE?Math.round(T.sug/T.mtE):'–', T.pT?(T.pS/T.pT).toFixed(1):'–']); }
+  h+=mrTable([tr('Field'),tr('Edge t'),tr('Acres cut'),tr('Edge t/ac'),tr('Wagons'),tr('Mill t'),tr('Mill vs Edge'),'TRS','Pol'], body, !one);
   var acx=T.ac>0?T.ac:T.acres, hv=Object.keys(T.hv), dd=Object.keys(T.days).sort();
   h+='<p class="small">'+[hv.length?tr('Cut by')+' '+hv.map(function(x){ return hvCode(x)+' ('+x+')'; }).join(', '):'',
     dd.length?(dd.length===1?mrDay(dd[0]):mrDay(dd[0])+' – '+mrDay(dd[dd.length-1])+' ('+dd.length+' '+tr('days')+')'):'',
@@ -8952,7 +8955,7 @@ function ftWagonsMultiHtml(farm, L){ if(!S.home) return '';
   if(!R.length) return '<p class="small">'+tr('No wagons logged from these fields yet.')+'</p>';
   var h='<div class="lbl" style="margin-top:12px">'+tr('Wagons')+' · '+R.length+'</div>', wp=R.filter(function(r){ return r.w.pt; });
   if(wp.length) h+=cutMapSvg(wp.slice(0,80).map(function(r){ return { h:r.w.h, n:r.w.n, t:r.w.t, pt:r.w.pt }; }), farm);
-  h+=mrTable(['Loaded','Wagon','Fields','Truck','Edge t','Mill t'], R.slice(0,80).map(function(r){ var w=r.w; return [mrDay(w.day)+' '+timeOf(w.at), (w.h?hvCode(w.h):'')+(w.n?' #'+w.n:''), w.parts.map(function(p){ return p.field; }).join(' + '), w.truck||'', w.t?f1(w.t):'–', w.mt!=null?f1(w.mt):'–']; }));
+  h+=mrTable(['Loaded','Wagon','Fields','Truck','Edge t','Mill t','TRS','Pol'], R.slice(0,80).map(function(r){ var w=r.w; return [mrDay(w.day)+' '+timeOf(w.at), (w.h?hvCode(w.h):'')+(w.n?' #'+w.n:''), w.parts.map(function(p){ return p.field; }).join(' + '), w.truck||'', w.t?f1(w.t):'–', w.mt!=null?f1(w.mt):'–', w.trs?Math.round(w.trs):'–', w.pol?w.pol.toFixed(1):'–']; }));
   return h;
 }
 /* each field's share of every load (a split truck is shared by its fields) */
@@ -8962,6 +8965,7 @@ function ftWagonsMultiHtml(farm, L){ if(!S.home) return '';
    - A load with no field on it (a recorder dropped, a wagon not recorded) goes to the fields cut that day, by what each got
      that day; when nothing was recorded that day, to the fields a machine had open that day, by acres.
    - A load typed with a field that is not on the map stays off the map's numbers (it used to be shared into that day's fields). */
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-wagby]'); if(!b) return; FM.wagBy=b.getAttribute('data-wagby'); FM.sig=''; fmDraw(); });   /* 2026-12-29.2: the Wagons map by TRS or juice pol */
 document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-ftreload]'); if(!b || !S.farmId) return; ftLoadLoads(S.farmId, true); });   /* 2026-12-16.10 */
 function ftAc(o, a){ return (a&&a.ac)||o.acres||0; }
 /* 2026-12-17.4: a field's tons per acre only counts once it has data: cut acres and the mill's weight for nearly all of it (90% of its
@@ -9007,7 +9011,7 @@ function ftCutPart(o, ss, path){ var V={}, hv={}; (o.parts||[]).forEach(function
   var k=Object.keys(hv); if(k.length!==1 || !V[k[0]] || !(V[k[0]].ac>0) || path>V[k[0]].ac*1.15) return null; return V[k[0]]; }
 function ftAgg(farm, groups){
   var byKey={}, byBase={}; groups.forEach(function(o){ byKey[o.key]=o; var b=o.key.split('|')[1]; (byBase[b]=byBase[b]||[]).push(o); });
-  var A={}; groups.forEach(function(o){ A[o.key]={ n:0, tons:0, tw:0, cT:0, trs:0, bT:0, brix:0, fT:0, fiber:0, days:{}, rows:[], blend:{}, cutAc:0, ac:o.acres||0, path:0, st:'', openT:0 }; });
+  var A={}; groups.forEach(function(o){ A[o.key]={ n:0, tons:0, tw:0, cT:0, trs:0, bT:0, brix:0, pT:0, pol:0, fT:0, fiber:0, days:{}, rows:[], blend:{}, cutAc:0, ac:o.acres||0, path:0, st:'', openT:0 }; });
   var find=function(track, field){ var o=byKey[ftKey(track, field)]; if(!o && !String(track||'').trim()){ var c=byBase[ftBase(field)]; if(c && c.length===1) o=c[0]; } return o; };
   /* 2026-11-24: a load with no harvester behind it (none picked, no Edge 101, no split) is blended for the day: that day's
      fields from such loads (a field typed "43,47,56" or "32.39" is those fields) share its tons and TRS by acres */
@@ -9019,7 +9023,7 @@ function ftAgg(farm, groups){
   var add=function(o, x, sh, blendDay){
     var a=A[o.key], t=Number(x.tons)||0; a.n+=sh; a.days[x.day]=1; a.rows.push({ x:x, sh:sh, blend:!!blendDay }); if(blendDay) a.blend[blendDay]=1;
     var dk=x.cutDay||x.day, w=dayW[dk]||(dayW[dk]={}); w[o.key]=(w[o.key]||0)+(t>0?t:25)*sh;
-    if(t>0){ a.tons+=t*sh; a.tw+=t*sh; if(x.trs!=null){ a.cT+=t*sh; a.trs+=t*sh*Number(x.trs); } if(x.brix!=null){ a.bT+=t*sh; a.brix+=t*sh*Number(x.brix); } if(x.fiber!=null){ a.fT+=t*sh; a.fiber+=t*sh*Number(x.fiber); } }
+    if(t>0){ a.tons+=t*sh; a.tw+=t*sh; if(x.trs!=null){ a.cT+=t*sh; a.trs+=t*sh*Number(x.trs); } if(x.brix!=null){ a.bT+=t*sh; a.brix+=t*sh*Number(x.brix); } if(x.pol!=null){ a.pT+=t*sh; a.pol+=t*sh*Number(x.pol); } if(x.fiber!=null){ a.fT+=t*sh; a.fiber+=t*sh*Number(x.fiber); } }
   };
   var wait=[], off={ n:0, tons:0 }, offAdd=function(x){ off.n++; off.tons+=Number(x.tons)||0; };
   (FT.loads[farm]||[]).forEach(function(x){
@@ -9102,15 +9106,16 @@ function ftBlendHtml(farm, o, A){
 /* 2026-12-01: Variability. A field's loads through a day: each truck's tons and mill TRS by the time it was loaded, on a chart with the
    day's average and the whole field's average so far this harvest. A load only partly from this field counts by its share. */
 function ftVaryStats(rows){
-  var r={ n:0, t:0, tw:0, cT:0, trs:0, bT:0, brix:0, fT:0, fiber:0, v:[] };
+  var r={ n:0, t:0, tw:0, cT:0, trs:0, bT:0, brix:0, pT:0, pol:0, fT:0, fiber:0, v:[], pv:[] };
   rows.forEach(function(q){ var x=q.x, sh=q.sh, t=Number(x.tons)||0; r.n+=sh; if(t>0){ r.t+=t*sh; if(x.trs!=null&&x.trs!==''){ r.cT+=t*sh; r.trs+=t*sh*Number(x.trs); r.v.push(Number(x.trs)); }
-    if(x.brix!=null&&x.brix!==''){ r.bT+=t*sh; r.brix+=t*sh*Number(x.brix); } if(x.fiber!=null&&x.fiber!==''){ r.fT+=t*sh; r.fiber+=t*sh*Number(x.fiber); } } });
-  r.TRS=r.cT?r.trs/r.cT:null; r.BRIX=r.bT?r.brix/r.bT:null; r.FIB=r.fT?r.fiber/r.fT:null; r.TPL=r.n?r.t/r.n:null;
+    if(x.brix!=null&&x.brix!==''){ r.bT+=t*sh; r.brix+=t*sh*Number(x.brix); } if(x.pol!=null&&x.pol!==''){ r.pT+=t*sh; r.pol+=t*sh*Number(x.pol); r.pv.push(Number(x.pol)); } if(x.fiber!=null&&x.fiber!==''){ r.fT+=t*sh; r.fiber+=t*sh*Number(x.fiber); } } });
+  r.TRS=r.cT?r.trs/r.cT:null; r.BRIX=r.bT?r.brix/r.bT:null; r.POL=r.pT?r.pol/r.pT:null; r.FIB=r.fT?r.fiber/r.fT:null; r.TPL=r.n?r.t/r.n:null;
   if(r.v.length>1){ var m=r.v.reduce(function(a,b){ return a+b; },0)/r.v.length, sd=Math.sqrt(r.v.reduce(function(a,b){ return a+(b-m)*(b-m); },0)/(r.v.length-1)); r.lo=Math.min.apply(null,r.v); r.hi=Math.max.apply(null,r.v); r.sd=sd; }
+  if(r.pv.length>1){ r.plo=Math.min.apply(null,r.pv); r.phi=Math.max.apply(null,r.pv); }   /* 2026-12-29.2 */
   return r;
 }
 function ftVaryWhen(x){ var t=Number(x.loadedAt||x.at||x.createdAt)||0; return t; }
-var VC_K={ trs:{ n:'TRS', d:0 }, brix:{ n:'Brix', d:1 }, fiber:{ n:'Fiber', d:1 }, tons:{ n:'Tons per truck', d:0 } };
+var VC_K={ trs:{ n:'TRS', d:0 }, brix:{ n:'Brix', d:1 }, pol:{ n:'Juice pol', d:1 }, fiber:{ n:'Fiber', d:1 }, tons:{ n:'Tons per truck', d:0 } };
 function ftVaryChart(rows, vd, fieldAvg, key){   /* 2026-12-02: one graph, every day: time of day across, a color for each day. key: trs (default), brix, fiber, tons */
   key=key||'trs'; var K=VC_K[key], val=function(q){ var v=q.x[key]; return v!=null&&v!==''&&isFinite(Number(v))?Number(v):null; };
   var P=rows.filter(function(q){ return ftVaryWhen(q.x) && val(q)!=null && (key==='tons' || isSampled(q.x)); }); if(P.length<2) return '';   /* mill numbers: core-sampled trucks only */
@@ -9149,6 +9154,7 @@ var VY_M={   /* what the map can be colored by; b = band edges from the field av
   trs:{ n:'TRS', u:'TRS', b:[-15,-8,-3,3,8,15], f:function(v){ return f1(v); } },
   sug:{ n:'Lb sugar/acre', u:'lb sugar/ac', pct:true, b:[-20,-10,-3,3,10,20], f:function(v){ return Math.round(v).toLocaleString(); } },
   brix:{ n:'Brix', u:'brix', b:[-1.5,-0.8,-0.3,0.3,0.8,1.5], f:function(v){ return v.toFixed(2); } },
+  pol:{ n:'Juice pol', u:'pol', b:[-1.5,-0.8,-0.3,0.3,0.8,1.5], f:function(v){ return v.toFixed(2); } },
   fiber:{ n:'Fiber', u:'% fiber', rev:true, b:[-2,-1,-0.4,0.4,1,2], f:function(v){ return v.toFixed(2); } },
   day:{ n:'Cut day', u:'', cat:true, b:[], f:function(v){ return String(v); } }   /* 2026-12-06: which day each part was cut, a color per day */
 };
@@ -9176,8 +9182,8 @@ function vyMapHtml(farm, o, vd, days, forceMD){
   var inR=function(lat,lon,r){ var c=false; for(var i=0,j=r.length-1;i<r.length;j=i++){ var yi=r[i][1], xi=r[i][0], yj=r[j][1], xj=r[j][0]; if(((yi>lat)!==(yj>lat)) && (lon<(xj-xi)*(lat-yi)/(yj-yi)+xi)) c=!c; } return c; };
   var inF=function(p){ return p[1]>=bb[0] && p[1]<=bb[2] && p[0]>=bb[1] && p[0]<=bb[3] && rings.some(function(r){ return inR(p[0],p[1],r); }); };
   /* mill numbers: each piece of path gets the numbers of the truck its wagon went in (that harvester's next wagon after the piece came in) */
-  var WG={}; if(mill) (FT.loads[farm]||[]).forEach(function(l){ var nv=function(v){ return v!=null&&v!==''&&isFinite(Number(v))?Number(v):null; }, mv={ trs:isSampled(l)?nv(l.trs):null, brix:nv(l.brix), fiber:nv(l.fiber) };   /* 2026-12-02: TRS only from core-sampled trucks (the rest carry the tract's) */
-    if(mv.trs==null && mv.brix==null && mv.fiber==null) return;
+  var WG={}; if(mill) (FT.loads[farm]||[]).forEach(function(l){ var nv=function(v){ return v!=null&&v!==''&&isFinite(Number(v))?Number(v):null; }, mv={ trs:isSampled(l)?nv(l.trs):null, brix:nv(l.brix), pol:nv(l.pol), fiber:nv(l.fiber) };   /* 2026-12-02: TRS only from core-sampled trucks (the rest carry the tract's) */
+    if(mv.trs==null && mv.brix==null && mv.pol==null && mv.fiber==null) return;
     (l.dumps||[]).forEach(function(x){ var ta=dumpAt(x); if(x && x.h && ta) (WG[x.h]=WG[x.h]||[]).push({ at:ta, m:mv }); }); });
   Object.keys(WG).forEach(function(h){ WG[h].sort(function(a,b){ return a.at-b.at; }); });
   var millOf=function(c){ var L=WG[c.h]; if(!L || !c.at) return null; for(var i=0;i<L.length;i++){ if(L[i].at>=c.at-30000) return L[i].at-c.at<3*3600e3 ? L[i].m : null; } return null; };
@@ -9197,7 +9203,7 @@ function vyMapHtml(farm, o, vd, days, forceMD){
     var fsegs=[], fall=[], fday=[], fwait=false;
     (FMY.files[farm]||[]).forEach(function(f){ if(f.day && days.indexOf(f.day)<0) return; var fp=FMY.pts[f.id]; if(!fp){ ymFileGet(f.id); fwait=true; return; } if(fp.loading){ fwait=true; return; }
       var dd=f.day||'', ds=DS[dd], cur=[], prev=null;
-      var vOf=function(p){ if(CAT) return dIdx(dd); var tp=p[2]!=null&&p[2]>0?p[2]:null; LT=tp; if(MD==='tpa') return tp; if(!ds) return null; var tv=ds.TRS; if(MD==='sug') return tp!=null&&tv!=null?tp*tv:null; return MD==='trs'?tv:MD==='brix'?ds.BRIX:ds.FIB; };
+      var vOf=function(p){ if(CAT) return dIdx(dd); var tp=p[2]!=null&&p[2]>0?p[2]:null; LT=tp; if(MD==='tpa') return tp; if(!ds) return null; var tv=ds.TRS; if(MD==='sug') return tp!=null&&tv!=null?tp*tv:null; return MD==='trs'?tv:MD==='brix'?ds.BRIX:MD==='pol'?ds.POL:ds.FIB; };
       var flush=function(){ if(cur.length>1) fsegs.push({ d:dd, h:'file', pts:cur }); cur=[]; };
       (fp.pts||[]).forEach(function(p){ if(!p || p[0]==null) return; if(!inF(p)){ flush(); prev=null; return; }
         if(prev){ var dy=(p[0]-prev[0])*111320, dx=(p[1]-prev[1])*111320*Math.cos(p[0]*Math.PI/180); if(Math.sqrt(dx*dx+dy*dy)>fmGap(fp.pts)) flush(); }
@@ -9326,8 +9332,8 @@ async function ftSecPdf(){
 }
 /* 2026-12-02: several fields as one (Select > Variability): their outlines, loads and wagons together */
 function vyGroup(farm, L){
-  var A=ftAgg(farm, ftGroups(farm)), a={ n:0, tons:0, tw:0, cT:0, trs:0, bT:0, brix:0, fT:0, fiber:0, days:{}, rows:[], blend:{} };
-  L.forEach(function(o){ var x=A[o.key]; if(!x) return; ['n','tons','tw','cT','trs','bT','brix','fT','fiber'].forEach(function(k){ a[k]+=x[k]; }); Object.assign(a.days, x.days);
+  var A=ftAgg(farm, ftGroups(farm)), a={ n:0, tons:0, tw:0, cT:0, trs:0, bT:0, brix:0, pT:0, pol:0, fT:0, fiber:0, days:{}, rows:[], blend:{} };
+  L.forEach(function(o){ var x=A[o.key]; if(!x) return; ['n','tons','tw','cT','trs','bT','brix','pT','pol','fT','fiber'].forEach(function(k){ a[k]+=x[k]; }); Object.assign(a.days, x.days);
     x.rows.forEach(function(r){ a.rows.push(Object.assign({ fid:o.id+(o.track?' '+o.track:'') }, r)); }); });
   /* 2026-12-17.2: the acres each field counts on the Map (an open field: what is cut so far), not every field's whole boundary */
   a.ac=L.reduce(function(t,o){ return t+ftAc(o, A[o.key]||{}); },0);
@@ -9336,8 +9342,8 @@ function vyGroup(farm, L){
     parts:[].concat.apply([], L.map(function(o){ return o.parts; })), acres:L.reduce(function(t,o){ return t+(o.acres||0); },0), c:L[0].c, list:L, agg:a };
 }
 /* 2026-12-02: what goes in the Variability PDF, picked with toggles and remembered on this phone */
-var VR_K=[['sum','Numbers'],['day','By day'],['m_tpa','Map: Tons/acre'],['m_trs','Map: TRS'],['m_sug','Map: Lb sugar/acre'],['m_brix','Map: Brix'],['m_fiber','Map: Fiber'],['m_day','Map: Cut day'],['smooth','Maps: Smooth'],['raw','Maps: Raw data'],
-  ['g_trs','Graph: TRS'],['g_brix','Graph: Brix'],['g_fiber','Graph: Fiber'],['g_tons','Graph: Tons/truck'],['trucks','Every truck'],['burn','Burns'],['fuel','Machine & fuel']];   /* 2026-12-19.2: burns and fuel */
+var VR_K=[['sum','Numbers'],['day','By day'],['m_tpa','Map: Tons/acre'],['m_trs','Map: TRS'],['m_sug','Map: Lb sugar/acre'],['m_brix','Map: Brix'],['m_pol','Map: Juice pol'],['m_fiber','Map: Fiber'],['m_day','Map: Cut day'],['smooth','Maps: Smooth'],['raw','Maps: Raw data'],
+  ['g_trs','Graph: TRS'],['g_brix','Graph: Brix'],['g_pol','Graph: Juice pol'],['g_fiber','Graph: Fiber'],['g_tons','Graph: Tons/truck'],['trucks','Every truck'],['burn','Burns'],['fuel','Machine & fuel']];   /* 2026-12-19.2: burns and fuel */
 function vrOn(k){ var o=null; try{ o=JSON.parse(lsGet('cane-truck-log:vrep')||'null'); }catch(e){} return !o || o[k]!==false; }
 function vrSet(k){ var o=null; try{ o=JSON.parse(lsGet('cane-truck-log:vrep')||'null'); }catch(e){} o=o||{}; o[k]=!vrOn(k); lsSet('cane-truck-log:vrep', JSON.stringify(o)); }
 function vrChips(){ return '<div class="small" style="margin:6px 0 2px"><b>'+tr('In the PDF')+'</b> · '+tr('tap to turn on or off')+'</div><div class="fchips vrchips">'+VR_K.filter(function(k){ return k[0]!=='fuel' || S.home; }).map(function(k){ return '<button type="button" class="fchip" data-vr="'+k[0]+'" aria-pressed="'+vrOn(k[0])+'">'+tr(k[1])+'</button>'; }).join('')+'</div>'; }
@@ -9382,12 +9388,12 @@ async function vyReport(farm, o, a){
   if(o.grp && a){ TT=a.dtw||0; ac=a.dac||0; } else if(!ftHasData(a)) TT=0;   /* 2026-12-17.4: the fields with data only */
   var h=''; if(vrOn('sum')) h+='<h3>'+(o.grp?tr('These fields together'):tr('Whole field'))+' ('+ftN(F.n)+' '+tr('loads')+', '+days.length+' '+tr(days.length===1?'day':'days')+', '+f1(ac)+' ac)</h3><div>'+
     cell('Avg TRS', F.TRS!=null?F.TRS.toFixed(1):'–')+cell('Tons/acre', TT&&ac?f1(TT/ac):'–')+cell('Tons/load', F.TPL?f1(F.TPL):'–')+
-    cell('Lb sugar/ac', F.TRS!=null&&ac?Math.round(TT*F.TRS/ac).toLocaleString():'–')+cell('Brix', F.BRIX!=null?F.BRIX.toFixed(1):'–')+cell('Fiber', F.FIB!=null?F.FIB.toFixed(1):'–')+'</div>';
+    cell('Lb sugar/ac', F.TRS!=null&&ac?Math.round(TT*F.TRS/ac).toLocaleString():'–')+cell('Brix', F.BRIX!=null?F.BRIX.toFixed(1):'–')+cell('Juice pol', F.POL!=null?F.POL.toFixed(1):'–')+cell('Fiber', F.FIB!=null?F.FIB.toFixed(1):'–')+'</div>';
   if(o.grp && vrOn('sum')){ var A=ftAgg(farm, ftGroups(farm));
-    h+='<h3>'+tr('Field by field')+'</h3>'+ftVaryTable(['Field','Acres','Days','Loads','T/ac','TRS','Lb/ac','Brix','Fiber'], o.list.map(function(f){ var x=A[f.key]||{ tw:0, n:0, days:{} }, fa=ftAc(f,x), tr2=x.cT?x.trs/x.cT:null;   /* 2026-12-17.2: the acres the Map counts */
-      return [esc(f.id+(f.track?' '+f.track:'')), fa?f1(fa):'–', String(Object.keys(x.days||{}).length), ftN(x.n||0), ftHasData(x)&&fa?f1(x.tw/fa):'–', tr2!=null?tr2.toFixed(1):'–', tr2!=null&&ftHasData(x)&&fa?Math.round(x.tw*tr2/fa).toLocaleString():'–', x.bT?(x.brix/x.bT).toFixed(1):'–', x.fT?(x.fiber/x.fT).toFixed(1):'–']; })); }
-  if(vrOn('day')) h+='<h3>'+tr('By day')+'</h3>'+ftVaryTable(['Day','Loads','Tons','TRS','Brix','Fiber'], days.map(function(d){ var D=ftVaryStats(rows.filter(function(q){ return q.x.day===d; }));
-    return [esc(mrDay(d)), ftN(D.n), D.t?f1(D.t):'–', D.TRS!=null?D.TRS.toFixed(1):'–', D.BRIX!=null?D.BRIX.toFixed(1):'–', D.FIB!=null?D.FIB.toFixed(1):'–']; }));
+    h+='<h3>'+tr('Field by field')+'</h3>'+ftVaryTable(['Field','Acres','Days','Loads','T/ac','TRS','Lb/ac','Brix','Pol','Fiber'], o.list.map(function(f){ var x=A[f.key]||{ tw:0, n:0, days:{} }, fa=ftAc(f,x), tr2=x.cT?x.trs/x.cT:null;   /* 2026-12-17.2: the acres the Map counts */
+      return [esc(f.id+(f.track?' '+f.track:'')), fa?f1(fa):'–', String(Object.keys(x.days||{}).length), ftN(x.n||0), ftHasData(x)&&fa?f1(x.tw/fa):'–', tr2!=null?tr2.toFixed(1):'–', tr2!=null&&ftHasData(x)&&fa?Math.round(x.tw*tr2/fa).toLocaleString():'–', x.bT?(x.brix/x.bT).toFixed(1):'–', x.pT?(x.pol/x.pT).toFixed(1):'–', x.fT?(x.fiber/x.fT).toFixed(1):'–']; })); }
+  if(vrOn('day')) h+='<h3>'+tr('By day')+'</h3>'+ftVaryTable(['Day','Loads','Tons','TRS','Brix','Pol','Fiber'], days.map(function(d){ var D=ftVaryStats(rows.filter(function(q){ return q.x.day===d; }));
+    return [esc(mrDay(d)), ftN(D.n), D.t?f1(D.t):'–', D.TRS!=null?D.TRS.toFixed(1):'–', D.BRIX!=null?D.BRIX.toFixed(1):'–', D.POL!=null?D.POL.toFixed(1):'–', D.FIB!=null?D.FIB.toFixed(1):'–']; }));
   if(vrOn('burn')) h+=vyBurnHtml(farm, o);
   if(S.home && vrOn('fuel')) h+=vyFuelHtml(farm, o);
   if(S.home){ var keep=[FT.vymode, FT.vysmooth]; VY_PRINT=true;
@@ -9421,10 +9427,10 @@ async function vyReport(farm, o, a){
           g+='<rect x="'+lx+'" y="'+ly+'" width="10" height="10" rx="2" fill="'+r.getAttribute('fill')+'"/><text x="'+(lx+14)+'" y="'+(ly+9)+'" font-size="10" fill="#333" font-family="Helvetica,Arial">'+esc(ts[k]?ts[k].textContent:'')+'</text>'; }); } });
     var GH=Math.ceil(part.length/COLS)*CH;
     h+='<svg data-full="1" width="'+(CW*COLS)+'" height="'+GH+'" viewBox="0 0 '+(CW*COLS)+' '+GH+'" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#fff"/>'+g+'</svg>'; } }
-  ['trs','brix','fiber','tons'].filter(function(k2){ return vrOn('g_'+k2); }).forEach(function(k2){ h+=ftVaryChart(rows, 'all', null, k2).replace(/<p style="margin:12px 0 4px"><b>([^<]*)<\/b>/,'<h3>$1</h3><p><b></b>'); });
+  ['trs','brix','pol','fiber','tons'].filter(function(k2){ return vrOn('g_'+k2); }).forEach(function(k2){ h+=ftVaryChart(rows, 'all', null, k2).replace(/<p style="margin:12px 0 4px"><b>([^<]*)<\/b>/,'<h3>$1</h3><p><b></b>'); });
   var R=rows.slice().sort(function(p,q){ return ftVaryWhen(p.x)-ftVaryWhen(q.x); });
-  if(vrOn('trucks')) h+='<h3>'+tr('Every truck')+'</h3>'+ftVaryTable(['Day','Time','Truck'].concat(o.grp?['Field']:[]).concat(['Tons','TRS','Brix','Fiber']), R.map(function(q){ var x=q.x, w=ftVaryWhen(x), t=Number(x.tons)||0, nv=function(v,dd){ return v!=null&&v!==''?Number(v).toFixed(dd):'–'; };
-    return [esc(mrDay(x.day).replace(/^[A-Za-z]+,\s*/,'')), w?new Date(w).toLocaleTimeString([],{ hour:'numeric', minute:'2-digit' }):'–', esc(x.no||'–')].concat(o.grp?[esc(q.fid||'')]:[]).concat([t?f1(t*q.sh)+(q.sh<0.99?' ('+Math.round(q.sh*100)+'%)':''):'–', isSampled(x)?nv(x.trs,1):(x.trs!=null&&x.trs!==''?nv(x.trs,1)+' (tract)':'–'), nv(x.brix,1), nv(x.fiber,1)]); }));
+  if(vrOn('trucks')) h+='<h3>'+tr('Every truck')+'</h3>'+ftVaryTable(['Day','Time','Truck'].concat(o.grp?['Field']:[]).concat(['Tons','TRS','Brix','Pol','Fiber']), R.map(function(q){ var x=q.x, w=ftVaryWhen(x), t=Number(x.tons)||0, nv=function(v,dd){ return v!=null&&v!==''?Number(v).toFixed(dd):'–'; };
+    return [esc(mrDay(x.day).replace(/^[A-Za-z]+,\s*/,'')), w?new Date(w).toLocaleTimeString([],{ hour:'numeric', minute:'2-digit' }):'–', esc(x.no||'–')].concat(o.grp?[esc(q.fid||'')]:[]).concat([t?f1(t*q.sh)+(q.sh<0.99?' ('+Math.round(q.sh*100)+'%)':''):'–', isSampled(x)?nv(x.trs,1):(x.trs!=null&&x.trs!==''?nv(x.trs,1)+' (tract)':'–'), nv(x.brix,1), nv(x.pol,1), nv(x.fiber,1)]); }));
   if(!h){ toast(tr('Turn on at least one part for the PDF.')); return; }
   var rTitle=o.grp?(o.list.length+' '+tr('fields')+': '+o.list.map(function(f){ return f.id; }).join(', ')).slice(0,80):('Field '+o.id+(o.track?' · '+o.track:'')), rSub=farmName(farm)+' · '+tr('Variability');
   if(screen){ vrShow(rTitle, rSub, h, function(v){ PDF_VIEW=v; vyReport(farm, o, a); }); return; }
@@ -9470,22 +9476,22 @@ function ftVaryHtml(farm, o, a){
   h+='<p style="margin:10px 0 6px"><b>'+(o.grp&&o.list.length>1?'These '+o.list.length+' fields together':'Whole field so far')+'</b> <span class="small">('+ftN(F.n)+' loads, '+days.length+' day'+(days.length===1?'':'s')+')</span></p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px">'+
       cell('Avg TRS', F.TRS!=null?F.TRS.toFixed(1):'–')+cell('Tons/acre', TT&&ac?f1(TT/ac):'–')+cell('Tons/load', F.TPL?f1(F.TPL):'–')+
-      cell('Lb sugar/ac', F.TRS!=null&&ac?Math.round(TT*F.TRS/ac).toLocaleString():'–')+cell('Brix', F.BRIX!=null?F.BRIX.toFixed(1):'–')+cell('Fiber', F.FIB!=null?F.FIB.toFixed(1):'–')+
-    '</div>'+(F.sd!=null?'<p class="small">TRS ran '+Math.round(F.lo)+' to '+Math.round(F.hi)+' load to load (most within ±'+Math.round(F.sd)+').</p>':'');
+      cell('Lb sugar/ac', F.TRS!=null&&ac?Math.round(TT*F.TRS/ac).toLocaleString():'–')+cell('Brix', F.BRIX!=null?F.BRIX.toFixed(1):'–')+cell('Juice pol', F.POL!=null?F.POL.toFixed(1):'–')+cell('Fiber', F.FIB!=null?F.FIB.toFixed(1):'–')+
+    '</div>'+(F.sd!=null?'<p class="small">TRS ran '+Math.round(F.lo)+' to '+Math.round(F.hi)+' load to load (most within ±'+Math.round(F.sd)+').</p>':'')+(F.plo!=null?'<p class="small">'+tr('Juice pol ran')+' '+F.plo.toFixed(1)+' – '+F.phi.toFixed(1)+', '+tr('core-sampled trucks')+'.</p>':'');
   h+='<div class="fchips" role="group" aria-label="Day" style="margin-top:10px"><button type="button" class="fchip" data-ft="vday" data-v="all" aria-pressed="'+(vd==='all')+'">'+tr('All days')+'</button>'+days.map(function(d){ return '<button type="button" class="fchip" data-ft="vday" data-v="'+esc(d)+'" aria-pressed="'+(d===vd)+'">'+esc(mrDay(d))+'</button>'; }).join('')+'</div>';
   var R=rows.filter(function(q){ return vd==='all' || q.x.day===vd; }).sort(function(p,q){ return ftVaryWhen(p.x)-ftVaryWhen(q.x); }), D=ftVaryStats(R);
   var df=function(v,f,dec){ if(v==null||f==null) return ''; var d=v-f; return ' <span class="small" style="color:'+(d>=0?'#1e7a3a':'#b3261e')+'">'+(d>=0?'+':'')+d.toFixed(dec)+'</span>'; };
   if(vd!=='all') h+='<p style="margin:10px 0 6px"><b>'+esc(mrDay(vd))+'</b> <span class="small">('+ftN(D.n)+' loads)</span></p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px">'+cell('Avg TRS', D.TRS!=null?D.TRS.toFixed(1)+df(D.TRS,F.TRS,1):'–')+cell('Tons/load', D.TPL?f1(D.TPL)+df(D.TPL,F.TPL,1):'–')+cell('Tons', D.t?f1(D.t):'–')+
-      cell('Brix', D.BRIX!=null?D.BRIX.toFixed(1)+df(D.BRIX,F.BRIX,1):'–')+cell('Fiber', D.FIB!=null?D.FIB.toFixed(1)+df(D.FIB,F.FIB,1):'–')+'</div>'+
-    (D.sd!=null?'<p class="small">TRS this day ran '+Math.round(D.lo)+' to '+Math.round(D.hi)+'. The small number is the difference from the whole field.</p>':'');
+      cell('Brix', D.BRIX!=null?D.BRIX.toFixed(1)+df(D.BRIX,F.BRIX,1):'–')+cell('Juice pol', D.POL!=null?D.POL.toFixed(1)+df(D.POL,F.POL,1):'–')+cell('Fiber', D.FIB!=null?D.FIB.toFixed(1)+df(D.FIB,F.FIB,1):'–')+'</div>'+
+    (D.sd!=null?'<p class="small">TRS this day ran '+Math.round(D.lo)+' to '+Math.round(D.hi)+'. The small number is the difference from the whole field.</p>':'')+(D.plo!=null?'<p class="small">'+tr('Juice pol ran')+' '+D.plo.toFixed(1)+' – '+D.phi.toFixed(1)+', '+tr('core-sampled trucks')+'.</p>':'');
   if(S.home) h+=vyMapHtml(farm, o, vd, days);   /* the Edge 101's path in this field, like the recorder's own map */
   if(!D.cT && vd!=='all') h+='<p class="small">No mill TRS for this day yet. It comes with the mill report the next morning.</p>';
-  var ck={ trs:'trs', brix:'brix', fiber:'fiber' }[FT.vymode]||'trs'; h+=ftVaryChart(rows, vd, ck==='trs'?F.TRS:null, ck);   /* the graph follows the map's button */
-  h+=ftVaryTable(['Time','Truck','Tons','TRS','± avg'], R.map(function(q){ var x=q.x, w=ftVaryWhen(x), t=Number(x.tons)||0, tr=x.trs!=null&&x.trs!==''?Number(x.trs):null;
+  var ck={ trs:'trs', brix:'brix', pol:'pol', fiber:'fiber' }[FT.vymode]||'trs'; h+=ftVaryChart(rows, vd, ck==='trs'?F.TRS:null, ck);   /* the graph follows the map's button */
+  h+=ftVaryTable(['Time','Truck','Tons','TRS','± avg','Pol'], R.map(function(q){ var x=q.x, w=ftVaryWhen(x), t=Number(x.tons)||0, tr=x.trs!=null&&x.trs!==''?Number(x.trs):null;
     return ['<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:'+(x.harvester?hvColor(x.harvester):'#999')+'"></span>'+(w?new Date(w).toLocaleTimeString([],{ hour:'numeric', minute:'2-digit' }).replace(/\s?AM$/i,'a').replace(/\s?PM$/i,'p'):'–'), esc(x.no||x.truckNo||'–'),
       t?f1(t*q.sh)+(q.sh<0.99?' <span class="small">('+Math.round(q.sh*100)+'%)</span>':''):'–', tr!=null?tr.toFixed(1):'–',
-      tr!=null&&F.TRS!=null?'<span style="color:'+(tr>=F.TRS?'#1e7a3a':'#b3261e')+';font-weight:700">'+(tr>=F.TRS?'+':'')+(tr-F.TRS).toFixed(1)+'</span>':'–']; }));
+      tr!=null&&F.TRS!=null?'<span style="color:'+(tr>=F.TRS?'#1e7a3a':'#b3261e')+';font-weight:700">'+(tr>=F.TRS?'+':'')+(tr-F.TRS).toFixed(1)+'</span>':'–', x.pol!=null&&x.pol!==''?Number(x.pol).toFixed(1):'–']; }));
   return h;
 }
 function ftN(n){ return Math.abs(n-Math.round(n))<0.01 ? String(Math.round(n)) : f1(n); }
@@ -9627,7 +9633,7 @@ function ftList(){
 function ftSection(farm, o, a){
   var h='', tons=a.tw, trs=a.cT?a.trs/a.cT:null;
   if(o.c) h+='<p class="small" data-wxnow="'+o.c[0]+','+o.c[1]+'">Getting the weather…</p>';
-  var sum=ftN(a.n)+' loads · '+(tons?f1(tons)+' tons'+(ftHasData(a)?' · '+f1(tons/(ftAc(o,a)||1))+' t/ac':' · '+tr('t/ac once weighed')):'no mill tons yet')+(trs!=null?' · TRS '+Math.round(trs)+(ftHasData(a)?' · '+Math.round(tons*trs/(ftAc(o,a)||1)).toLocaleString()+' lb sugar/ac':''):'')+(a.bT?' · brix '+(a.brix/a.bT).toFixed(1):'')+(a.fT?' · fiber '+(a.fiber/a.fT).toFixed(1):'');
+  var sum=ftN(a.n)+' loads · '+(tons?f1(tons)+' tons'+(ftHasData(a)?' · '+f1(tons/(ftAc(o,a)||1))+' t/ac':' · '+tr('t/ac once weighed')):'no mill tons yet')+(trs!=null?' · TRS '+Math.round(trs)+(ftHasData(a)?' · '+Math.round(tons*trs/(ftAc(o,a)||1)).toLocaleString()+' lb sugar/ac':''):'')+(a.bT?' · brix '+(a.brix/a.bT).toFixed(1):'')+(a.pT?' · pol '+(a.pol/a.pT).toFixed(1):'')+(a.fT?' · fiber '+(a.fiber/a.fT).toFixed(1):'');
   if(FT.sect==='vary') return h+ftVaryHtml(farm, o, a);   /* 2026-12-01 */
   if(FT.sect==='harvest'){
     if(S.canWrite) h+='<div class="addrow"><button class="btn sm" type="button" data-ft="cutNow" data-k="'+esc(o.key)+'">Cutting this field now: set on the Board</button></div>';
@@ -9667,7 +9673,7 @@ function ftSection(farm, o, a){
     h+='<div class="lbl" style="margin-top:12px">Harvest</div><p class="small"><b>This harvest:</b> '+esc(sum)+'</p>'+ftBlendHtml(farm, o, ftAgg(farm, ftGroups(farm)));
     if(o.parts.length>1) h+='<p class="small"><b>Parts:</b> '+esc(parts.join(' · '))+'</p>';
     if(rows.length){
-      h+=mrTable(['Loaded','Truck','Tons','TRS','Brix','Fiber'], rows.slice(0,60).map(function(r){ var x=r.x, t=Number(x.tons)||0; return [mrDay(x.day)+' '+timeOf(x.loadedAt), (x.no||'')+(r.sh<1?' ('+Math.round(r.sh*100)+'%'+(r.blend?' blended':'')+')':''), t?f1(t*r.sh):'–', x.trs!=null?Math.round(x.trs):'–', x.brix!=null?Number(x.brix).toFixed(1):'–', x.fiber!=null?Number(x.fiber).toFixed(1):'–']; }));
+      h+=mrTable(['Loaded','Truck','Tons','TRS','Brix','Pol','Fiber'], rows.slice(0,60).map(function(r){ var x=r.x, t=Number(x.tons)||0; return [mrDay(x.day)+' '+timeOf(x.loadedAt), (x.no||'')+(r.sh<1?' ('+Math.round(r.sh*100)+'%'+(r.blend?' blended':'')+')':''), t?f1(t*r.sh):'–', x.trs!=null?Math.round(x.trs):'–', x.brix!=null?Number(x.brix).toFixed(1):'–', x.pol!=null?Number(x.pol).toFixed(1):'–', x.fiber!=null?Number(x.fiber).toFixed(1):'–']; }));
       var wd=Object.keys(a.days).sort().filter(function(d){ return W[d]; });
       if(wd.length) h+='<p class="small"><b>Weather on the days it was cut</b><br>'+wd.map(function(d){ return esc(mrDay(d)+': '+mrWxShort(W[d])); }).join('<br>')+'</p>';
     } else h+='<p class="small">No loads from this field this harvest.</p>';
@@ -9875,7 +9881,7 @@ function fxRows(farm){
     return { o:o, props:{
       Field_ID:o.id, Farm:o.track, Variety:o.variety||'', Stubble:o.big.stubble||'', Stub_now:o.stub.text||'', Acres:+fxR(ac,2)||0,
       Loads:+fxR(a.n,1)||0, Tons:tons?+fxR(tons,2):null, Tons_ac:ftTpa(o,a)!=null?+fxR(ftTpa(o,a),2):null, TRS:trs!=null?+fxR(trs,1):null,
-      Lbs_ac:trs!=null&&tons&&ac?Math.round(tons*trs/ac):null, Brix:a.bT?+fxR(a.brix/a.bT,2):null, Fiber:a.fT?+fxR(a.fiber/a.fT,2):null,
+      Lbs_ac:trs!=null&&tons&&ac?Math.round(tons*trs/ac):null, Brix:a.bT?+fxR(a.brix/a.bT,2):null, Pol:a.pT?+fxR(a.pol/a.pT,2):null, Fiber:a.fT?+fxR(a.fiber/a.fT,2):null,
       Cut_first:days[0]||'', Cut_last:days[days.length-1]||'', Apps:apps,
       Last_rec:last?(last.date+' '+last.type+((last.products||[]).length?': '+last.products.map(function(p){ return p.name; }).join(' + '):'')).slice(0,250):'',
       Harvest:String(harvestStartFor(farmById(farm))).slice(0,4) } };
@@ -9927,7 +9933,7 @@ function fxShp(rows){
   return { shp:new Uint8Array(shp.buffer), shx:new Uint8Array(shx.buffer) };
 }
 function fxDbf(rows){
-  var keys=Object.keys(rows[0].props), num={ Acres:[12,2], Loads:[8,1], Tons:[12,2], Tons_ac:[8,2], TRS:[8,1], Lbs_ac:[8,0], Brix:[8,2], Fiber:[8,2], Apps:[6,0] };
+  var keys=Object.keys(rows[0].props), num={ Acres:[12,2], Loads:[8,1], Tons:[12,2], Tons_ac:[8,2], TRS:[8,1], Lbs_ac:[8,0], Brix:[8,2], Pol:[8,2], Fiber:[8,2], Apps:[6,0] };
   var flds=keys.map(function(k){ if(num[k]) return { k:k, t:'N', len:num[k][0], dec:num[k][1] }; var m=1; rows.forEach(function(r){ m=Math.max(m,String(r.props[k]==null?'':r.props[k]).length); }); return { k:k, t:'C', len:Math.min(254,m), dec:0 }; });
   var recLen=1+flds.reduce(function(s,f){ return s+f.len; },0), hl=32+32*flds.length+1, u=new Uint8Array(hl+recLen*rows.length+1), v=new DataView(u.buffer), d=new Date();
   u[0]=3; u[1]=d.getFullYear()-1900; u[2]=d.getMonth()+1; u[3]=d.getDate(); v.setUint32(4,rows.length,true); v.setUint16(8,hl,true); v.setUint16(10,recLen,true); u[29]=0x57;   /* code page: Windows ANSI */
@@ -9969,7 +9975,7 @@ async function fxRun(kind){
 }
 function fxCard(farm){
   var b=function(k,t){ return '<button class="btn sm" type="button" data-fx="'+k+'">'+(FX.busy===k?'Saving…':t)+'</button>'; };
-  return '<div class="card col"><h2>Export</h2><p class="small">Every field with this harvest\'s loads, tons per acre, TRS, sugar per acre, brix, fiber, cut dates and its last record. Most farm programs (Yote Farmview, AccuField, FieldView, John Deere Operations Center) take a shapefile; Excel opens the CSV files.</p>'+
+  return '<div class="card col"><h2>Export</h2><p class="small">Every field with this harvest\'s loads, tons per acre, TRS, sugar per acre, brix, juice pol, fiber, cut dates and its last record. Most farm programs (Yote Farmview, AccuField, FieldView, John Deere Operations Center) take a shapefile; Excel opens the CSV files.</p>'+
     '<div class="addrow">'+b('shp','Shapefile (zip)')+b('geo','GeoJSON')+'</div><div class="addrow">'+b('res','Harvest by field (CSV)')+b('rec','Field records (CSV)')+'</div>'+(FX.msg?'<p class="small">'+esc(FX.msg)+'</p>':'')+'</div>';
 }
 document.addEventListener('click',function(e){ var el=e.target.closest && e.target.closest('[data-fx]'); if(el && !FX.busy) fxRun(el.getAttribute('data-fx')); });
@@ -9977,10 +9983,10 @@ document.addEventListener('toggle',function(e){ if(e.target && e.target.id==='ft
 
 /* ---------- 2026-11-24: the field map on the Farm tab (satellite, outlines colored by Cut, Tons/ac, TRS, Sugar/ac, Brix or Fiber) ---------- */
 var FM={ map:null, layer:null, me:null, farm:'', mode:'cut', sig:'', loading:false, fit:'' };
-var FM_MODES=[['cut','Cut'],['who','Harvesters'],['tpa','Tons/ac'],['day','Day cut'],['trs','TRS'],['sug','Sugar/ac'],['brix','Brix'],['fiber','Fiber'],['mvm','Mill vs machine'],['wag','Wagons'],['wyld','Wagon t/ac'],['ymap','Yield map'],
+var FM_MODES=[['cut','Cut'],['who','Harvesters'],['tpa','Tons/ac'],['day','Day cut'],['trs','TRS'],['sug','Sugar/ac'],['brix','Brix'],['pol','Juice pol'],['fiber','Fiber'],['mvm','Mill vs machine'],['wag','Wagons'],['wyld','Wagon t/ac'],['ymap','Yield map'],
   ['mx:tph','Throughput t/hr'],['mx:gpt','Fuel gal/ton'],['mx:fan','Fan rpm'],['mx:mph','Speed mph'],['var','Variety'],['stub','Stubble'],['burn','Burnt / green'],['rec','Records']];
 /* 2026-12-15.3: four kinds of map. Machine: the harvester's own numbers point by point (CM5 box, the 570), the site owner's operation only */
-var FM_GROUPS=[['Harvest',['cut','who','tpa','day','wag','wyld','ymap']],['Machine',['mx:tph','mx:gpt','mx:fan','mx:mph']],['Quality',['trs','sug','brix','fiber','mvm']],['Field',['var','stub','burn','rec']]];
+var FM_GROUPS=[['Harvest',['cut','who','tpa','day','wag','wyld','ymap']],['Machine',['mx:tph','mx:gpt','mx:fan','mx:mph']],['Quality',['trs','sug','brix','pol','fiber','mvm']],['Field',['var','stub','burn','rec']]];
 /* 2026-12-20: Day cut: each field by the last day it was cut (the 7 newest harvest days each have a color); pick a day to see
    only its fields, and (the site owner's farms) where each machine cut that day from the wagons' paths */
 var FM_DAYCOL=['#d7263d','#f46036','#f9c80e','#1b998b','#2e86ab','#7b3fb0','#c2185b'];
@@ -10000,11 +10006,11 @@ function fmRngName(){ return tr((FM_RNG.filter(function(o){ return o[0]===(fmRng
    A truck the mill has not weighed yet counts its recorder tons. */
 function fmRange(A, G){ var from=fmFrom(); if(!from) return A; var B={};
   G.forEach(function(o){ var a=A[o.key], b={}, all=0, inn=0, unk=0, n=0; Object.keys(a).forEach(function(k){ b[k]=a[k]; });
-    b.rng=true; b.before=Object.keys(a.days).length>0 && !a.noMap; b.days={}; b.rows=[]; b.n=0; b.recN=0; ['cT','trs','bT','brix','fT','fiber'].forEach(function(k){ b[k]=0; });
+    b.rng=true; b.before=Object.keys(a.days).length>0 && !a.noMap; b.days={}; b.rows=[]; b.n=0; b.recN=0; ['cT','trs','bT','brix','pT','pol','fT','fiber'].forEach(function(k){ b[k]=0; });
     Object.keys(a.days).forEach(function(d){ if(d>=from) b.days[d]=1; });
     a.rows.forEach(function(q){ var x=q.x, t=Number(x.tons)||0, m=t, on=x.day>=from; if(!(m>0)) (x.dumps||[]).forEach(function(d){ if(d) m+=Number(d.t)||0; });
       if(!(m>0)) unk+=q.sh; n+=q.sh; var w=(m>0?m:25)*q.sh; all+=w; if(!on) return; inn+=w; b.rows.push(q); b.n+=q.sh; if(!(t>0)) b.recN+=q.sh;
-      if(t>0){ if(x.trs!=null){ b.cT+=t*q.sh; b.trs+=t*q.sh*Number(x.trs); } if(x.brix!=null){ b.bT+=t*q.sh; b.brix+=t*q.sh*Number(x.brix); } if(x.fiber!=null){ b.fT+=t*q.sh; b.fiber+=t*q.sh*Number(x.fiber); } } });
+      if(t>0){ if(x.trs!=null){ b.cT+=t*q.sh; b.trs+=t*q.sh*Number(x.trs); } if(x.brix!=null){ b.bT+=t*q.sh; b.brix+=t*q.sh*Number(x.brix); } if(x.pol!=null){ b.pT+=t*q.sh; b.pol+=t*q.sh*Number(x.pol); } if(x.fiber!=null){ b.fT+=t*q.sh; b.fiber+=t*q.sh*Number(x.fiber); } } });
     var f=all>0?inn/all:(Object.keys(b.days).length?1:0); b.cutAc=(a.cutAc||0)*f; b.ac=b.cutAc>0?b.cutAc:(o.acres||0); b.tw=inn+(a.millT||0)*f; b.tons=b.tw; b.ok=n>0 && unk/n<0.1 && b.cutAc>0;
     B[o.key]=b; });
   ['__blend','__off','__mill','__noMap'].forEach(function(k){ B[k]=k==='__blend'?A[k]:null; }); return B; }
@@ -10101,8 +10107,8 @@ function ymLayerName(L){ if(L==='live') return tr('Edge 101 live'); var f=(FMY.f
 /* the field table as a CSV: each field, the mill's numbers and each layer's t/ac (for the data analyzer) */
 function ymCsv(){ var T=FMY.table; if(!T || !T.rows.length){ toast(tr('No fields with points to save yet')); return; }
   var q=function(v){ v=v==null?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  var head=['farm','track','field','acres','variety','stubble','mill_tons','mill_t_ac','trs','sugar_lb_ac','brix','fiber','loads','first_cut','last_cut','mill_vs_map_pct'].concat(T.layers.map(function(L){ return ymLayerName(L)+' t/ac'; })).concat(T.layers.map(function(L){ return ymLayerName(L)+' points'; }));
-  var lines=[head.map(q).join(',')].concat(T.rows.map(function(r){ return [farmName(S.farmId), r.track, r.field, r.acres, r.variety, r.stubble, r.mt, r.mtpa, r.trs, r.sug, r.brix, r.fiber, r.loads, r.d0, r.d1, r.dif].concat(T.layers.map(function(L){ return r.l[L]?r.l[L].avg:''; })).concat(T.layers.map(function(L){ return r.l[L]?r.l[L].n:''; })).map(q).join(','); }));
+  var head=['farm','track','field','acres','variety','stubble','mill_tons','mill_t_ac','trs','sugar_lb_ac','brix','juice_pol','fiber','loads','first_cut','last_cut','mill_vs_map_pct'].concat(T.layers.map(function(L){ return ymLayerName(L)+' t/ac'; })).concat(T.layers.map(function(L){ return ymLayerName(L)+' points'; }));
+  var lines=[head.map(q).join(',')].concat(T.rows.map(function(r){ return [farmName(S.farmId), r.track, r.field, r.acres, r.variety, r.stubble, r.mt, r.mtpa, r.trs, r.sug, r.brix, r.pol, r.fiber, r.loads, r.d0, r.d1, r.dif].concat(T.layers.map(function(L){ return r.l[L]?r.l[L].avg:''; })).concat(T.layers.map(function(L){ return r.l[L]?r.l[L].n:''; })).map(q).join(','); }));
   var blob=new Blob([lines.join('\n')+'\n'],{ type:'text/csv' }), a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download=(farmName(S.farmId)||'farm').replace(/\W+/g,'_')+'_yield_vs_mill_'+today()+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); }
 function ymTip(o,a,FSt){ var mt=fmVal('tpa',o,a), trs=fmVal('trs',o,a), fs=FSt&&FSt[o.key];
@@ -10112,7 +10118,7 @@ function ymTip(o,a,FSt){ var mt=fmVal('tpa',o,a), trs=fmVal('trs',o,a), fs=FSt&&
 /* 2026-12-01: the yield map can color the Edge 101 path by Tons/acre, TRS, Lb sugar/acre, Brix or Fiber. The mill numbers go on the
    path by the truck its wagon went in (that harvester's next wagon after the piece came in). Each field shows its average as a label,
    a color bar like Yote's, a line graph through the day, Print, and the points as a CSV (whole farm or one field). */
-var YM_V={ tpa:{ n:'Tons/acre', u:'t/ac', d:1 }, trs:{ n:'TRS', u:'TRS', d:1 }, sug:{ n:'Lb sugar/acre', u:'lb sugar/ac', d:0 }, brix:{ n:'Brix', u:'brix', d:2 }, fiber:{ n:'Fiber', u:'% fiber', d:2, rev:true },
+var YM_V={ tpa:{ n:'Tons/acre', u:'t/ac', d:1 }, trs:{ n:'TRS', u:'TRS', d:1 }, sug:{ n:'Lb sugar/acre', u:'lb sugar/ac', d:0 }, brix:{ n:'Brix', u:'brix', d:2 }, pol:{ n:'Juice pol', u:'pol', d:2 }, fiber:{ n:'Fiber', u:'% fiber', d:2, rev:true },
   /* 2026-12-14: the harvester's own numbers, point by point (CM5 recorder v0.5.2.0 and later: [fan rpm, fuel gal/hr, mph, t/hr] beside each point) */
   gpt:{ n:'Fuel gal/ton', u:'gal/ton', d:2, rev:true, mx:true }, fan:{ n:'Fan rpm', u:'rpm', d:0, mx:true }, mph:{ n:'Speed', u:'mph', d:1, mx:true }, tph:{ n:'Throughput', u:'t/hr', d:0, mx:true } };   /* 2026-12-15.3: throughput (t/hr), the 4th number */
 function ymMx(k, m){ if(!m) return null; var v=null;
@@ -10127,7 +10133,7 @@ function dumpAt(x){ if(!x) return 0; var w=x.wid, wm=(typeof WTIMES!=='undefined
   return wm||Number(x.eu)||Number(x.at)||Number(x.cut)||0; }
 function ymMillIdx(farm){   /* harvester -> its wagons in time order, each with its truck's mill numbers */
   var L0=FT.loads[farm]||[]; if(FMY.mi && FMY.mi.L===L0) return FMY.mi.W; var W={};
-  L0.forEach(function(l){ var nv=function(v){ return v!=null&&v!==''&&isFinite(Number(v))?Number(v):null; }, m={ trs:isSampled(l)?nv(l.trs):null, brix:nv(l.brix), fiber:nv(l.fiber), no:l.no||'', day:l.day };
+  L0.forEach(function(l){ var nv=function(v){ return v!=null&&v!==''&&isFinite(Number(v))?Number(v):null; }, m={ trs:isSampled(l)?nv(l.trs):null, brix:nv(l.brix), pol:nv(l.pol), fiber:nv(l.fiber), no:l.no||'', day:l.day };
     (l.dumps||[]).forEach(function(x){ var ta=dumpAt(x); if(x && x.h && ta) (W[x.h]=W[x.h]||[]).push({ at:ta, m:m }); }); });
   Object.keys(W).forEach(function(h){ W[h].sort(function(a,b){ return a.at-b.at; }); }); FMY.mi={ L:L0, W:W }; return W;
 }
@@ -10172,10 +10178,10 @@ function ymFieldOf(G){   /* lat,lon -> the field it is in */
 /* the Edge 101 points as a CSV: every value for each point, the field it is in, its time, harvester and truck. One field, or the whole farm. */
 function ymExport(farm, chunks, onlyKey, name){
   var G=ftGroups(farm), fo=ymFieldOf(G), W=ymMillIdx(farm), q=function(v){ v=v==null?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  var lines=['farm,track,field,acres,variety,stubble,time,harvester,truck,lat,lon,tons_ac,trs,brix,fiber,sugar_lb_ac,fan_rpm,fuel_gal_hr,mph,tons_hr'], n=0;
+  var lines=['farm,track,field,acres,variety,stubble,time,harvester,truck,lat,lon,tons_ac,trs,brix,juice_pol,fiber,sugar_lb_ac,fan_rpm,fuel_gal_hr,mph,tons_hr'], n=0;
   (chunks||[]).forEach(function(c){ var m=ymMillOf(W, c.h, c.at), tm=c.at?new Date(c.at).toISOString():'';
     (c.pts||[]).forEach(function(p, pi){ if(!p || p[0]==null) return; var o=fo(p[0],p[1]); if(!o || (onlyKey && o.key!==onlyKey)) return; var tp=p[2]!=null&&p[2]>0?p[2]:null, mx=(c.mx&&c.mx[pi])||[];
-      lines.push([farmName(farm), o.track, o.id, o.acres?f1(o.acres):'', o.variety, o.stub&&o.stub.text, tm, c.h, m?m.no:'', p[0], p[1], tp!=null?tp.toFixed(1):'', m&&m.trs!=null?m.trs:'', m&&m.brix!=null?m.brix:'', m&&m.fiber!=null?m.fiber:'', tp!=null&&m&&m.trs!=null?Math.round(tp*m.trs):'', mx[0]!=null?mx[0]:'', mx[1]!=null?mx[1]:'', mx[2]!=null?mx[2]:'', mx[3]!=null?mx[3]:''].map(q).join(',')); n++; }); });
+      lines.push([farmName(farm), o.track, o.id, o.acres?f1(o.acres):'', o.variety, o.stub&&o.stub.text, tm, c.h, m?m.no:'', p[0], p[1], tp!=null?tp.toFixed(1):'', m&&m.trs!=null?m.trs:'', m&&m.brix!=null?m.brix:'', m&&m.pol!=null?m.pol:'', m&&m.fiber!=null?m.fiber:'', tp!=null&&m&&m.trs!=null?Math.round(tp*m.trs):'', mx[0]!=null?mx[0]:'', mx[1]!=null?mx[1]:'', mx[2]!=null?mx[2]:'', mx[3]!=null?mx[3]:''].map(q).join(',')); n++; }); });
   if(!n){ toast(tr('No points to export for this yet.')); return; }
   var blob=new Blob([lines.join('\n')+'\n'],{ type:'text/csv' }), fn=String(name||farmName(farm)||'farm').replace(/\W+/g,'_')+'_points_'+today()+'.csv', file=null;
   try{ file=new File([blob],fn,{ type:'text/csv' }); }catch(e){}
@@ -10193,7 +10199,7 @@ function ymTableHtml(G,A,FSt){ FMY.table=null; FSt=FSt||{}; var layers=[], rows=
     var mt=fmVal('tpa',o,a), trs=fmVal('trs',o,a), sug=fmVal('sug',o,a);
     rows.push({ key:o.key, track:o.track, field:o.id, acres:o.acres?Math.round(o.acres*100)/100:'', variety:o.variety||'', stubble:(o.stub&&(o.stub.text||o.stub.label))||o.stubble||'',
       mt:a.tw?Math.round(a.tw*10)/10:'', mtpa:mt!=null?Math.round(mt*10)/10:'', trs:trs!=null?Math.round(trs):'', sug:sug!=null?Math.round(sug):'', l:l,
-      brix:a.bT?Math.round(a.brix/a.bT*100)/100:'', fiber:a.fT?Math.round(a.fiber/a.fT*100)/100:'', loads:a.n?Math.round(a.n*10)/10:'', d0:dd[0]||'', d1:dd[dd.length-1]||'' }); });
+      brix:a.bT?Math.round(a.brix/a.bT*100)/100:'', pol:a.pT?Math.round(a.pol/a.pT*100)/100:'', fiber:a.fT?Math.round(a.fiber/a.fT*100)/100:'', loads:a.n?Math.round(a.n*10)/10:'', d0:dd[0]||'', d1:dd[dd.length-1]||'' }); });
   rows.forEach(function(r){ var e0=null; layers.some(function(L){ if(r.l[L]){ e0=r.l[L].avg; return true; } }); r.dif=(r.mtpa!==''&&e0)?Math.round((r.mtpa/e0-1)*1000)/10:null; });   /* the first layer shown on that field */
   rows.sort(function(x,y){ return (x.track+' '+x.field).localeCompare(y.track+' '+y.field, undefined, { numeric:true }); });
   FMY.table={ layers:layers, rows:rows }; if(!rows.length) return '';
@@ -10291,6 +10297,7 @@ function fmVal(mode, o, a, mm){
   if(mode==='trs') return trs;
   if(mode==='sug') return dt&&trs!=null&&tons&&ac?tons*trs/ac:null;
   if(mode==='brix') return a.bT?a.brix/a.bT:null;
+  if(mode==='pol') return a.pT?a.pol/a.pT:null;
   if(mode==='fiber') return a.fT?a.fiber/a.fT:null;
   return null;
 }
@@ -10439,12 +10446,12 @@ function ftBdRender(){ var el=$('#ftBd'); if(!el) return; var farm=S.farmId, h='
        nearly all of it (90% of its loads). A field cut but not weighed yet, or tons with no acres, left out of T/ac and Lb/ac. */
     var hasData=function(a){ return !!a && (a.cutAc||0)>0 && ftHasData(a); };
     var dN=0, dAc=0, dCut=0;
-    var rows=Object.keys(grp).map(function(k){ var r={ k:k, ac:0, cut:0, dac:0, tw:0, cT:0, trs:0, bT:0, brix:0, fT:0, fiber:0, mx:{} };
-      grp[k].forEach(function(o){ r.ac+=o.acres||0; var a=A&&A[o.key]; if(a && a.noMap) return; if(a){ r.cut+=a.cutAc||0; if(Object.keys(a.days||{}).length) dCut++; if(hasData(a)){ r.dac+=a.cutAc; r.tw+=a.tw; dN++; dAc+=a.cutAc; } r.cT+=a.cT; r.trs+=a.trs; r.bT+=a.bT; r.brix+=a.brix; r.fT+=a.fT; r.fiber+=a.fiber; }
+    var rows=Object.keys(grp).map(function(k){ var r={ k:k, ac:0, cut:0, dac:0, tw:0, cT:0, trs:0, bT:0, brix:0, pT:0, pol:0, fT:0, fiber:0, mx:{} };
+      grp[k].forEach(function(o){ r.ac+=o.acres||0; var a=A&&A[o.key]; if(a && a.noMap) return; if(a){ r.cut+=a.cutAc||0; if(Object.keys(a.days||{}).length) dCut++; if(hasData(a)){ r.dac+=a.cutAc; r.tw+=a.tw; dN++; dAc+=a.cutAc; } r.cT+=a.cT; r.trs+=a.trs; r.bT+=a.bT; r.brix+=a.brix; r.pT+=a.pT; r.pol+=a.pol; r.fT+=a.fT; r.fiber+=a.fiber; }
         if(MX && MX[o.key]) Object.keys(MX[o.key]).forEach(function(v){ var m=r.mx[v]||(r.mx[v]={ s:0, n:0 }); m.s+=MX[o.key][v].s; m.n+=MX[o.key][v].n; }); });
-      r.tpa=r.tw&&r.dac?r.tw/r.dac:null;   /* 2026-12-17.4: over the acres with data only; the cut % still counts every cut acre */ r.TRS=r.cT?r.trs/r.cT:null; r.lb=r.tpa!=null&&r.TRS!=null?r.tpa*r.TRS:null; r.BRIX=r.bT?r.brix/r.bT:null; r.FIB=r.fT?r.fiber/r.fT:null;
+      r.tpa=r.tw&&r.dac?r.tw/r.dac:null;   /* 2026-12-17.4: over the acres with data only; the cut % still counts every cut acre */ r.TRS=r.cT?r.trs/r.cT:null; r.lb=r.tpa!=null&&r.TRS!=null?r.tpa*r.TRS:null; r.BRIX=r.bT?r.brix/r.bT:null; r.POL=r.pT?r.pol/r.pT:null; r.FIB=r.fT?r.fiber/r.fT:null;
       ['tph','gpt','fan','mph'].forEach(function(v){ r[v]=r.mx[v]&&r.mx[v].n?r.mx[v].s/r.mx[v].n:null; }); return r; });
-    var C=BD.cols==='mach'?[['t/hr','tph',0],['Gal/t','gpt',2],['Fan','fan',0],['Mph','mph',1]]:BD.cols==='qual'?[['TRS','TRS',0],['Brix','BRIX',1],['Fiber','FIB',1],['Lb/ac','lb',0]]:FROM?[['Acres','cut',1],['Tons','tw',0],['T/ac','tpa',1],['TRS','TRS',0]]:[['To harvest','ac',0],['T/ac','tpa',1],['TRS','TRS',0],['Lb/ac','lb',0]];
+    var C=BD.cols==='mach'?[['t/hr','tph',0],['Gal/t','gpt',2],['Fan','fan',0],['Mph','mph',1]]:BD.cols==='qual'?[['TRS','TRS',0],['Brix','BRIX',1],['Pol','POL',1],['Fiber','FIB',1],['Lb/ac','lb',0]]:FROM?[['Acres','cut',1],['Tons','tw',0],['T/ac','tpa',1],['TRS','TRS',0]]:[['To harvest','ac',0],['T/ac','tpa',1],['TRS','TRS',0],['Lb/ac','lb',0]];
     if(FROM) rows=rows.filter(function(r){ return r.cut>0.05; });
     var lead=BD.cols==='mach'?'tph':BD.cols==='qual'?'TRS':'tpa', best=Math.max.apply(null,rows.map(function(r){ return r[lead]||0; }));
     rows.sort(function(x,y){ return BD.by==='field'?(y[lead]||0)-(x[lead]||0):y.ac-x.ac; });
@@ -10636,13 +10643,13 @@ function fmDraw(){ var BG9=null, BR9=null;
     });
     /* 2026-11-26: Wagons: where each wagon was cut, colored by its truck's TRS once the mill report is in */
     var WG=null, wq=[];
-    if(mode==='wag'){ WG=(ftWagons(farm)||[]).filter(function(w){ return w.pt && w.pt.length && inR(w); }); WG.forEach(function(w){ if(w.trs) wq.push(w.trs); }); wq.sort(function(x,y){ return x-y; });
+    if(mode==='wag'){ WG=(ftWagons(farm)||[]).filter(function(w){ return w.pt && w.pt.length && inR(w); }); var wk=FM.wagBy==='pol'?'pol':'trs'; WG.forEach(function(w){ if(w[wk]) wq.push(w[wk]); }); wq.sort(function(x,y){ return x-y; });
       var wc=[]; if(wq.length){ for(var q2=1;q2<5;q2++) wc.push(wq[Math.min(wq.length-1,Math.floor(wq.length*q2/5))]); }
       var wflat=wq.length && wq[0]===wq[wq.length-1], wcls=function(v){ if(wflat) return 2; var i=0; while(i<wc.length && v>wc[i]) i++; return i; };
-      WG.forEach(function(w){ var col=w.trs?FM_RAMP[wcls(w.trs)]:'#bbbbbb', ll=w.pt.map(function(p){ return [p[0],p[1]]; }), sg=wagSegs(w.pt, farm);
+      WG.forEach(function(w){ var col=w[wk]?FM_RAMP[wcls(w[wk])]:'#bbbbbb', ll=w.pt.map(function(p){ return [p[0],p[1]]; }), sg=wagSegs(w.pt, farm);
         if(!sg.length) return;   /* none of it inside a field: nothing cut to show */
         var line=L.polyline(sg,{ color:col, weight:7, opacity:0.95, lineCap:'round' });
-        line.bindTooltip((w.h?hvCode(w.h):'')+(w.n?' #'+w.n:'')+(w.t?' · '+f1(w.t)+' t':'')+' · '+tr('truck')+' '+(w.truck||'')+' · '+mrDay(w.day)+(w.trs?' · TRS '+Math.round(w.trs)+(w.sug?' · '+Math.round(w.sug).toLocaleString()+' lb':''):' · '+tr('no mill report yet')),{ sticky:true });
+        line.bindTooltip((w.h?hvCode(w.h):'')+(w.n?' #'+w.n:'')+(w.t?' · '+f1(w.t)+' t':'')+' · '+tr('truck')+' '+(w.truck||'')+' · '+mrDay(w.day)+(w.trs?' · TRS '+Math.round(w.trs)+(w.pol?' · '+tr('pol')+' '+w.pol.toFixed(1):'')+(w.sug?' · '+Math.round(w.sug).toLocaleString()+' lb':''):' · '+tr('no mill report yet')),{ sticky:true });
         FM.layer.addLayer(line); FM.layer.addLayer(L.circleMarker(ll[ll.length-1],{ radius:4, color:'#fff', weight:1, fillColor:col, fillOpacity:1 })); });
       FM.wagCuts=[wq, wc]; }
     /* 2026-12-15.7: Which machine: inside each field, where each harvester cut (its Edge 101 wagon paths), in its color */
@@ -10697,7 +10704,7 @@ function fmDraw(){ var BG9=null, BR9=null;
       WY.forEach(function(y){ var w=y.w, col=y.v!=null?FM_RAMP[ycls(y.v)]:'#bbbbbb';
         var line=L.polyline(y.sg,{ color:col, weight:7, opacity:0.95, lineCap:'round' });
         line.bindTooltip((w.h?hvCode(w.h):'')+(w.n?' #'+w.n:'')+' · '+(y.v!=null?'<b>'+y.v.toFixed(1)+' t/ac</b> ('+y.src+')':tr('path too short to judge'))+
-          (y.etpa!=null?' · Edge '+y.etpa.toFixed(1):'')+(y.mtpa!=null?' · mill '+y.mtpa.toFixed(1):'')+' · '+y.ac.toFixed(2)+' ac · '+tr('truck')+' '+(w.truck||'')+' · '+mrDay(w.day),{ sticky:true });
+          (y.etpa!=null?' · Edge '+y.etpa.toFixed(1):'')+(y.mtpa!=null?' · mill '+y.mtpa.toFixed(1):'')+' · '+y.ac.toFixed(2)+' ac · '+tr('truck')+' '+(w.truck||'')+' · '+mrDay(w.day)+(w.pol?' · '+tr('pol')+' '+w.pol.toFixed(1):''),{ sticky:true });
         FM.layer.addLayer(line); });
       FM.yldCuts=[yq, yc, WY.filter(function(y){ return y.mt; }).length, WY.length]; }
     if(mode==='ymap' && FMY.fit && FMY.pts[FMY.fit] && FMY.pts[FMY.fit].pts && FMY.pts[FMY.fit].pts.length){ var fb=FMY.pts[FMY.fit].pts.map(function(p){ return [p[0],p[1]]; }); FMY.fit=null; setTimeout(function(){ try{ FM.map.fitBounds(fb,{ padding:[20,20] }); }catch(e){} },80); }
@@ -10725,9 +10732,10 @@ function fmDraw(){ var BG9=null, BR9=null;
         '<div class="small" style="margin-top:4px">Fields with a blended day (no harvester picked) are left out. Post-cal is the number to multiply the monitor by so it reads like the mill. Set it in the monitor if you want the machine to match.</div>';
     }
     else if(mode==='wag'){ var wq2=FM.wagCuts?FM.wagCuts[0]:[], wc2=FM.wagCuts?FM.wagCuts[1]:[];
-      lg.innerHTML=!(WG&&WG.length)?tr('No wagons with GPS yet. They show once the Edge 101 (v0.4.6.0) sends where each wagon was cut.'):
-        (wq2.length?tr('Each wagon where it was cut, by its truck\'s TRS:')+' '+(wq2[0]===wq2[wq2.length-1]?'<span class="fmk" style="background:'+FM_RAMP[2]+'"></span>'+Math.round(wq2[0]):FM_RAMP.map(function(c,i){ var lo=i?wc2[i-1]:wq2[0], hi=i<wc2.length?wc2[i]:wq2[wq2.length-1]; if(i && lo===wc2[i-2]) return ''; return '<span class="fmk" style="background:'+c+'"></span>'+Math.round(lo)+(hi!==lo?'–'+Math.round(hi):''); }).join(' '))+' ':'')+
-        '<span class="fmk" style="background:#bbb"></span>'+tr('no mill report yet')+'<div class="small" style="margin-top:4px">'+WG.length+' '+tr('wagons')+'. '+tr('Tap a field for its wagons, mill tons, sugar and sugar per acre.')+'</div>'; }
+      var wP=FM.wagBy==='pol', wF=function(v){ return wP?v.toFixed(1):Math.round(v); };
+      lg.innerHTML='<div style="margin:4px 0 2px">'+[['trs','TRS'],['pol','Juice pol']].map(function(b){ return '<button type="button" class="fchip" data-wagby="'+b[0]+'" aria-pressed="'+((b[0]==='pol')===wP)+'">'+tr(b[1])+'</button>'; }).join(' ')+'</div>'+(!(WG&&WG.length)?tr('No wagons with GPS yet. They show once the Edge 101 (v0.4.6.0) sends where each wagon was cut.'):
+        (wq2.length?(wP?tr('Each wagon where it was cut, by its truck\'s juice pol:'):tr('Each wagon where it was cut, by its truck\'s TRS:'))+' '+(wq2[0]===wq2[wq2.length-1]?'<span class="fmk" style="background:'+FM_RAMP[2]+'"></span>'+wF(wq2[0]):FM_RAMP.map(function(c,i){ var lo=i?wc2[i-1]:wq2[0], hi=i<wc2.length?wc2[i]:wq2[wq2.length-1]; if(i && lo===wc2[i-2]) return ''; return '<span class="fmk" style="background:'+c+'"></span>'+wF(lo)+(hi!==lo?'–'+wF(hi):''); }).join(' '))+' ':'')+
+        '<span class="fmk" style="background:#bbb"></span>'+(wP?tr('not core-sampled, or no mill report yet'):tr('no mill report yet'))+'<div class="small" style="margin-top:4px">'+WG.length+' '+tr('wagons')+'. '+tr('Tap a field for its wagons, mill tons, sugar and sugar per acre.')+'</div>'); }
     else if(mode==='ymap'){ var vB=fmUi().indexOf('mx:')===0?'':'<div style="margin:4px 0 2px">'+Object.keys(YM_V).map(function(k){ return '<button type="button" class="fchip" data-ymv="'+k+'" aria-pressed="'+(ymV()===k)+'">'+tr(YM_V[k].n)+'</button>'; }).join(' ')+'</div>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button type="button" class="btn ghost sm" data-ymprint>'+tr('Print map')+'</button><button type="button" class="btn ghost sm" data-ymexp>'+tr('Export points (CSV)')+'</button></div>';
       var dayB=vB;   /* 2026-12-22.2: the days are with the buttons over the map */
@@ -10793,10 +10801,10 @@ function ftSelList(farm){ return ftGroups(farm).filter(function(o){ return FT.se
    Tap the next field for its box. Compare puts fields side by side under the map. */
 function fmDayStats(o){
   var a=o.agg||ftAgg(S.farmId,ftGroups(S.farmId))[o.key], D={};
-  (a&&a.rows||[]).forEach(function(q){ var x=q.x, sh=q.sh, t=Number(x.tons)||0, d=D[x.day]||(D[x.day]={ day:x.day, n:0, t:0, cT:0, trs:0, bT:0, brix:0, fT:0, fiber:0 }); d.n+=sh;
-    if(t>0){ d.t+=t*sh; if(x.trs!=null&&x.trs!==''){ d.cT+=t*sh; d.trs+=t*sh*Number(x.trs); } if(x.brix!=null&&x.brix!==''){ d.bT+=t*sh; d.brix+=t*sh*Number(x.brix); } if(x.fiber!=null&&x.fiber!==''){ d.fT+=t*sh; d.fiber+=t*sh*Number(x.fiber); } } });
-  var days=Object.keys(D).sort().map(function(k){ var d=D[k]; d.TRS=d.cT?d.trs/d.cT:null; d.BRIX=d.bT?d.brix/d.bT:null; d.FIB=d.fT?d.fiber/d.fT:null; return d; });
-  return { a:a, days:days, TRS:a&&a.cT?a.trs/a.cT:null, BRIX:a&&a.bT?a.brix/a.bT:null, FIB:a&&a.fT?a.fiber/a.fT:null };
+  (a&&a.rows||[]).forEach(function(q){ var x=q.x, sh=q.sh, t=Number(x.tons)||0, d=D[x.day]||(D[x.day]={ day:x.day, n:0, t:0, cT:0, trs:0, bT:0, brix:0, pT:0, pol:0, fT:0, fiber:0 }); d.n+=sh;
+    if(t>0){ d.t+=t*sh; if(x.trs!=null&&x.trs!==''){ d.cT+=t*sh; d.trs+=t*sh*Number(x.trs); } if(x.brix!=null&&x.brix!==''){ d.bT+=t*sh; d.brix+=t*sh*Number(x.brix); } if(x.pol!=null&&x.pol!==''){ d.pT+=t*sh; d.pol+=t*sh*Number(x.pol); } if(x.fiber!=null&&x.fiber!==''){ d.fT+=t*sh; d.fiber+=t*sh*Number(x.fiber); } } });
+  var days=Object.keys(D).sort().map(function(k){ var d=D[k]; d.TRS=d.cT?d.trs/d.cT:null; d.BRIX=d.bT?d.brix/d.bT:null; d.POL=d.pT?d.pol/d.pT:null; d.FIB=d.fT?d.fiber/d.fT:null; return d; });
+  return { a:a, days:days, TRS:a&&a.cT?a.trs/a.cT:null, BRIX:a&&a.bT?a.brix/a.bT:null, POL:a&&a.pT?a.pol/a.pT:null, FIB:a&&a.fT?a.fiber/a.fT:null };
 }
 function fmDayBars(ds, key, avg, fmt, rev){
   var P=ds.filter(function(d){ return d[key]!=null; }); if(!P.length) return '<p class="small" style="margin:4px 0">No mill numbers for its days yet.</p>';
@@ -10812,9 +10820,9 @@ function fmDayBars(ds, key, avg, fmt, rev){
 }
 function fmPopHtml(o, mode){
   var st=fmDayStats(o), a=st.a||{ tw:0, n:0 }, ac=o.acres||0, nd=st.days.length;
-  var key=mode==='brix'?'BRIX':mode==='fiber'?'FIB':'TRS', avg=st[key], lbl=mode==='brix'?'Brix':mode==='fiber'?'Fiber':'TRS', fmt=key==='TRS'?function(v){ return Math.round(v); }:function(v){ return v.toFixed(1); };
+  var key=mode==='brix'?'BRIX':mode==='pol'?'POL':mode==='fiber'?'FIB':'TRS', avg=st[key], lbl=mode==='brix'?'Brix':mode==='pol'?'Juice pol':mode==='fiber'?'Fiber':'TRS', fmt=key==='TRS'?function(v){ return Math.round(v); }:function(v){ return v.toFixed(1); };
   var line=[ac?f1(ac)+' ac':'', o.variety, o.stub&&o.stub.text].filter(Boolean).join(' · ');
-  var nums=nd?[a.tw&&ftAc(o,a)?f1(a.tw/ftAc(o,a))+' t/ac':'', st.TRS!=null?'TRS '+st.TRS.toFixed(1):'', st.TRS!=null&&a.tw&&ftAc(o,a)?Math.round(a.tw*st.TRS/ftAc(o,a)).toLocaleString()+' lb/ac':'', st.BRIX!=null?'brix '+st.BRIX.toFixed(1):'', st.FIB!=null?'fiber '+st.FIB.toFixed(1):''].filter(Boolean).join(' · '):'';
+  var nums=nd?[a.tw&&ftAc(o,a)?f1(a.tw/ftAc(o,a))+' t/ac':'', st.TRS!=null?'TRS '+st.TRS.toFixed(1):'', st.TRS!=null&&a.tw&&ftAc(o,a)?Math.round(a.tw*st.TRS/ftAc(o,a)).toLocaleString()+' lb/ac':'', st.BRIX!=null?'brix '+st.BRIX.toFixed(1):'', st.POL!=null?'pol '+st.POL.toFixed(1):'', st.FIB!=null?'fiber '+st.FIB.toFixed(1):''].filter(Boolean).join(' · '):'';
   var inC=!!FT.sel[o.key];
   return '<div class="fmpop"><b style="font-size:15px">Field '+esc(o.id)+(o.track?' · '+esc(o.track):'')+'</b><div class="small">'+esc(line)+'</div>'+
     (nd?'<div class="small" style="margin-top:4px"><b>Whole field</b> ('+ftN(a.n)+' loads, '+nd+' day'+(nd===1?'':'s')+'): '+esc(nums)+'</div>'+
@@ -10830,9 +10838,9 @@ function fmPop(o, mode){
   FM.popup.on('remove',function(){ if(FM.pop===o.key){ FM.pop=''; FM.sig=''; setTimeout(fmDraw,0); } });
 }
 function ftCmpBars(farm, L){   /* 2026-12-15.4: the mockup's side-by-side bars */
-  var V=L.map(function(o){ var st=fmDayStats(o), a=st.a||{ tw:0 }, ac=ftAc(o,a), tp=ftHasData(a)&&ac?a.tw/ac:null; return { o:o, tons:a.tw>0&&!o.lbl?a.tw:null, tpa:tp, trs:st.TRS, lb:st.TRS!=null&&tp!=null?tp*st.TRS:null, fib:st.FIB, brix:st.BRIX }; });
+  var V=L.map(function(o){ var st=fmDayStats(o), a=st.a||{ tw:0 }, ac=ftAc(o,a), tp=ftHasData(a)&&ac?a.tw/ac:null; return { o:o, tons:a.tw>0&&!o.lbl?a.tw:null, tpa:tp, trs:st.TRS, lb:st.TRS!=null&&tp!=null?tp*st.TRS:null, fib:st.FIB, brix:st.BRIX, pol:st.POL }; });
   /* 2026-12-17.1: [label, key, decimals, which way is better: 1 higher, -1 lower, 0 neither] */
-  var M=[['Tons','tons',0,1],['Tons per acre','tpa',1,1],['TRS','trs',0,1],['Lb sugar per acre','lb',0,1],['Brix','brix',1,1],['Fiber %','fib',1,-1]];
+  var M=[['Tons','tons',0,1],['Tons per acre','tpa',1,1],['TRS','trs',0,1],['Lb sugar per acre','lb',0,1],['Brix','brix',1,1],['Juice pol','pol',1,1],['Fiber %','fib',1,-1]];
   if(S.home){ var MX=ftBdMach(farm, ftGroups(farm)); if(MX && !MX.__busy){ V.forEach(function(v){ var m=MX[v.o.key]||{}; ['tph','gpt','fan'].forEach(function(k){ v[k]=m[k]&&m[k].n?m[k].s/m[k].n:null; }); });
     M=M.concat([['Throughput, tons per hour','tph',0,1],['Fuel, gallons per ton','gpt',2,-1],['Fan rpm','fan',0,0]]); } }
   var h='';
@@ -10856,8 +10864,8 @@ function ftCmpBench(farm, o){ var G=ftGroups(farm), A=ftAgg(farm,G), vy=ftFieldV
 function ftCmpHtml(farm, L){   /* fields side by side: whole-field numbers, and each one's days */
   var B=L.length===1?ftCmpBench(farm, L[0]):[];
   var rows=L.concat(B).map(function(o){ var st=fmDayStats(o), a=st.a||{ tw:0, n:0 }, ac=ftAc(o,a);
-    return '<tr><td>'+(o.lbl?'<b>'+esc(o.lbl)+'</b>':esc(o.id)+(o.track?' <span class="small">'+esc(o.track)+'</span>':''))+'</td><td class="n">'+(ac?f1(ac)+(!o.lbl&&(o.acres||0)-ac>0.05?' <span class="small">'+tr('of')+' '+f1(o.acres)+'</span>':''):'–')+'</td><td class="n">'+st.days.length+'</td><td class="n">'+(a.tw&&ftAc(o,a)?f1(a.tw/ftAc(o,a)):'–')+'</td><td class="n">'+(st.TRS!=null?st.TRS.toFixed(1):'–')+'</td><td class="n">'+(st.TRS!=null&&a.tw&&ftAc(o,a)?Math.round(a.tw*st.TRS/ftAc(o,a)).toLocaleString():'–')+'</td><td class="n">'+(st.BRIX!=null?st.BRIX.toFixed(1):'–')+'</td><td class="n">'+(st.FIB!=null?st.FIB.toFixed(1):'–')+'</td></tr>'; }).join('');
-  var h=(L.length===1?'<p class="small" style="margin:0 0 6px">'+tr('One field: set against the average of the cut fields with weighed tons, of its variety and of the whole farm.')+'</p>':'')+ftCmpBars(farm, L.concat(B))+'<div class="tablewrap" style="margin-top:10px"><table class="vtbl"><thead><tr><th>Field</th><th class="n">Acres</th><th class="n">Days</th><th class="n">T/ac</th><th class="n">TRS</th><th class="n">Lb/ac</th><th class="n">Brix</th><th class="n">Fiber</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    return '<tr><td>'+(o.lbl?'<b>'+esc(o.lbl)+'</b>':esc(o.id)+(o.track?' <span class="small">'+esc(o.track)+'</span>':''))+'</td><td class="n">'+(ac?f1(ac)+(!o.lbl&&(o.acres||0)-ac>0.05?' <span class="small">'+tr('of')+' '+f1(o.acres)+'</span>':''):'–')+'</td><td class="n">'+st.days.length+'</td><td class="n">'+(a.tw&&ftAc(o,a)?f1(a.tw/ftAc(o,a)):'–')+'</td><td class="n">'+(st.TRS!=null?st.TRS.toFixed(1):'–')+'</td><td class="n">'+(st.TRS!=null&&a.tw&&ftAc(o,a)?Math.round(a.tw*st.TRS/ftAc(o,a)).toLocaleString():'–')+'</td><td class="n">'+(st.BRIX!=null?st.BRIX.toFixed(1):'–')+'</td><td class="n">'+(st.POL!=null?st.POL.toFixed(1):'–')+'</td><td class="n">'+(st.FIB!=null?st.FIB.toFixed(1):'–')+'</td></tr>'; }).join('');
+  var h=(L.length===1?'<p class="small" style="margin:0 0 6px">'+tr('One field: set against the average of the cut fields with weighed tons, of its variety and of the whole farm.')+'</p>':'')+ftCmpBars(farm, L.concat(B))+'<div class="tablewrap" style="margin-top:10px"><table class="vtbl"><thead><tr><th>Field</th><th class="n">Acres</th><th class="n">Days</th><th class="n">T/ac</th><th class="n">TRS</th><th class="n">Lb/ac</th><th class="n">Brix</th><th class="n">Pol</th><th class="n">Fiber</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   h+='<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">'+L.map(function(o){ var st=fmDayStats(o); return '<div style="flex:1 1 240px;min-width:220px;border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 8px"><div class="small"><b>Field '+esc(o.id)+(o.track?' · '+esc(o.track):'')+'</b>: TRS each day</div>'+fmDayBars(st.days,'TRS',st.TRS,function(v){ return Math.round(v); })+'</div>'; }).join('')+'</div>';
   return h;
 }
@@ -10865,13 +10873,13 @@ function ftSelPanel(farm){
   var L=ftSelList(farm), n=L.length;
   var h='<div class="card col" style="margin:8px 0;border:2px solid var(--ink)">';
   if(!n){ return h+'<p class="small"><b>Select fields:</b> tap fields in the list or on the map. Then pick Harvest, Burn or Records for all of them.</p><div class="addrow"><button class="btn ghost sm" type="button" data-fs="done">Done</button></div></div>'; }
-  var G=ftGroups(farm), A=ftAgg(farm,G), ac=0, cA=0, n2=0, tons=0, cT=0, trsT=0, bT=0, bx=0, fT=0, fb=0;
-  L.forEach(function(o){ var a=A[o.key]; ac+=o.acres||0; cA+=ftAc(o,a); n2+=a.n; tons+=a.tw; cT+=a.cT; trsT+=a.trs; bT+=a.bT; bx+=a.brix; fT+=a.fT; fb+=a.fiber; });
+  var G=ftGroups(farm), A=ftAgg(farm,G), ac=0, cA=0, n2=0, tons=0, cT=0, trsT=0, bT=0, bx=0, pT=0, px=0, fT=0, fb=0;
+  L.forEach(function(o){ var a=A[o.key]; ac+=o.acres||0; cA+=ftAc(o,a); n2+=a.n; tons+=a.tw; cT+=a.cT; trsT+=a.trs; bT+=a.bT; bx+=a.brix; pT+=a.pT; px+=a.pol; fT+=a.fT; fb+=a.fiber; });
   var trs=cT?trsT/cT:null;
   if(!FTS.inSheet) h+='<p class="small"><b>'+n+' field'+(n===1?'':'s')+' · '+f1(ac)+' ac</b>: '+esc(L.map(function(o){ return o.id+(o.track?' '+o.track:''); }).join(', '))+'</p>';   /* 2026-12-15.4: the sheet says it at the top */
   h+='<div class="fchips">'+[['vary','Variability'],['compare','Compare'],['harvest','Harvest'],['burn','Burn'],['records','Records']].map(function(b){ return '<button type="button" class="fchip" data-fs="sect" data-v="'+b[0]+'" aria-pressed="'+(FT.msect===b[0])+'">'+b[1]+'</button>'; }).join('')+'<button type="button" class="btn ghost sm" data-fs="clear">'+tr('Clear')+'</button></div>';
   var c=L[0].c; if(c && FT.msect) h+='<p class="small" data-wxnow="'+c[0]+','+c[1]+'">Getting the weather…</p>';
-  var sum=ftN(n2)+' loads · '+(tons?f1(tons)+' tons · '+f1(tons/(cA||1))+' t/ac':'no mill tons yet')+(trs!=null?' · TRS '+Math.round(trs)+' · '+Math.round(tons*trs/(cA||1)).toLocaleString()+' lb sugar/ac':'')+(bT?' · brix '+(bx/bT).toFixed(1):'')+(fT?' · fiber '+(fb/fT).toFixed(1):'');
+  var sum=ftN(n2)+' loads · '+(tons?f1(tons)+' tons · '+f1(tons/(cA||1))+' t/ac':'no mill tons yet')+(trs!=null?' · TRS '+Math.round(trs)+' · '+Math.round(tons*trs/(cA||1)).toLocaleString()+' lb sugar/ac':'')+(bT?' · brix '+(bx/bT).toFixed(1):'')+(pT?' · pol '+(px/pT).toFixed(1):'')+(fT?' · fiber '+(fb/fT).toFixed(1):'');
   if(FT.msect==='vary'){ var vg=vyGroup(farm, L);
     h+='<div class="addrow"><button class="btn sm" type="button" data-fs="vpdf" data-screen="1">'+tr('View report')+'</button><button class="btn ghost sm" type="button" data-fs="vpdf">'+tr('Share PDF')+'</button><button class="btn ghost sm" type="button" data-fs="vpdf" data-view="1">'+tr('Print PDF')+'</button></div>'+ftVaryHtml(farm, vg, vg.agg); }
   else if(FT.msect==='compare') h+=ftCmpHtml(farm, L);
