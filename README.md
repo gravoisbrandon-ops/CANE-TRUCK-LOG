@@ -5,6 +5,13 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-29.1: Juice pol everywhere (preview)
+
+- Map, Quality, **Juice pol**: fields colored by pol. Also in the Yield map and field map colors, field numbers, Compare, the Quality breakdown, graphs, the field report, the truck lists, the daily and season report, and every export.
+- Pol comes from the mill reports, core-sampled trucks only, tons-weighted the same way as brix. It was already saved on the loads since 13 Nov 2026, so nothing has to be uploaded again.
+- Built on 28.4, so the truck line change stays.
+- No database changes. Spanish: all new words. Preview: `index-2026-12-29.1.html`. Not live.
+
 ## Build 2026-12-28.4: a truck tapped into line needs no second tap (live)
 
 - A truck gets in line only when somebody taps its number, and that tap says it is here. So when the truck ahead is sent, the first
