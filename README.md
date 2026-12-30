@@ -5,7 +5,7 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2026-12-30.10 (preview: index-2026-12-30.10.html): a field with variety rows shows each variety's own tons per acre
+## Build 2026-12-30.10 (live 30 Dec 2026): a field with variety rows shows each variety's own tons per acre
 
 Everything in 2026-12-30.9 below, plus:
 
@@ -19,6 +19,8 @@ Everything in 2026-12-30.9 below, plus:
   hour so a field cut today splits too. "Reading the yield map to split the varieties…" shows on the card until it is in. A field with no
   recorder rows in it (Johnson 44 today) keeps the even split, as before.
 - A field that is partly cut: a variety not cut yet no longer stops the cut ones from showing their own tons per acre.
+- **To do when the recorder goes live to all accounts (owner's word, 30 Dec):** variety rows and this split go to every farm and every
+  account then. Today they are the owner's group only (`S.home`), and only Edgard has row counts.
 - Sections → Variety shows the recorder's own tons per acre (804 40.1, 267 46.5, 885 41.0); Variety breakdown shows the same split scaled to
   the mill's tons. No new rules for counting tons; TRS stays the field's TRS unless the wagons say otherwise.
 
@@ -26,7 +28,7 @@ Checked with the yield map as it is on 30 Dec (2,474 passes, 70,574 points): all
 47, 82); totals the same as 2026-12-30.9 for admin and crew; whole-farm split 0.09 s; page redraw 0.05 s; scroll stays put when the yield map
 arrives; one read, one more after 31 minutes; no script errors (admin English, crew Spanish); Sections, strips and map speed as before.
 
-## Build 2026-12-30.9 (live 30 Dec 2026): type the rows of a section, drag the box itself, Here
+## Build 2026-12-30.9 (was live 30 Dec 2026): type the rows of a section, drag the box itself, Here
 
 Everything in 2026-12-30.8 below, plus, in the bar that shows while a section (strip or square) is being marked on the Map:
 
