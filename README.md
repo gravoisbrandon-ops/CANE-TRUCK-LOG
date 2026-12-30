@@ -5,7 +5,9 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Preview 2026-12-30.6 (not live): checkup of the whole site
+## Build 2026-12-30.6 (live 30 Dec 2026): checkup of the whole site
+
+**Old preview links:** every older `index-<build>.html` now opens the live page (they were whole copies of old builds, with their old rules). Each old build is still in the git history: `git show <commit>:index.html`. To go back a build, copy that file over `index.html`.
 
 Everything in 2026-12-30.5 below (larger map, the map freeze fix), plus what a pass over every page, role and link turned up.
 Checked: every database call the page makes exists with the same inputs (99 of 99); no button without a handler; every tab opened and its
@@ -33,7 +35,7 @@ Not changed, for the owner to decide (found in the data): 3 people with more tha
 176 field records doubled by the 19 Dec Yote import, 22 trucks tapped twice within 5 minutes this season (Sweethome, Armant),
 23 older preview builds still served under their own addresses.
 
-## Preview 2026-12-30.5 (not live): larger map, buttons condensed; map freeze fixed
+## Build 2026-12-30.5 (live as part of 2026-12-30.6): larger map, buttons condensed; map freeze fixed
 
 - **Map page:** two short rows over the map in place of seven. Harvest, Machine, Quality and Field each drop their own maps over the map; under them the days, the track (Whole farm) and More (All farms, Burns, Export / Import). Picking a map now takes a tap on the group and a tap on the map; the group no longer switches the map by itself. The map fills the rest of the screen, with the colors right under it.
 - **Fix:** in 2026-12-30.4 the variety names of the mixed fields were read from every load again for every spot, so the Edgard map could freeze for several seconds (8.5 s in the test, now 0.2 s). Same numbers.
