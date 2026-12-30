@@ -5,7 +5,7 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Preview 2026-12-30.8 (not live): the notice is a banner on top, swipe it away
+## Build 2026-12-30.8 (live 30 Dec 2026): the notice is a banner on top, swipe it away
 
 Everything in 2026-12-30.7 below, plus:
 
@@ -15,7 +15,7 @@ Everything in 2026-12-30.7 below, plus:
 - **Swipe it away** to the left, the right or up, or tap its x. It still goes by itself (9 seconds with Undo, 3 without).
 - No database changes. Spanish: no new words.
 
-## Preview 2026-12-30.7 (not live): Live by variety rows, one end-of-day card
+## Build 2026-12-30.7 (live as part of 2026-12-30.8): Live by variety rows, one end-of-day card
 
 - **Live:** a field with variety rows (Columbia 82) counted under its joined name "804 / 267 / 885" in Variety today. Each wagon's tons there now go to
   the variety its recorder was in (the CM5 box switches by the rows), else they are shared by the acres of each variety's rows. Totals do not change.

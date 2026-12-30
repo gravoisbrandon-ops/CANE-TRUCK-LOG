@@ -70,7 +70,7 @@ h1{font:700 30px/1 var(--font-display);letter-spacing:.03em;text-transform:upper
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;margin:0;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgba(0,0,0,.12)}
   .tabs.t5 .tab{font-size:13px;padding:6px 2px;min-height:50px}
   body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:auto}
 }
 #ftModes[hidden]{display:none} #ftZoom[hidden]{display:none !important} #ftModes{display:flex;flex-direction:column;gap:8px}
 .fmgrp .lbl{display:block;margin-bottom:4px}
@@ -178,7 +178,7 @@ html{touch-action:manipulation}
    middle of the map and the header was gone. While it is like that (html.vvfix), the bars follow the part of the page that shows. */
 .vvfix .top{top:calc(env(safe-area-inset-top,0px) + var(--vvtop,0px))}
 .vvfix .tabs,.vvfix .ftabar.show,.vvfix .ftsheet.show,.vvfix .sheet,.vvfix .scrim,.vvfix .ftscrim{transform:translateY(var(--vvtop,0px))}
-.vvfix .toast{transform:translate(-50%,var(--vvtop,0px))}
+.vvfix .toast{margin-top:var(--vvtop,0px)}
 /* 2026-12-15.9: the Burn panel over the Map: short, so the map and the smoke cone stay in sight */
 .ftsheet.burnmode{max-height:47vh;max-height:47dvh;padding-top:8px}
 .ftsheet.burnmode .shead{top:-8px;padding:2px 0}
@@ -440,7 +440,9 @@ td.n,th.n{text-align:right}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sheet-head h2{margin:0;font:700 26px/1 var(--font-display);letter-spacing:.03em;text-transform:uppercase}
 .close{border:1px solid var(--line);background:var(--surface);border-radius:50%;width:44px;height:44px;font-size:22px;line-height:1;flex:none}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--btn-bg);color:var(--btn-ink);padding:10px 12px 10px 18px;border-radius:10px;font-weight:600;max-width:92%;display:flex;align-items:center;gap:12px}
+/* 2026-12-30.8: a banner across the top (it was a tall box over the bottom tabs). Swipe it off to the side or up, or tap the x. */
+.toast{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;margin:0 auto;max-width:560px;z-index:30;background:var(--btn-bg);color:var(--btn-ink);padding:8px 6px 8px 14px;border-radius:12px;font-weight:600;line-height:1.3;display:flex;align-items:center;gap:8px;box-shadow:0 0 0 2px var(--bg),0 6px 18px rgba(0,0,0,.45);touch-action:none;-webkit-user-select:none;user-select:none}
+.toast[hidden]{display:none} .toast span{flex:1;min-width:0} .toast button{flex:none} .toast button.tx{border:0;min-width:40px;padding:0 6px;font-size:24px;line-height:1;opacity:.85}
 .toast button{border:1px solid currentColor;background:none;border-radius:8px;padding:8px 14px;min-height:40px;font-weight:700;color:inherit}
 @media (max-height:520px) and (min-width:601px){ .rep .toolbar:not(.daynav){grid-template-columns:repeat(4,1fr);align-items:end} .rep .toolbar.daynav{grid-template-columns:auto 1fr auto} .rep .stats{grid-template-columns:repeat(6,1fr)} }
 @media (max-height:520px){ .top{position:static;padding-block:6px 0} h1{font-size:22px} .tabs{margin-top:4px} .tab{min-height:38px;padding:6px 8px} }
@@ -1007,9 +1009,15 @@ function liveRender(){
     if(!(farm in FT.map)) ftLoadMap(farm);
     var VF={}; ftGroups(farm).forEach(function(o){ var v=o.variety||''; VF[o.key]=v; if(!(('|'+o.id) in VF)) VF['|'+o.id]=v; });   /* 2026-12-16.4: the field's variety */
     var vOf=function(p){ var k=ftKey(p.track||'', String(p.field||'').split('-')[0]); return VF[k]!=null?VF[k]:(VF['|'+String(p.field||'').split('-')[0]]||''); }, VT={};
+    /* 2026-12-30.7: a field with variety rows (Columbia 82: 885, 267, 804) counted under its joined name "804 / 267 / 885". Now each wagon's tons there go to
+       the variety its recorder was in (the CM5 box switches by the rows), else they are shared by the acres of each variety's rows. */
+    var VR9={}, VS9={}; ftGroups(farm).forEach(function(o){ if(o.vr) VR9[o.key]=o; });
+    var vParts=function(p, pt){ var o=VR9[ftKey(p.track||'', String(p.field||'').split('-')[0])]; if(!o) return [[vOf(p)||tr('Not known'), pt]];
+      var own=ftVar(String(p.variety||'').trim(), farm), S1=VS9[o.key]||(VS9[o.key]=vrShapes(o)), tot=0; if(own && S1.some(function(x){ return x.v===own; })) return [[own, pt]];
+      S1.forEach(function(x){ tot+=x.ac; }); return tot>0 ? S1.map(function(x){ return [x.v, pt*x.ac/tot]; }) : [[vOf(p)||tr('Not known'), pt]]; };
     (rows||[]).forEach(function(w){ var a=M[w.h]||(M[w.h]={ n:0, t:0, first:0, last:0, hr:0, gal:0, f:{}, v:{} }), t=Number(w.t)||0, at=Number(w.at)||0; a.n++; a.t+=t; if(w.m && Number(w.m.gal)>0){ a.gal+=Number(w.m.gal); }
       if(at && (!a.first || at<a.first)) a.first=at; if(at>a.last) a.last=at; if(at && now-at<=3600000) a.hr+=t;
-      (Array.isArray(w.sp)?w.sp:[]).forEach(function(p){ var k=String(p.field||'?'), pt=Number(p.t)||0, v=vOf(p)||tr('Not known'); a.f[k]=(a.f[k]||0)+pt; a.v[v]=(a.v[v]||0)+pt; VT[v]=(VT[v]||0)+pt; if(p.s) ST[p.s]=(ST[p.s]||0)+pt; }); });
+      (Array.isArray(w.sp)?w.sp:[]).forEach(function(p){ var k=String(p.field||'?'), pt=Number(p.t)||0; a.f[k]=(a.f[k]||0)+pt; vParts(p,pt).forEach(function(q){ if(!(q[1]>0) && pt>0) return; a.v[q[0]]=(a.v[q[0]]||0)+q[1]; VT[q[0]]=(VT[q[0]]||0)+q[1]; }); if(p.s) ST[p.s]=(ST[p.s]||0)+pt; }); });
     var vTxt=function(V){ var ks=Object.keys(V||{}).sort(function(x,y){ return V[y]-V[x]; }); return ks.length?ks.map(function(k){ return '<b>'+esc(k)+'</b> '+f1(V[k])+' t'; }).join(' · '):''; };
     var MX=S.home?liveMx(farm):{}, SA=S.home?liveSess(farm, day, ST):{}; if(S.home) mtLoad();   /* 2026-12-23.4 */
     var stat=function(l,v,sub){ return '<div class="stat"><span class="lbl">'+tr(l)+'</span><b>'+v+'</b>'+(sub?'<span class="small">'+sub+'</span>':'')+'</div>'; };
@@ -1161,9 +1169,21 @@ function toast(msg, undoPath){
     var b=document.createElement('button'); b.type='button'; b.textContent='Undo';
     b.setAttribute('data-act','undoLoad'); b.setAttribute('data-path',undoPath); el.appendChild(b);
   }
+  var x=document.createElement('button'); x.type='button'; x.className='tx'; x.setAttribute('data-toastx','1'); x.setAttribute('aria-label',tr('Close')); x.textContent='\u00d7'; el.appendChild(x);
+  el.style.transition=''; el.style.transform=''; el.style.opacity='';
   el.hidden=false; clearTimeout(toastTimer);
-  toastTimer=setTimeout(function(){ el.hidden=true; }, undoPath?9000:3400);
+  toastTimer=setTimeout(toastHide, undoPath?9000:3400);
 }
+function toastHide(){ var el=$('#toast'); if(!el) return; clearTimeout(toastTimer); el.hidden=true; el.style.transition=''; el.style.transform=''; el.style.opacity=''; }
+/* 2026-12-30.8: swipe the banner away (left, right or up), or tap its x */
+(function(){ var el=null, x0=0, y0=0, dx=0, dy=0, on=false, side=function(){ return Math.abs(dx)>=Math.abs(dy); };
+  document.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('[data-toastx]')) toastHide(); });
+  document.addEventListener('pointerdown',function(e){ var t=e.target.closest && e.target.closest('#toast'); if(!t || e.target.closest('button')) return; el=t; on=true; x0=e.clientX; y0=e.clientY; dx=dy=0; el.style.transition='none'; });
+  document.addEventListener('pointermove',function(e){ if(!on) return; dx=e.clientX-x0; dy=e.clientY-y0; if(Math.abs(dx)<6 && dy>-6) return;
+    el.style.transform=side()?'translateX('+dx+'px)':'translateY('+Math.min(0,dy)+'px)'; el.style.opacity=String(Math.max(0.25,1-Math.max(Math.abs(dx),-dy)/240)); });
+  var end=function(){ if(!on) return; on=false; var gone=Math.abs(dx)>70 || dy<-34; el.style.transition='transform .16s ease-out, opacity .16s';
+    if(gone){ el.style.transform=side()?'translateX('+(dx>0?120:-120)+'%)':'translateY(-180%)'; el.style.opacity='0'; setTimeout(toastHide,170); } else { el.style.transform=''; el.style.opacity=''; } };
+  document.addEventListener('pointerup',end); document.addEventListener('pointercancel',end); })();
 function confirmTap(key){
   if(confirmKey===key){ confirmKey=null; clearTimeout(confirmTimer); return true; }
   confirmKey=key; clearTimeout(confirmTimer);
@@ -1553,6 +1573,10 @@ function holdHtml(){
   }
   return h+'</div>';
 }
+/* 2026-12-30.7: at the end of the day the Board showed two cards one under the other, each asking today or tomorrow (the trucks sent from now, then the
+   full wagons). Same two choices, same buttons, in one card. */
+function eodHtml(all){ var a=holdHtml(), b=carryHtml(all); if(!a || !b) return a+b; var cut=function(x){ return x.replace(/^<div class="card"[^>]*>/,'').replace(/<\/div>$/,''); };
+  return '<div class="card" style="border-left:8px solid #2e86de;display:flex;flex-direction:column;gap:8px">'+cut(a)+'<div style="border-top:1px solid var(--line);margin:6px 0 2px"></div><div style="display:flex;flex-direction:column;gap:8px">'+cut(b)+'</div></div>'; }
 function carryHtml(all){
   if(!HV_WAGONS) return '';
   var c=S.carry, td=today(), cn=carryNow();
@@ -2209,10 +2233,10 @@ function renderBoard(){
     var tile0=tile; tile=function(t,recent){ return hvTile(t,recent,tile0(t,recent)); };
     var all=S.loads.filter(function(l){ return l.loadedAt; });
     var sb=sbOn();   /* 2026-12-03: the simple board (Edge 101 auto mode): one place for the trucks and the wagons */
-    if(sb) html+=orphanBanner()+quotaHtml(all)+holdHtml()+carryHtml(all)+sbHtml(waiting, enRoute, mills, tile, needPick);
+    if(sb) html+=orphanBanner()+quotaHtml(all)+eodHtml(all)+sbHtml(waiting, enRoute, mills, tile, needPick);
     else {
     html+=orphanBanner();
-    html+=quotaHtml(all)+holdHtml()+carryHtml(all);   /* 2026-11-26: quota on top; the wagons waiting sit under the waiting trucks */
+    html+=quotaHtml(all)+eodHtml(all);   /* 2026-11-26: quota on top; the wagons waiting sit under the waiting trucks */
     html+=pendingHtml();
     if(S.boardEdit) html+='<div class="card empty"><p><b>Edit mode.</b> Tap a truck to change its number or mill. Tap Done editing when finished. Taps do not log loads right now.</p></div>';
     html+='<div class="lbl">'+(needPick&&!S.boardEdit?'Pick the mill above, then tap the truck':'Waiting trucks · tap the one just loaded')+'</div>';
@@ -6593,7 +6617,7 @@ document.addEventListener('click', function(e){
       }
       break;
     case 'undoLoad':
-      var up=el.getAttribute('data-path'); $('#toast').hidden=true;
+      var up=el.getAttribute('data-path'); toastHide();
       dref(up).delete().then(function(){ toast('Load removed'); }).catch(fail); break;
     case 'editLoad': openEdit(el.getAttribute('data-id')); break;
     case 'closeSheet': closeEdit(); break;
@@ -8729,7 +8753,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-30.6', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-30.8', NEWB={ at:0, found:'' };
 function buildNum(b){ var m=/^(\d+)-(\d+)-(\d+)\.(\d+)/.exec(String(b||'')); return m?((+m[1]*10000+ +m[2]*100+ +m[3])*1000+ +m[4]):0; }
 /* 2026-12-30.6: a preview page (index-2026-12-30.6) checked only its own file, so a phone left on an old preview kept the old rules for good.
    A preview now looks at the live page: once the live build is the same or newer, it goes there (by itself once, else a bar to tap). */
