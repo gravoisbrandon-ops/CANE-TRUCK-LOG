@@ -113,7 +113,16 @@ h1{font:700 30px/1 var(--font-display);letter-spacing:.03em;text-transform:upper
 .ftabar .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
 .ftabar .acts button{min-height:50px;border-radius:10px;border:0;background:#ffd23f;color:#16211A;font-weight:800;font-size:16px}
 .ftabar .acts button:disabled{opacity:.5}
-.ftabar .acts.a5{grid-template-columns:repeat(6,minmax(0,1fr))} .ftabar .acts.a5 button{grid-column:span 2;min-height:46px} .ftabar .acts.a5 button.w3{grid-column:span 3}   /* 2026-12-19.1: Variability and Compare on top, for one field too */
+.ftabar .acts.a5{grid-template-columns:repeat(6,minmax(0,1fr))} .ftabar .acts.a5 button{grid-column:span 2;min-height:46px} .ftabar .acts.a5 button.w3{grid-column:span 3} .ftabar .acts.a6 button.w3{grid-column:span 2;font-size:15px}
+.secbar{position:fixed;left:0;right:0;bottom:0;z-index:27;padding:0 10px calc(8px + env(safe-area-inset-bottom,0px))} .secbar .in{max-width:560px;margin:0 auto;background:#12241A;color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.secbar .hd{display:flex;gap:8px;align-items:center;font-size:16px} .secbar .hd #secSz{margin-left:auto;font-size:14px} .secbar .dot{width:14px;height:14px;border-radius:4px} .secbar p{margin:4px 0 8px;font-size:13px;opacity:.85}
+.secbar .r{display:flex;gap:8px;align-items:center;margin-top:8px} .secbar .r span{font-size:14px} .secbar button{min-height:46px;min-width:46px;border:0;border-radius:10px;background:#fff;color:#12241A;font-weight:800;font-size:18px;flex:0 0 auto} .secbar button.g{flex:1;font-size:15px;background:#dfe9e0} .secbar button.del{background:#ffd9d6;color:#a01313} .secbar button.ok{flex:1;font-size:16px;background:#ffd23f}
+.leaflet-marker-icon.sech{display:flex;align-items:center;justify-content:center} .sech i{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid #12241A;box-shadow:0 1px 4px rgba(0,0,0,.5)} .sech.mv{background:#ffd23f;color:#12241A;border:2px solid #12241A;border-radius:50%;font-size:20px;line-height:1}
+.seclab span{display:inline-block;transform:translate(-50%,-50%);background:rgba(0,0,0,.65);color:#fff;font:700 12px sans-serif;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.secadd{display:flex;gap:8px;align-items:center;margin:8px 0} .secadd .btn{flex:1} .secrow{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0} .secrow .pk{flex:1;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;color:inherit;min-height:48px;padding:0} .secrow .pk i{width:26px;height:26px;border-radius:7px;border:3px solid;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;color:#12241A}
+.secopen{display:flex;flex-direction:column;gap:8px;padding:0 0 10px} .secopen input,.secopen select{width:100%;margin-top:2px} .secrec{text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:8px 10px;min-height:44px;font-size:14px} .secrec.only{border:2px solid #1b8a3a} .secrec.not{border:2px solid #c62828}
+.secadd.all{padding-bottom:8px;border-bottom:1px solid var(--line)} .vrrow{display:flex;gap:10px;align-items:center} .vrrow b{min-width:90px} .vrrow input{flex:1;min-width:0}
+.secdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;font-style:normal}   /* 2026-12-19.1: Variability and Compare on top, for one field too */
 .ftbd table{width:100%;min-width:0!important;border-collapse:collapse;font-size:14px;margin-top:8px}
 .ftbd th{font-size:12px;font-weight:600;color:var(--ink2);text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
 .ftbd th:first-child,.ftbd td:first-child{text-align:left}
@@ -8014,7 +8023,7 @@ var ES = {
  'Pick on the Map':'Escoger en el Mapa','Pick the field on the Map':'Escoger el campo en el Mapa','Pick fields on the Map':'Escoger campos en el Mapa',
  'Burn log':'Registro de quemas','Variability':'Variabilidad','Yield check':'Revisar rendimiento','Day counter':'Contador de días','Spray':'Aspersión','Fertilizer':'Fertilizante','Planting':'Siembra','Scouting':'Monitoreo','Note':'Nota','Layers':'Capas',
  /* 2026-12-15.3: the Map page */
- 'Export / Import':'Exportar / Importar','Fields with lines show the rows as they were cut, from the harvester card. Zoom in to see them.':'Los campos con líneas muestran los surcos como se cortaron, según la tarjeta de la cosechadora. Acerque para verlos.','Machine':'Máquina','Which machine':'Qué máquina','Throughput t/hr':'Rendimiento t/h','Fuel gal/ton':'Combustible gal/ton','Fan rpm':'Ventilador rpm','Speed mph':'Velocidad mph','Variety':'Variedad','Records':'Registros','Record':'Registrar','Burn':'Quema','Breakdown':'Desglose','Yield':'Rendimiento','Not cut yet':'Sin cortar aún','Not known':'No se sabe','More than one':'Más de una','fields':'campos','in cane':'en caña','No field map yet':'Todavía no hay mapa de campos','Touch a farm to open it.':'Toque una finca para abrirla.','Loading the field maps…':'Cargando los mapas de campos…','What is burning':'Qué se quema','Standing cane':'Caña en pie','Trash mat':'Paja (después del corte)','After cutting: the leaves and tops left on the rows. A lower, slower fire that can smolder.':'Después del corte: las hojas y puntas que quedan en los surcos. Un fuego más bajo y lento que puede quedar ardiendo.','Before cutting: the cane still standing. A fast fire, usually out within the hour.':'Antes del corte: la caña todavía en pie. Un fuego rápido, por lo general apagado en menos de una hora.','Wagon fix':'Arreglar carretas','more than one':'más de una','cut, machine not known':'cortado, máquina no conocida','From the loads: the harvester behind each wagon or truck.':'De las cargas: la cosechadora detrás de cada carreta o camión.','5th+ stubble':'5ta+ soca','Burnt / green':'Quemada / verde','Burnt':'Quemada','Some of each':'De las dos','Cut, not known':'Cortado, no se sabe','Cut, no burn logged':'Cortado, sin quema registrada','Loading the burn log…':'Cargando el registro de quemas…','Has a field record':'Tiene un registro','Reading this harvest\'s loads…':'Leyendo las cargas de esta zafra…','cut':'cortado','t/hr':'t/h','Gal/t':'Gal/t','Fan':'Ventilador','Mph':'Mph','Acres':'Acres','T/ac':'T/ac','Lb/ac':'Lb/ac','Brix':'Brix','Juice pol':'Pol del jugo','pol':'pol','Juice pol ran':'El pol del jugo fue de','Each wagon where it was cut, by its truck\'s juice pol:':'Cada carreta donde se cortó, por el pol del jugo de su camión:','not core-sampled, or no mill report yet':'sin muestra, o sin reporte del ingenio todavía','Pol':'Pol','Map: Juice pol':'Mapa: Pol del jugo','Graph: Juice pol':'Gráfica: Pol del jugo','Average juice pol':'Pol del jugo promedio','Fiber':'Fibra','field map, exports and main farm':'mapa de campos, exportar y finca principal','field map and exports':'mapa de campos y exportar','Reading the harvesters\' numbers…':'Leyendo los números de las cosechadoras…','The last 30 days: throughput, fuel per ton, fan rpm and speed from the harvesters that send them (the CM5 box, the 570). The rest show –.':'Los últimos 30 días: rendimiento, combustible por tonelada, rpm del ventilador y velocidad de las cosechadoras que los mandan (la caja CM5, la 570). Las demás muestran –.','TRS, brix, juice pol and fiber from the mill reports. Burnt cane shows each variety\'s lowest, truest fiber.':'TRS, brix y fibra de los reportes del ingenio. La caña quemada muestra la fibra más baja y real de cada variedad.','Tons per acre over the acres cut. Mill tons and TRS from the mill reports.':'Toneladas por acre sobre los acres cortados. Toneladas y TRS de los reportes del ingenio.',
+ 'Export / Import':'Exportar / Importar','Fields with lines show the rows as they were cut, from the harvester card. Zoom in to see them.':'Los campos con líneas muestran los surcos como se cortaron, según la tarjeta de la cosechadora. Acerque para verlos.','Machine':'Máquina','Which machine':'Qué máquina','Throughput t/hr':'Rendimiento t/h','Fuel gal/ton':'Combustible gal/ton','Fan rpm':'Ventilador rpm','Speed mph':'Velocidad mph','Variety':'Variedad','Records':'Registros','Record':'Registrar','Burn':'Quema','Breakdown':'Desglose','Yield':'Rendimiento','Not cut yet':'Sin cortar aún','Not known':'No se sabe','More than one':'Más de una','fields':'campos','in cane':'en caña','No field map yet':'Todavía no hay mapa de campos','Touch a farm to open it.':'Toque una finca para abrirla.','Loading the field maps…':'Cargando los mapas de campos…','What is burning':'Qué se quema','Standing cane':'Caña en pie','Trash mat':'Paja (después del corte)','After cutting: the leaves and tops left on the rows. A lower, slower fire that can smolder.':'Después del corte: las hojas y puntas que quedan en los surcos. Un fuego más bajo y lento que puede quedar ardiendo.','Before cutting: the cane still standing. A fast fire, usually out within the hour.':'Antes del corte: la caña todavía en pie. Un fuego rápido, por lo general apagado en menos de una hora.','Wagon fix':'Arreglar carretas','more than one':'más de una','cut, machine not known':'cortado, máquina no conocida','From the loads: the harvester behind each wagon or truck.':'De las cargas: la cosechadora detrás de cada carreta o camión.','5th+ stubble':'5ta+ soca','Burnt / green':'Quemada / verde','Burnt':'Quemada','Some of each':'De las dos','Cut, not known':'Cortado, no se sabe','Cut, no burn logged':'Cortado, sin quema registrada','Loading the burn log…':'Cargando el registro de quemas…','Has a field record':'Tiene un registro','Reading this harvest\'s loads…':'Leyendo las cargas de esta zafra…','cut':'cortado','t/hr':'t/h','Gal/t':'Gal/t','Fan':'Ventilador','Mph':'Mph','Acres':'Acres','T/ac':'T/ac','Lb/ac':'Lb/ac','Brix':'Brix','Juice pol':'Pol del jugo','pol':'pol','One section through all':'Una sección por los','Rows from the':'Surcos desde el','the rest':'el resto','The map does not say which rows are which variety. Put the rows in and it splits everywhere.':'El mapa no dice qué surcos son de cada variedad. Ponga los surcos y se divide en todas partes.','Put in the rows':'Poner los surcos','Count rows from the':'Contar surcos desde el','East':'Este','West':'Oeste','North':'Norte','South':'Sur','Take off':'Quitar','Put them in order from that side. Leave the last one empty for the rest of the field.':'Póngalas en orden desde ese lado. Deje la última vacía para el resto del campo.','Put in the number of rows. Only the last one can be empty.':'Ponga el número de surcos. Solo la última puede quedar vacía.','Left edge':'Orilla izquierda','Right edge':'Orilla derecha','deleted.':'borrado.','The strips and squares you marked, with tons per acre. Tap one to change or delete it. Tap a field, then Sections, to mark or compare.':'Las franjas y cuadros marcados, con toneladas por acre. Toque una para cambiarla o borrarla. Toque un campo y luego Secciones para marcar o comparar.','Compare by':'Comparar por','Square':'Cuadro','rows':'surcos','Rows':'Surcos','Fewer rows':'Menos surcos','More rows':'Más surcos','Turn left':'Girar a la izquierda','Turn right':'Girar a la derecha','Full length':'Todo el largo','Save + next':'Guardar y otra','saved.':'guardado.','Drag the middle to move it. Drag a corner to make it bigger.':'Arrastre el centro para moverlo. Arrastre una esquina para hacerlo más grande.','Same as the field map':'Igual que el mapa del campo','Spray records':'Registros de aplicación','Tap one if it was only put here, or was skipped here.':'Toque uno si solo se aplicó aquí, o si aquí no se aplicó.','Whole field':'Todo el campo','Move or resize':'Mover o cambiar tamaño','Sections in other fields':'Secciones en otros campos','Nothing marked yet. An administrator marks the sections.':'Nada marcado todavía. Un administrador marca las secciones.','Tap the sections to compare.':'Toque las secciones para comparar.','Show the rest of the field':'Mostrar el resto del campo','These fields have no spray records with a product on them.':'Estos campos no tienen registros con un producto.','Product':'Producto','Pick a product':'Elija un producto','Pick a product to set the cane that got it beside the cane that did not.':'Elija un producto para comparar la caña que lo recibió con la que no.','Rest of':'Resto de','With':'Con','Without':'Sin','Only one variety here. Pick another field too, or set a variety on a section.':'Solo hay una variedad aquí. Elija otro campo, o ponga una variedad en una sección.','All of this cane got it. Pick a field that did not, or mark a strip where it was skipped.':'Toda esta caña lo recibió. Elija un campo que no, o marque una franja donde no se aplicó.','None of this cane got it.':'Nada de esta caña lo recibió.','No yield points here yet, so this is worked from the wagons\' tons and paths. Less exact.':'Todavía no hay puntos de rendimiento aquí; se calcula con las toneladas y el recorrido de las carretas. Menos exacto.','A dash means no harvester data there.':'Una raya significa que no hay datos de la cosechadora ahí.','Tons per acre come from the harvesters. TRS, brix, pol and fiber come from core-sampled trucks. A truck carries 3 wagons, so one sample can cover more than one section. Trucks is how many samples are behind the numbers: under 3 is only a hint.':'Las toneladas por acre vienen de las cosechadoras. TRS, brix, pol y fibra vienen de camiones con muestra. Un camión lleva 3 carretas, así que una muestra puede cubrir más de una sección. Camiones es cuántas muestras hay detrás de los números: menos de 3 es solo una idea.','Juice pol ran':'El pol del jugo fue de','Each wagon where it was cut, by its truck\'s juice pol:':'Cada carreta donde se cortó, por el pol del jugo de su camión:','not core-sampled, or no mill report yet':'sin muestra, o sin reporte del ingenio todavía','Pol':'Pol','Map: Juice pol':'Mapa: Pol del jugo','Graph: Juice pol':'Gráfica: Pol del jugo','Average juice pol':'Pol del jugo promedio','Fiber':'Fibra','field map, exports and main farm':'mapa de campos, exportar y finca principal','field map and exports':'mapa de campos y exportar','Reading the harvesters\' numbers…':'Leyendo los números de las cosechadoras…','The last 30 days: throughput, fuel per ton, fan rpm and speed from the harvesters that send them (the CM5 box, the 570). The rest show –.':'Los últimos 30 días: rendimiento, combustible por tonelada, rpm del ventilador y velocidad de las cosechadoras que los mandan (la caja CM5, la 570). Las demás muestran –.','TRS, brix, juice pol and fiber from the mill reports. Burnt cane shows each variety\'s lowest, truest fiber.':'TRS, brix y fibra de los reportes del ingenio. La caña quemada muestra la fibra más baja y real de cada variedad.','Tons per acre over the acres cut. Mill tons and TRS from the mill reports.':'Toneladas por acre sobre los acres cortados. Toneladas y TRS de los reportes del ingenio.',
  /* 2026-12-15.1: tabs, Live and the Map panel */
  'Map':'Mapa','Live':'En vivo','Harvest':'Cosecha','Quality':'Calidad','Compare':'Comparar','Field map, export and main farm':'Mapa de campos, exportar y finca principal','Field map and export':'Mapa de campos y exportar','Export':'Exportar','What each harvester is doing right now. It updates by itself.':'Lo que hace cada cosechadora ahora mismo. Se actualiza sola.','Last hour':'Última hora','Last wagon':'Última carreta','now':'ahora','No Edge 101 wagons yet today.':'Todavía no hay carretas del Edge 101 hoy.','Show on map':'Ver en el mapa','loads today':'cargas hoy','Open the Board':'Abrir el tablero','No harvesters yet':'Todavía no hay cosechadoras','Add your harvesters on the Board, under Fields and tracks.':'Agregue sus cosechadoras en el tablero, en Campos y tracks.','Live from the field':'En vivo desde el campo','Add a farm in Setup first.':'Primero agregue una finca en Configuración.',
  'To move a wagon: press and hold it, then drag it to another box, another truck, or here to the waiting line.':'Para mover una carreta: déjela presionada y arrástrela a otra caja, a otro camión, o aquí a la fila de espera.',
@@ -8699,7 +8708,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-29.2', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-30.4', NEWB={ at:0, found:'' };
 function buildCheck(auto){ if(NEWB.found || Date.now()-NEWB.at<120000 || !/^https?:/.test(location.protocol)) return; NEWB.at=Date.now();
   fetch(location.pathname+'?b='+Date.now(), { cache:'no-store' }).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=/var APP_BUILD='([^']+)'/.exec(t||''); if(!m || m[1]===APP_BUILD) return; NEWB.found=m[1];
@@ -8831,7 +8840,7 @@ function ftGroups(farm){
   return order.map(function(k){
     var o=g[k], b=o.big, st=ftStub(b.stubble, !!mp.nextSeason);
     var vars={}; o.parts.forEach(function(p){ if(p.variety) vars[p.variety]=1; });
-    o.c=b.c; o.variety=ftVar(b.variety, farm); o.mixedVar=Object.keys(vars).length>1; o.stub=st;
+    o.c=b.c; o.variety=ftVar(b.variety, farm); o.mixedVar=Object.keys(vars).length>1; o.stub=st; o.farm=farm; o.vr=vrRule(farm,o);
     return o;
   });
 }
@@ -9984,9 +9993,9 @@ document.addEventListener('toggle',function(e){ if(e.target && e.target.id==='ft
 /* ---------- 2026-11-24: the field map on the Farm tab (satellite, outlines colored by Cut, Tons/ac, TRS, Sugar/ac, Brix or Fiber) ---------- */
 var FM={ map:null, layer:null, me:null, farm:'', mode:'cut', sig:'', loading:false, fit:'' };
 var FM_MODES=[['cut','Cut'],['who','Harvesters'],['tpa','Tons/ac'],['day','Day cut'],['trs','TRS'],['sug','Sugar/ac'],['brix','Brix'],['pol','Juice pol'],['fiber','Fiber'],['mvm','Mill vs machine'],['wag','Wagons'],['wyld','Wagon t/ac'],['ymap','Yield map'],
-  ['mx:tph','Throughput t/hr'],['mx:gpt','Fuel gal/ton'],['mx:fan','Fan rpm'],['mx:mph','Speed mph'],['var','Variety'],['stub','Stubble'],['burn','Burnt / green'],['rec','Records']];
+  ['mx:tph','Throughput t/hr'],['mx:gpt','Fuel gal/ton'],['mx:fan','Fan rpm'],['mx:mph','Speed mph'],['var','Variety'],['stub','Stubble'],['burn','Burnt / green'],['rec','Records'],['secs','Sections']];
 /* 2026-12-15.3: four kinds of map. Machine: the harvester's own numbers point by point (CM5 box, the 570), the site owner's operation only */
-var FM_GROUPS=[['Harvest',['cut','who','tpa','day','wag','wyld','ymap']],['Machine',['mx:tph','mx:gpt','mx:fan','mx:mph']],['Quality',['trs','sug','brix','pol','fiber','mvm']],['Field',['var','stub','burn','rec']]];
+var FM_GROUPS=[['Harvest',['cut','who','tpa','day','wag','wyld','ymap']],['Machine',['mx:tph','mx:gpt','mx:fan','mx:mph']],['Quality',['trs','sug','brix','pol','fiber','mvm']],['Field',['var','stub','burn','rec','secs']]];
 /* 2026-12-20: Day cut: each field by the last day it was cut (the 7 newest harvest days each have a color); pick a day to see
    only its fields, and (the site owner's farms) where each machine cut that day from the wagons' paths */
 var FM_DAYCOL=['#d7263d','#f46036','#f9c80e','#1b998b','#2e86ab','#7b3fb0','#c2185b'];
@@ -10021,7 +10030,7 @@ function fmUi(){ return FM.ui || (FM.mode==='ymap' && YM_V[FMY.v] && YM_V[FMY.v]
 function fmGrp(){ var u=fmUi(); for(var i=0;i<FM_GROUPS.length;i++) if(FM_GROUPS[i][1].indexOf(u)>=0) return FM_GROUPS[i][0]; return 'Harvest'; }
 /* 2026-11-28: the Edge 101 yield map (every point of its path, sent by the cab iPad each hour) */
 var FMY={ days:400, data:{}, busy:{}, live:true, files:{}, on:{}, pts:{}, up:null, ver:0, mill:true, fit:null };
-var FM_EDGE=['wag','wyld','ymap','mvm','who','mx:tph','mx:gpt','mx:fan','mx:mph'];   /* 2026-12-15.2: Mill vs machine too */   /* map buttons from the Edge 101: the site owner's group only */
+var FM_EDGE=['secs','wag','wyld','ymap','mvm','who','mx:tph','mx:gpt','mx:fan','mx:mph'];   /* 2026-12-15.2: Mill vs machine too */   /* map buttons from the Edge 101: the site owner's group only */
 var FMY_C=['#c62828','#e8590c','#f59f00','#fcc419','#c0ca33','#66bb6a','#1b8a3a'];
 /* ---------- 2026-11-29: yield map files (Farm > Yield map): a GeoJSON or a zipped shapefile from the Edge 101 (Fields / Files >
    Download GeoJSON) or another monitor (Deere). Read here on the phone (no size limit on the way in), saved as one layer per file,
@@ -10368,7 +10377,7 @@ function ftSheetSync(){
     if(sh.classList.contains('show')){ sh.classList.remove('show','burnmode'); sc.classList.remove('show'); document.body.classList.remove('ftsheet-open'); } return; }
   var ac=0; L.forEach(function(o){ ac+=o.acres||0; });
   var where=L.length?(L.length>8?L.length+' '+tr('fields'):L.map(function(o){ return o.id+(o.track?' '+o.track:''); }).join(', '))+' · '+f1(ac)+' ac':'';
-  var T={ records:FR.form&&FR.form.multi?'Add a record':'Records', compare:'Compare', harvest:'Harvest', vary:'Variability', burn:'Burns' };
+  var T={ records:FR.form&&FR.form.multi?'Add a record':'Records', compare:'Compare', harvest:'Harvest', vary:'Variability', burn:'Burns', secs:'Sections' };
   var ve9=bm==='view'?BN.log.filter(function(r){ return r.id===FTS.viewId; })[0]:null;
   var title=bm==='list'?'Burns':bm==='view'?'Burn':bm?(BN.edit?'Editing a burn':FTS.peek?'Smoke':'Log a burn'):(T[FT.msect]||'Fields');
   var sub=bm==='list'?farmName(farm):bm==='view'?(ve9?(ve9.field||'')+(ve9.track?' · '+ve9.track:''):''):bm?(BN.field?BN.field+(BN.track?' · '+BN.track:'')+(BN.acres?' · '+BN.acres+' ac':''):''):where;
@@ -10387,13 +10396,13 @@ document.addEventListener('click',function(e){ var c=e.target.closest && e.targe
 document.addEventListener('keydown',function(e){ if(e.key==='Escape' && $('#ftSheet') && $('#ftSheet').classList.contains('show')) ftSheetClose(); });
 /* ---------- the bar under the map once fields are picked: Record, Burn, Compare ---------- */
 function ftAbar(){ var el=$('#ftAbar'); if(!el) return; var farm=S.farmId, L=(S.tab==='farm' && !HVPICK && !FT.all)?ftSelList(farm):[];
-  if(!L.length || FTS.burn){ el.classList.remove('show'); return; }   /* 2026-12-15.9: out of the way while the Burn panel is up */
+  if(!L.length || FTS.burn || SEC.ed){ el.classList.remove('show'); if(SEC.ed && (S.tab!=='farm' || SEC.ed.farm!==S.farmId)){ SEC.ed=null; SEC.drag=false; secBar(); secDraw(); } return; }   /* 2026-12-15.9: out of the way while the Burn panel is up */
   var ac=0; L.forEach(function(o){ ac+=o.acres||0; }); var G=ftGroups(farm), A=FT.loads[farm]?ftAgg(farm,G):null, t=0, cT=0, trs=0;
   var cA=0; if(A) L.forEach(function(o){ var a=A[o.key]; cT+=a.cT; trs+=a.trs; if(ftHasData(a)){ t+=a.tw; cA+=ftAc(o,a); } });   /* 2026-12-17.4: fields with data only */   /* 2026-12-15.9: tons over the acres that count */
   var who=L.length===1?tr('Field')+' '+L[0].id+(L[0].track?' · '+L[0].track:''):L.length+' '+tr('fields');
   var burnOk=isOffice() || S.isMgr;
   var h='<div class="in"><div class="sum"><span><b>'+esc(who)+'</b> · '+f1(ac)+' ac'+(t&&cA?' · '+f1(t/cA)+' t/ac':'')+(cT?' · TRS '+Math.round(trs/cT):'')+'</span><button type="button" data-fs="clear">'+tr('Clear')+'</button></div>'+
-    '<div class="acts a5"><button type="button" class="w3" data-ftact="vary">'+tr('Variability')+'</button><button type="button" class="w3" data-ftact="compare">'+tr('Compare')+'</button><button type="button" data-ftact="records">'+tr('Record')+'</button>'+(burnOk?'<button type="button" data-ftact="burn">'+tr('Burn')+'</button>':'<button type="button" data-ftact="smoke">'+tr('Smoke')+'</button>')+'<button type="button" data-ftact="harvest">'+tr('More')+'</button></div></div>';
+    '<div class="acts a5'+(S.home?' a6':'')+'"><button type="button" class="w3" data-ftact="vary">'+tr('Variability')+'</button><button type="button" class="w3" data-ftact="compare">'+tr('Compare')+'</button>'+(S.home?'<button type="button" class="w3" data-ftact="secs">'+tr('Sections')+'</button>':'')+'<button type="button" data-ftact="records">'+tr('Record')+'</button>'+(burnOk?'<button type="button" data-ftact="burn">'+tr('Burn')+'</button>':'<button type="button" data-ftact="smoke">'+tr('Smoke')+'</button>')+'<button type="button" data-ftact="harvest">'+tr('More')+'</button></div></div>';
   if(el.getAttribute('data-h')!==h){ el.innerHTML=h; el.setAttribute('data-h',h); } el.classList.add('show'); }
 document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-ftact]'); if(!b) return; var a=b.getAttribute('data-ftact'), farm=S.farmId, L=ftSelList(farm); if(!L.length) return;
   if(a==='burn' || a==='smoke'){ bqStart(L, a==='smoke'); return; }   /* 2026-12-15.9 */
@@ -10406,7 +10415,7 @@ document.addEventListener('click',function(e){ var b=e.target.closest && e.targe
 var VM={ open:true };
 document.addEventListener('toggle',function(e){ if(e.target && e.target.id==='ftVmDet') VM.open=e.target.open; }, true);
 function vmKey(v){ var s=String(v||'').trim(), m=s.match(/(\d+)\s*$/); return m?m[1]:s.toLowerCase(); }
-function vmCalc(sets){ var R={}, C={}, T={ cut:0, dac:0, tw:0 }, mixed=0, add=function(o,a,ok){ o.cut+=a.cutAc; if(ok){ o.dac+=a.cutAc; o.tw+=a.tw; } };
+function vmCalc(sets){ sets=sets.map(function(s){ var x=vrExp(s.L,s.A); return { L:x.L, A:x.A, next:s.next }; }); var R={}, C={}, T={ cut:0, dac:0, tw:0 }, mixed=0, add=function(o,a,ok){ o.cut+=a.cutAc; if(ok){ o.dac+=a.cutAc; o.tw+=a.tw; } };
   sets.forEach(function(s){ s.L.forEach(function(o){ var a=s.A[o.key]; if(!a || a.noMap || !(a.cutAc>0)) return;
     var v=a.cutVar||o.variety||'', k=vmKey(v), cs=a.cutStub?ftStub(a.cutStub, s.next):null, n=cs&&cs.n!=null?cs.n:o.stub.n, c=n==null?'x':String(n), ok=ftHasData(a);
     if(o.mixedVar) mixed++;
@@ -10439,7 +10448,7 @@ function ftBdRender(){ var el=$('#ftBd'); if(!el) return; var farm=S.farmId, h='
       ['burn','Burnt / green',function(o){ return !A||!Object.keys(A[o.key].days).length?tr('Not cut yet'):fmBgName(bk[o.key]); }],['track','Track',function(o){ return o.track||'–'; }],['field','Field',function(o){ return tr('Field')+' '+o.id+(o.track&&!tk&&!sel.length?' '+o.track:''); }]];
     /* 2026-12-22.2: one set of buttons, the ones over the map. The numbers follow the map picked: by machine, stubble or burned on those maps, else by variety. */
     BD.by={ who:'who', stub:'stub', burn:'burn' }[FM.mode]||'variety'; if(BD.by==='who' && !S.home) BD.by='variety'; BD.cols=fmUi().indexOf('mx:')===0?'mach':fmGrp()==='Quality'?'qual':'yield';
-    var key=BY.filter(function(b){ return b[0]===BD.by; })[0][2], grp={};
+    var key=BY.filter(function(b){ return b[0]===BD.by; })[0][2], grp={}, L0=L, A0=A; if(BD.by==='variety'){ var x9=vrExp(L,A); L=x9.L; A=x9.A; }
     L.forEach(function(o){ var k=key(o); (grp[k]=grp[k]||[]).push(o); });
     var MX=BD.cols==='mach'?ftBdMach(farm,G,FMY.days):null;
     /* 2026-12-17.4: tons per acre only on the acres that have data: a field counts once it has cut acres AND weighed tons for
@@ -10448,7 +10457,7 @@ function ftBdRender(){ var el=$('#ftBd'); if(!el) return; var farm=S.farmId, h='
     var dN=0, dAc=0, dCut=0;
     var rows=Object.keys(grp).map(function(k){ var r={ k:k, ac:0, cut:0, dac:0, tw:0, cT:0, trs:0, bT:0, brix:0, pT:0, pol:0, fT:0, fiber:0, mx:{} };
       grp[k].forEach(function(o){ r.ac+=o.acres||0; var a=A&&A[o.key]; if(a && a.noMap) return; if(a){ r.cut+=a.cutAc||0; if(Object.keys(a.days||{}).length) dCut++; if(hasData(a)){ r.dac+=a.cutAc; r.tw+=a.tw; dN++; dAc+=a.cutAc; } r.cT+=a.cT; r.trs+=a.trs; r.bT+=a.bT; r.brix+=a.brix; r.pT+=a.pT; r.pol+=a.pol; r.fT+=a.fT; r.fiber+=a.fiber; }
-        if(MX && MX[o.key]) Object.keys(MX[o.key]).forEach(function(v){ var m=r.mx[v]||(r.mx[v]={ s:0, n:0 }); m.s+=MX[o.key][v].s; m.n+=MX[o.key][v].n; }); });
+        var mk=o.base||o.key; if(MX && MX[mk]) Object.keys(MX[mk]).forEach(function(v){ var m=r.mx[v]||(r.mx[v]={ s:0, n:0 }); m.s+=MX[mk][v].s; m.n+=MX[mk][v].n; }); });
       r.tpa=r.tw&&r.dac?r.tw/r.dac:null;   /* 2026-12-17.4: over the acres with data only; the cut % still counts every cut acre */ r.TRS=r.cT?r.trs/r.cT:null; r.lb=r.tpa!=null&&r.TRS!=null?r.tpa*r.TRS:null; r.BRIX=r.bT?r.brix/r.bT:null; r.POL=r.pT?r.pol/r.pT:null; r.FIB=r.fT?r.fiber/r.fT:null;
       ['tph','gpt','fan','mph'].forEach(function(v){ r[v]=r.mx[v]&&r.mx[v].n?r.mx[v].s/r.mx[v].n:null; }); return r; });
     var C=BD.cols==='mach'?[['t/hr','tph',0],['Gal/t','gpt',2],['Fan','fan',0],['Mph','mph',1]]:BD.cols==='qual'?[['TRS','TRS',0],['Brix','BRIX',1],['Pol','POL',1],['Fiber','FIB',1],['Lb/ac','lb',0]]:FROM?[['Acres','cut',1],['Tons','tw',0],['T/ac','tpa',1],['TRS','TRS',0]]:[['To harvest','ac',0],['T/ac','tpa',1],['TRS','TRS',0],['Lb/ac','lb',0]];
@@ -10456,7 +10465,7 @@ function ftBdRender(){ var el=$('#ftBd'); if(!el) return; var farm=S.farmId, h='
     var lead=BD.cols==='mach'?'tph':BD.cols==='qual'?'TRS':'tpa', best=Math.max.apply(null,rows.map(function(r){ return r[lead]||0; }));
     rows.sort(function(x,y){ return BD.by==='field'?(y[lead]||0)-(x[lead]||0):y.ac-x.ac; });
     var fv=function(v,d){ return v==null?'–':d===0?Math.round(v).toLocaleString():v.toFixed(d); };
-    var tA=0, tC=0; L.forEach(function(o){ tA+=o.acres||0; if(A) tC+=A[o.key].cutAc||0; });   /* 2026-12-15.7 */   /* 2026-12-15.8: the machines' acres */
+    L=L0; A=A0; var tA=0, tC=0; L.forEach(function(o){ tA+=o.acres||0; if(A) tC+=A[o.key].cutAc||0; });   /* 2026-12-15.7 */   /* 2026-12-15.8: the machines' acres */
     var szB=!FROM&&!ftSelList(farm).length?ftSeason(farm):null, bdSrc=szB&&szB.ac?'season':(A&&tC>0?'app':''); if(bdSrc==='season') tC=szB.ac;   /* 2026-12-16.8 */
     var byN=tr(BY.filter(function(b){ return b[0]===BD.by; })[0][1]), HR=null, th, body9;
     if(BD.by==='who'){ var ks9=null; if(sel.length||tk){ ks9={}; L.forEach(function(o){ ks9[o.key]=1; }); } HR=fmHarvRows(farm, ks9);
@@ -10494,7 +10503,7 @@ document.addEventListener('click',function(e){ var b=e.target.closest && e.targe
   fmOpenFarm(b.getAttribute('data-ftopen')); });
 /* ---------- 2026-12-15.3: helpers for the new layers ---------- */
 function fmWho(a){ var h={}; (a.rows||[]).forEach(function(r){ var x=r.x; (x.dumps||[]).forEach(function(d){ if(d && d.h) h[d.h]=1; }); if(x.harvester) h[x.harvester]=1; }); return Object.keys(h); }
-function fmVarList(G){ var v={}; G.forEach(function(o){ if(o.stub.n!=null && o.variety) v[o.variety]=1; }); return Object.keys(v).sort(); }
+function fmVarList(G){ var v={}; G.forEach(function(o){ if(o.stub.n!=null && o.vr) o.vr.s.forEach(function(q){ v[ftVar(q[0],o.farm)]=1; }); else if(o.stub.n!=null && o.variety) v[o.variety]=1; }); return Object.keys(v).sort(); }
 function fmVarIdx(G,o){ return Math.max(0,fmVarList(G).indexOf(o.variety)); }
 function fmBurnKeys(farm){ var k={}; (BN.log||[]).forEach(function(e){ if(e.farm===farm && e.kind!=='trash') bnFieldKeys(e).forEach(function(x){ k[x]=1; }); }); return k; }
 /* 2026-12-28.1: burnt or green, field by field: the Burn log and the harvesters' own burnt tons (burntTons; the rest of the field's tons were cut green).
@@ -10520,6 +10529,245 @@ function fmBgRows(farm){ var out={}; if(!S.home) return out;
   return out; }
 function fmRowPx(){ try{ return Math.max(1.2, 1.9*256*Math.pow(2,FM.map.getZoom())/(40075016*0.866)); }catch(e){ return 2; } }   /* one 70 in row, in screen dots */
 function fmBgName(c){ return c==='b'?tr('Burnt'):c==='g'?tr('Green'):c==='m'?tr('Some of each'):tr('Cut, not known'); }
+/* ---------- 2026-12-30.1: Sections. Mark strips or squares in a field and set them side by side, or split the picked fields by variety or by a
+   spray product. A section is a turned rectangle: center, angle of the rows, length along them, width across. Kept in tools/sections-<farm>.
+   Tons per acre: the recorders' yield points inside. TRS, brix, pol, fiber: each wagon's path inside, by its truck. ---------- */
+var SEC={ d:{}, busy:{}, ed:null, pick:{}, by:'sec', rest:true, prod:'', open:'', map:null, lay:null, cache:{} }, SEC_ROW=1.778, SEC_FT=3.28084;
+var SEC_COL=['#ff3b30','#0a84ff','#ffd60a','#bf5af2','#30d158','#ff9f0a','#64d2ff','#ff6fb5'];
+/* a section can run through several picked fields: one shape, but only the ground inside each field's own boundary counts */
+function secKs(s){ return s.keys&&s.keys.length?s.keys:[s.key]; }
+function secHasK(s,k){ return secKs(s).indexOf(k)>=0; }
+function secSel(s){ return secKs(s).some(function(k){ return FT.sel[k]; }); }
+function secMerge(L){ if(L.length<2) return L[0]; var P=[]; L.forEach(function(o){ (o.parts||[]).forEach(function(p){ P.push(p); }); }); var tk={}; L.forEach(function(o){ tk[o.track||'']=1; });
+  return { key:L[0].key, keys:L.map(function(o){ return o.key; }), id:L.map(function(o){ return o.id; }).join(' + '), track:Object.keys(tk).length===1?L[0].track:'', parts:P, c:L[0].c }; }
+function secO(farm,s){ return secMerge(ftGroups(farm).filter(function(o){ return secHasK(s,o.key); })); }
+/* feet of it inside the fields, down its middle: the ground between fields is left out */
+function secFeet(o,s){ var t=0; if(o&&o.keys){ secSpans(o,s,0).forEach(function(x){ t+=Math.max(0,Math.min(s.L/2,x[1])-Math.max(-s.L/2,x[0])); }); if(t>0) return t*SEC_FT; } return s.L*SEC_FT; }
+function secList(farm){ return SEC.d[farm]||[]; }
+async function secLoad(farm){ if(!farm || SEC.d[farm] || SEC.busy[farm]) return; SEC.busy[farm]=1;
+  try{ var x=docs(await col('tools').get()).filter(function(q){ return q.id==='sections-'+farm; })[0]; SEC.d[farm]=(x&&x.list)||[]; }catch(e){}
+  SEC.busy[farm]=0; FT.sig=''; ftRender(); secDraw(); }
+/* read again before saving, so two people do not wipe each other's sections */
+async function secStore(farm, fn){ var x=docs(await col('tools').get()).filter(function(q){ return q.id==='sections-'+farm; })[0], L=fn(((x&&x.list)||[]).slice());
+  await dref('tools/sections-'+farm).set({ list:L }); SEC.d[farm]=L; SEC.cache={}; SEC.lc={}; }
+function secXY(s,la,lo){ var kx=111320*Math.cos(s.c[0]*Math.PI/180), x=(lo-s.c[1])*kx, y=(la-s.c[0])*111320, a=s.a*Math.PI/180; return [x*Math.sin(a)+y*Math.cos(a), x*Math.cos(a)-y*Math.sin(a)]; }   /* [along the rows, across] in meters */
+function secLL(s,u,v){ var kx=111320*Math.cos(s.c[0]*Math.PI/180), a=s.a*Math.PI/180; return [s.c[0]+(u*Math.cos(a)-v*Math.sin(a))/111320, s.c[1]+(u*Math.sin(a)+v*Math.cos(a))/kx]; }
+function secIn(s,la,lo){ var q=secXY(s,la,lo); return Math.abs(q[0])<=s.L/2 && Math.abs(q[1])<=s.W/2; }
+function secRing(s){ var l=s.L/2, w=s.W/2; return [secLL(s,-l,-w),secLL(s,l,-w),secLL(s,l,w),secLL(s,-l,w)]; }
+function secRings(o){ var R=[]; (o.parts||[]).forEach(function(p){ (p.g||[]).forEach(function(r){ if(r.length>2) R.push({ r:r, v:String(p.variety||'').trim() }); }); }); return R; }
+function secTracks(farm){ if(SEC.wagOnly) return []; var k=farm+'|400', YD=FMY.data[k]; if(!YD || Date.now()-YD.at>10*60000){ if(!FMY.busy[k]){ var d0=FMY.days; FMY.days=400; fmLoadYield(farm).then(function(){ SEC.cache={}; SEC.lc={}; secDraw(); if(FT.msect==='secs'){ FT.sig=''; ftRender(); ftSheetSync(); } }); FMY.days=d0; } } return YD?YD.t||[]:null; }
+/* the way the rows run: from the recorders' paths, else the wagons', else the long side of the field */
+function secAngle(farm,o){ var R=secRings(o), c=0, s=0, add=function(p,q){ var kx=111320*Math.cos(p[0]*Math.PI/180), dx=(q[1]-p[1])*kx, dy=(q[0]-p[0])*111320, d=Math.sqrt(dx*dx+dy*dy); if(d<1.5||d>45) return; var t=2*Math.atan2(dx,dy); c+=d*Math.cos(t); s+=d*Math.sin(t); };
+  var walk=function(P){ for(var i=1;i<P.length;i++) if(R.some(function(z){ return inRing(P[i][1],P[i][0],z.r); })) add(P[i-1],P[i]); };
+  (secTracks(farm)||[]).forEach(function(b){ var p=b.pts&&b.pts[0]; if(p && o.c && Math.abs(p[0]-o.c[0])<0.03 && Math.abs(p[1]-o.c[1])<0.03) walk(b.pts); });
+  if(Math.sqrt(c*c+s*s)<200) (ftWagons(farm)||[]).forEach(function(w){ if(w.pt && w.parts.some(function(p){ return secHasK(o,p.key); })) walk(w.pt); });
+  if(Math.sqrt(c*c+s*s)<200){ var b=0; R.forEach(function(z){ for(var i=1;i<z.r.length;i++){ var p=z.r[i-1], q=z.r[i], dx=(q[0]-p[0])*111320*Math.cos(p[1]*Math.PI/180), dy=(q[1]-p[1])*111320, d=dx*dx+dy*dy; if(d>b){ b=d; var t=2*Math.atan2(dx,dy); c=Math.cos(t); s=Math.sin(t); } } }); }
+  var a=Math.atan2(s,c)/2*180/Math.PI; return Math.round(((a+180)%180)*10)/10; }
+/* a strip runs the whole length of the block it stands in: a field can be in pieces, so a gap wider than a turn row ends it */
+function secFull(o,s){ var r=secRun(o,s,[-0.499,-0.45,-0.4,-0.35,-0.3,-0.25,-0.2,-0.15,-0.1,-0.05,0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.499]); s.full=1; if(!r) return; s.c=secLL(s,(r[0]+r[1])/2,0); s.L=r[1]-r[0]+1; }
+/* across the rows: from one side of the field to the other, where the section stands */
+function secSides(o,s){ return secRun(o,{ c:s.c, a:s.a+90, L:s.W, W:s.L },[-0.45,-0.3,-0.15,0,0.15,0.3,0.45]); }
+function secEdge(o,s,right){ var r=secSides(o,s); if(!r) return; var hi=(Math.cos(s.a*Math.PI/180)>=0)===right; s.c=secLL(s,0,hi?r[1]-s.W/2:r[0]+s.W/2); if(s.full) secFull(o,s); }
+/* let go close to the side of the field and it sits on the boundary */
+function secSnap(o,s){ var r=secSides(o,s), n=Math.min(5*SEC_ROW, 12*156543*Math.cos(s.c[0]*Math.PI/180)/Math.pow(2,FM.map?FM.map.getZoom():17)); if(!r) return; if(Math.abs(-s.W/2-r[0])<n) s.c=secLL(s,0,r[0]+s.W/2); else if(Math.abs(s.W/2-r[1])<n) s.c=secLL(s,0,r[1]-s.W/2); }
+/* once a corner of an end touches the boundary, that whole end goes on out to the boundary */
+var SEC_ACR=[-0.499,-0.4,-0.3,-0.2,-0.1,0,0.1,0.2,0.3,0.4,0.499];
+function secTouch(o,s){ var l=s.L/2, hi=l, lo=-l, all=secRun(o,s,SEC_ACR); if(!all) return; [-0.499,0.499].forEach(function(f){ var r=secRun(o,s,[f]); if(!r) return; if(l>=r[1]-1.5) hi=Math.max(l,all[1]+0.5); if(-l<=r[0]+1.5) lo=Math.min(-l,all[0]-0.5); });
+  if(hi===l && lo===-l) return; if(s.kind==='strip'){ hi=hi>l||l>=all[1]?all[1]+0.5:hi; lo=lo<-l||-l<=all[0]?all[0]-0.5:lo; if(hi>=all[1] && lo<=all[0]) s.full=1; } s.c=secLL(s,(lo+hi)/2,0); s.L=hi-lo; }
+/* where lines along the section enter and leave the field */
+function secSpans(o,s,v0){ var I=[]; secRings(o).forEach(function(z){ var X=[]; for(var i=0,j=z.r.length-1;i<z.r.length;j=i++){ var p=secXY(s,z.r[j][1],z.r[j][0]), q=secXY(s,z.r[i][1],z.r[i][0]); if((p[1]>v0)!==(q[1]>v0)) X.push(p[0]+(q[0]-p[0])*(v0-p[1])/(q[1]-p[1])); } X.sort(function(a,b){ return a-b; }); for(var k=0;k+1<X.length;k+=2) I.push([X[k],X[k+1]]); }); return I.sort(function(a,b){ return a[0]-b[0]; }); }
+function secRun(o,s,fs){ var lo=1e9, hi=-1e9, gap=o.keys?250:15; fs.forEach(function(f){ var I=secSpans(o,s,f*s.W), M=[]; I.forEach(function(x){ var l=M[M.length-1]; if(l && x[0]-l[1]<gap) l[1]=Math.max(l[1],x[1]); else M.push(x.slice()); });
+    var b=null, bd=1e9; M.forEach(function(x){ var d=x[0]>0?x[0]:x[1]<0?-x[1]:0; if(d<bd){ bd=d; b=x; } }); if(b){ lo=Math.min(lo,b[0]); hi=Math.max(hi,b[1]); } });
+  return hi>lo?[lo,hi]:null; }
+/* the section cut to the field's own boundary, so its ends and sides follow the field: one shape for each piece of the field it touches */
+function secCut(o,s){ var out=[], l=s.L/2, w=s.W/2; if(o) secRings(o).forEach(function(z){ var P=z.r.map(function(p){ return secXY(s,p[1],p[0]); });
+    [[0,1,l],[0,-1,l],[1,1,w],[1,-1,w]].forEach(function(c){ var Q=[], d=function(p){ return c[2]-c[1]*p[c[0]]; }; for(var i=0,j=P.length-1;i<P.length;j=i++){ var a=P[j], b=P[i], da=d(a), db=d(b); if((da>=0)!==(db>=0)){ var t=da/(da-db); Q.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]); } if(db>=0) Q.push(b); } P=Q; });
+    if(P.length>2) out.push([P.map(function(p){ return secLL(s,p[0],p[1]); })]); }); return out.length?out:[[secRing(s)]]; }
+function secOn(o,c){ return secRings(o).some(function(z){ return inRing(c[1],c[0],z.r); }); }
+/* start in the middle of the biggest block */
+function secMid(o){ var b=null, ba=0; secRings(o).forEach(function(z){ var a=0, x=0, y=0, r=z.r, p0=r[0]; for(var i=0,j=r.length-1;i<r.length;j=i++){ var f=(r[j][0]-p0[0])*(r[i][1]-p0[1])-(r[i][0]-p0[0])*(r[j][1]-p0[1]); a+=f; x+=(r[j][0]+r[i][0]-2*p0[0])*f; y+=(r[j][1]+r[i][1]-2*p0[1])*f; } if(Math.abs(a)>ba){ ba=Math.abs(a); b=[p0[1]+y/(3*a),p0[0]+x/(3*a)]; } }); return b||[o.c[0],o.c[1]]; }
+function secSize(s,o){ return Math.round(s.W/SEC_ROW)+' '+tr('rows')+' × '+Math.round(secFeet(o||(s.keys?secO(S.farmId,s):null),s)).toLocaleString()+' ft'; }
+function secNew(farm,o,kind){ var n=secList(farm).filter(function(x){ return secHasK(x,o.key); }).length, used={}; secList(farm).forEach(function(x){ if(secHasK(x,o.key)) used[x.col]=1; });
+  var s={ id:'s'+Date.now().toString(36), kind:kind, key:o.key, keys:o.keys, field:o.id, track:o.track, name:tr(kind==='strip'?'Strip':'Square')+' '+(n+1), c:secMid(o), a:secAngle(farm,o), L:60, W:(kind==='strip'?12:34)*SEC_ROW, col:SEC_COL.filter(function(c){ return !used[c]; })[0]||SEC_COL[n%SEC_COL.length] };
+  if(kind==='strip') secFull(o,s); secEdit(farm,o,s,true); }
+function secEdit(farm,o,s,isNew){ SEC.ed={ farm:farm, o:o, s:JSON.parse(JSON.stringify(s)), isNew:isNew }; FT.msect=''; FT.sig=''; ftRender(); ftSheetSync(); secBar(); secDraw();
+  var B=secRing(SEC.ed.s), c0=SEC.ed.s.c; secRings(o).forEach(function(z){ if(o.keys || inRing(c0[1],c0[0],z.r)) z.r.forEach(function(p){ B.push([p[1],p[0]]); }); }); setTimeout(function(){ secFit(B); },80); }
+function secFit(B){ var m=FM.map, bx=$('#ftMapBox'), bar=$('#secBar'); if(!m||!bx||!bar) return; try{ var top=document.querySelector('.top'), th=top?Math.max(0,top.getBoundingClientRect().bottom):0; window.scrollBy(0,bx.getBoundingClientRect().top-th-6);
+    setTimeout(function(){ try{ m.invalidateSize(); var r=bx.getBoundingClientRect(), pb=Math.max(0,r.bottom-bar.getBoundingClientRect().top); FM.prog=true; m.fitBounds(B,{ paddingTopLeft:[22,22], paddingBottomRight:[22,22+Math.min(pb,Math.max(0,r.height-150))], maxZoom:18, animate:false }); secDraw(); }catch(e){} },60); }catch(e){} }
+function secBar(){ var el=$('#secBar'), E=SEC.ed; if(!el){ el=document.createElement('div'); el.id='secBar'; el.className='secbar'; document.body.appendChild(el); }
+  if(!E || S.tab!=='farm'){ el.hidden=true; document.body.classList.remove('secmode'); return; } el.hidden=false; document.body.classList.add('secmode'); var s=E.s;
+  el.innerHTML='<div class="in"><div class="hd"><span class="dot" style="background:'+s.col+'"></span><b>'+esc(s.name)+'</b><span id="secSz">'+secSize(s,E.o)+'</span></div>'+
+    '<p>'+tr(s.kind==='strip'?'Drag the middle to move it. Drag a side to make it wider.':'Drag the middle to move it. Drag a corner to make it bigger.')+'</p>'+
+    '<div class="r"><button type="button" data-sec="w-" aria-label="'+tr('Fewer rows')+'">−</button><span>'+tr('Rows')+'</span><button type="button" data-sec="w+" aria-label="'+tr('More rows')+'">+</button>'+
+    '<button type="button" data-sec="t-" aria-label="'+tr('Turn left')+'">↺</button><button type="button" data-sec="t+" aria-label="'+tr('Turn right')+'">↻</button><button type="button" class="g" data-sec="full">'+tr('Full length')+'</button></div>'+
+    '<div class="r"><button type="button" class="g" data-sec="el">⇤ '+tr('Left edge')+'</button><button type="button" class="g" data-sec="er">'+tr('Right edge')+' ⇥</button></div>'+
+    '<div class="r"><button type="button" class="g" data-sec="cancel">'+tr('Cancel')+'</button>'+(E.isNew?'<button type="button" class="g" data-sec="next">'+tr('Save + next')+'</button>':'<button type="button" class="g del" data-sec="del" data-id="'+s.id+'">'+tr(confirmKey==='secDel:'+s.id?'Tap again to delete':'Delete')+'</button>')+'<button type="button" class="ok" data-sec="save">'+tr('Save')+'</button></div></div>'; }
+function secDraw(){ var m=FM.map; if(SEC.drag && SEC.map===m) return; if(!m || !window.L || !document.body.contains(m.getContainer())) return; if(SEC.map!==m){ SEC.map=m; SEC.lay=L.layerGroup().addTo(m); }
+  if(!m.getPane('secs')){ var pn=m.createPane('secs'); pn.style.zIndex=440; pn.style.pointerEvents='none'; }
+  SEC.lay.clearLayers(); if(S.tab!=='farm' || FT.all || !S.home) return; var farm=S.farmId, E=SEC.ed, lay=FM.mode==='secs', AS=null; if(lay){ if(!SEC.d[farm]) secLoad(farm); if(!E) AS=secAll(farm); }
+  var seen={}; secList(farm).forEach(function(s){ var i=seen[s.key]=(seen[s.key]||0)+1; if(E && E.s.id===s.id) return; if(!(lay || secSel(s) || SEC.pick[s.id] || (E && secKs(E.o).some(function(k){ return secHasK(s,k); })))) return; var oo=secO(farm,s); if(!oo) return;
+    SEC.lay.addLayer(L.polygon(secCut(oo,s),{ pane:'secs', interactive:false, color:s.col, weight:3, fillColor:s.col, fillOpacity:0.18 }));
+    if(!E) SEC.lay.addLayer(L.marker(secLL(s,s.kind==='strip'?[0.3,0,-0.3,0.15,-0.15][(i-1)%5]*s.L:0,0),{ interactive:false, keyboard:false, icon:L.divIcon({ className:'seclab', html:'<span>'+esc(s.name)+(AS&&AS[s.id]&&AS[s.id].tpa!=null?'<br>'+AS[s.id].tpa.toFixed(1)+' t/ac':'')+'</span>', iconSize:null }) })); });
+  if(!E) return; var s=E.s, poly=L.polygon(secCut(E.o,s),{ pane:'secs', interactive:false, color:'#fff', weight:4, fillColor:s.col, fillOpacity:0.35 }), box=s.kind==='strip'?null:L.polygon(secRing(s),{ pane:'secs', interactive:false, color:'#fff', weight:2, dashArray:'4 6', fill:false }), H=[]; if(box) SEC.lay.addLayer(box); SEC.lay.addLayer(poly);
+  /* an end button sits on the boundary when the strip runs to it */
+  var spot=function(h){ if(h.k==='u'){ var r=secRun(E.o,s,[0]); return secLL(s,r?(h.x>0?Math.min(s.L/2,r[1]):Math.max(-s.L/2,r[0])):h.x*s.L/2,0); } return h.k==='c'?s.c:secLL(s,(h.x||h.p)*s.L/2,h.y*s.W/2); };
+  var pos=s.kind==='strip'?[['v',0,1],['v',0,-1],['u',1,0],['u',-1,0]]:[['uv',1,1],['uv',1,-1],['uv',-1,1],['uv',-1,-1]];
+  var put=function(){ poly.setLatLngs(secCut(E.o,s)); if(box) box.setLatLngs(secRing(s)); H.forEach(function(h){ if(!h.on) h.m.setLatLng(spot(h)); }); var z=$('#secSz'); if(z) z.textContent=secSize(s,E.o); };
+  var mk=function(k,x,y,cls,txt){ var h={ k:k, x:x, y:y, p:k==='v'?y*0.5:0 }; h.m=L.marker(spot(h),{ draggable:true, autoPan:true, zIndexOffset:k==='c'?500:900, icon:L.divIcon({ className:'sech '+cls, html:txt, iconSize:[36,36], iconAnchor:[18,18] }) });
+    var f0=null, L0=0, u0=0; h.m.on('dragstart',function(){ h.on=true; SEC.drag=true; L0=s.L; u0=s.full; f0=secLL(s,-x*s.L/2,-y*s.W/2); });
+    h.m.on('drag',function(){ var p=h.m.getLatLng(); if(k==='c'){ s.c=[p.lat,p.lng]; s.L=L0; s.full=u0; secSnap(E.o,s); if(s.full) secFull(E.o,s); else if(s.kind==='strip') secTouch(E.o,s); put(); return; }
+      var a=secXY(s,f0[0],f0[1]), b=secXY(s,p.lat,p.lng), du=x?x*(b[0]-a[0]):s.L, dv=y?y*(b[1]-a[1]):s.W, nL=x?Math.max(6,du):s.L, nW=y?Math.max(1,Math.round(dv/SEC_ROW))*SEC_ROW:s.W;
+      s.c=secLL(s, x?a[0]+x*nL/2:0, y?a[1]+y*nW/2:0); s.L=nL; s.W=nW; if(x){ s.full=0; secTouch(E.o,s); } else if(s.full) secFull(E.o,s); put(); });
+    h.m.on('dragend',function(){ h.on=false; SEC.drag=false; put(); }); H.push(h); SEC.lay.addLayer(h.m); };
+  mk('c',0,0,'mv','✥'); pos.forEach(function(q){ mk(q[0],q[1],q[2],'','<i></i>'); }); }
+/* tons per acre of every section on the farm, for the Sections layer */
+function secAll(farm){ var A=secList(farm); if(!A.length || !secTracks(farm)) return null; if(!FT.loads[farm]) ftLoadLoads(farm); var c=SEC.cache, r=SEC.rest, ks={}, out=null; A.forEach(function(s){ secKs(s).forEach(function(k){ ks[k]=1; }); }); SEC.cache=SEC.lc||{}; SEC.rest=false;
+  try{ out=secStats(farm,ftGroups(farm).filter(function(o){ return ks[o.key]; }),'sec',A); }catch(e){} SEC.lc=SEC.cache; SEC.cache=c; SEC.rest=r; return out; }
+/* Sections layer: a tap on a section opens it, to change, move or delete */
+function secTap(ev){ if(FM.mode!=='secs' || !ev || !ev.latlng) return false; var farm=S.farmId, A=secList(farm).filter(function(s){ return secIn(s,ev.latlng.lat,ev.latlng.lng); }), s=A[A.length-1]; if(!s) return false; var k={}; secKs(s).forEach(function(x){ k[x]=1; }); FT.sel=k; SEC.pick[s.id]=1; SEC.open=s.id; SEC.by='sec'; FT.msect='secs'; FM.sig=''; secRe(); var sh=$('#ftSheet'); if(sh) sh.scrollTop=0; return true; }
+function secClean(s){ var r={}; Object.keys(s).forEach(function(k){ r[k]=s[k]; }); r.c=[+s.c[0].toFixed(7),+s.c[1].toFixed(7)]; r.L=+s.L.toFixed(1); r.W=+s.W.toFixed(2); r.a=+s.a.toFixed(1); r.by=(S.profile&&S.profile.name)||''; r.at=Date.now(); return r; }
+async function secSave(next){ var E=SEC.ed; if(!E || E.saving) return; E.saving=true; var s=secClean(E.s);
+  /* keep only the fields it really runs through, north to south */
+  if(E.o.keys){ var hit=ftGroups(E.farm).filter(function(o){ return secHasK(E.o,o.key) && secRings(o).some(function(z){ for(var i=0;i<400;i++){ var q=secLL(s,((i%40)+0.5)/40*s.L-s.L/2,(Math.floor(i/40)+0.5)/10*s.W-s.W/2); if(inRing(q[1],q[0],z.r)) return true; } return false; }); }).sort(function(a,b){ return b.c[0]-a.c[0]; });
+    if(hit.length){ s.key=hit[0].key; s.field=hit.map(function(o){ return o.id; }).join(' + '); if(hit.length>1) s.keys=hit.map(function(o){ return o.key; }); else delete s.keys; } }
+  try{ await secStore(E.farm,function(L){ L=L.filter(function(x){ return x.id!==s.id; }); L.push(s); return L; }); }
+  catch(e){ E.saving=false; toast(tr('Could not save. Check your signal and try again.')); return; }
+  SEC.pick[s.id]=1; if(!next) toast(s.name+' '+tr('saved.'));
+  if(next){ secNew(E.farm,E.o,s.kind); var n=SEC.ed.s; n.a=s.a; n.W=s.W; n.L=s.L; n.c=secLL(s,0,s.W); if(!secOn(E.o,n.c) && secOn(E.o,secLL(s,0,-s.W))) n.c=secLL(s,0,-s.W); n.full=s.full; if(n.full) secFull(E.o,n); secBar(); secDraw(); return; }
+  secDone(E.o); }
+function secDone(o){ SEC.ed=null; secBar(); secKs(o).forEach(function(k){ FT.sel[k]=1; }); SEC.by='sec'; FT.msect='secs'; FT.sig=''; FM.sig=''; ftRender(); ftSheetSync(); secDraw(); }
+/* the products on the records of these fields */
+function secProds(farm,L){ var P={}; L.forEach(function(o){ ftRecsOf(farm,o.key).forEach(function(r){ ((r.data&&r.data.products)||[]).forEach(function(p){ var n=String(p.name||'').trim(), k=n.toLowerCase(); if(k) P[k]=P[k]||n; }); }); }); return P; }
+function secHas(farm,o,la,lo,prod){ return ftRecsOf(farm,o.key).some(function(r){ if(!((r.data&&r.data.products)||[]).some(function(p){ return String(p.name||'').trim().toLowerCase()===prod; })) return false;
+    var only=0, inn=0, not=0; secList(farm).forEach(function(s){ var v=secHasK(s,o.key)&&s.rec&&s.rec[r.id]; if(!v) return; var hit=secIn(s,la,lo); if(v==='only'){ only++; if(hit) inn++; } else if(hit) not++; }); return !not && (!only || inn>0); }); }
+/* which rows of the table a spot counts in */
+function secWho(farm,o,mode,picks){ var R=secRings(o), mine=secList(farm).filter(function(s){ return secHasK(s,o.key); });
+  if(mode==='var') return function(la,lo){ for(var i=mine.length-1;i>=0;i--) if(mine[i].variety && secIn(mine[i],la,lo)) return [ftVar(mine[i].variety,farm)]; for(var j=0;j<R.length;j++) if(inRing(lo,la,R[j].r)){ var vv=o.vr?vrAt(o,la,lo):null; return [vv||ftVar(R[j].v,farm)||tr('Not set')]; } return []; };
+  if(mode==='spray') return function(la,lo){ return [secHas(farm,o,la,lo,SEC.prod)?'1':'0']; };
+  var P=picks.filter(function(s){ return secHasK(s,o.key); }); return function(la,lo){ var k=P.filter(function(s){ return secIn(s,la,lo); }).map(function(s){ return s.id; }); return k.length?k:SEC.rest?['rest:'+o.key]:[]; }; }
+function secStats(farm,L,mode,picks){ var T=secTracks(farm), W=ftWagons(farm), sg=[farm,mode,SEC.rest,SEC.prod,SEC.wagOnly?1:0,L.map(function(o){ return o.key+(o.vr?JSON.stringify(o.vr):''); }).join(),picks.map(function(s){ return s.id+s.at; }).join(),T&&T.length,W&&W.length,(FR.recs[farm]||[]).length,secList(farm).length].join('|'); if(SEC.cache.sg===sg) return SEC.cache.r;
+  var O={}, get=function(k){ return O[k]||(O[k]={ k:k, ac:0, n:0, s:0, m:0, wt:0, wm:0, q:{ trs:[0,0], brix:[0,0], pol:[0,0], fiber:[0,0] }, tk:{}, hv:{}, mx:{ tph:[0,0], gpt:[0,0], fan:[0,0], mph:[0,0] } }); };
+  var F=L.map(function(o){ var R=secRings(o), b=[1e9,1e9,-1e9,-1e9]; R.forEach(function(z){ z.r.forEach(function(p){ b[0]=Math.min(b[0],p[1]); b[1]=Math.min(b[1],p[0]); b[2]=Math.max(b[2],p[1]); b[3]=Math.max(b[3],p[0]); }); }); return { o:o, R:R, b:b, w:secWho(farm,o,mode,picks), inn:function(la,lo){ return la>=b[0]&&la<=b[2]&&lo>=b[1]&&lo<=b[3]&&R.some(function(z){ return inRing(lo,la,z.r); }); } }; });
+  var at=function(la,lo){ for(var i=0;i<F.length;i++) if(F[i].inn(la,lo)) return F[i].w(la,lo); return []; };
+  F.forEach(function(f){ var kx=111320*Math.cos(f.b[0]*Math.PI/180), h=(f.b[2]-f.b[0])*111320, w=(f.b[3]-f.b[1])*kx; if(!(h>0&&w>0)) return; var g=Math.max(2.5,Math.sqrt(h*w/9000)), a=g*g/4046.86;
+    for(var y=g/2;y<h;y+=g) for(var x=g/2;x<w;x+=g){ var la=f.b[0]+y/111320, lo=f.b[1]+x/kx; if(f.inn(la,lo)) f.w(la,lo).forEach(function(k){ get(k).ac+=a; }); } });
+  var dist=function(p,q){ var dx=(q[1]-p[1])*111320*Math.cos(p[0]*Math.PI/180), dy=(q[0]-p[0])*111320; return Math.sqrt(dx*dx+dy*dy); };
+  (T||[]).forEach(function(c){ var pv=null; (c.pts||[]).forEach(function(p,i){ if(!(p[2]>0)){ pv=null; return; } var K=at(p[0],p[1]), d=pv?dist(pv,p):0; pv=p; if(d>45) d=0; if(!K.length) return;
+      K.forEach(function(k){ var r=get(k); r.n++; r.s+=p[2]; r.m+=d; r.hv[c.h]=(r.hv[c.h]||0)+1; if(c.mx) ['tph','gpt','fan','mph'].forEach(function(v){ var z=ymMx(v,c.mx[i]); if(z!=null){ r.mx[v][0]+=z; r.mx[v][1]++; } }); }); }); });
+  (W||[]).forEach(function(w){ if(!w.pt || !w.pt.length || !w.parts.some(function(p){ return F.some(function(f){ return f.o.key===p.key; }); })) return; var tot=0, inn={};
+    wagSegs(w.pt,farm).forEach(function(g){ for(var i=1;i<g.length;i++){ var d=dist(g[i-1],g[i]), n=Math.max(1,Math.ceil(d/6)); tot+=d; for(var j=0;j<n;j++){ var t=(j+0.5)/n; at(g[i-1][0]+(g[i][0]-g[i-1][0])*t, g[i-1][1]+(g[i][1]-g[i-1][1])*t).forEach(function(k){ inn[k]=(inn[k]||0)+d/n; }); } } });
+    if(!(tot>20)) return; var tn=w.mt>0?w.mt:w.t; if(!(tn>0)) return;
+    Object.keys(inn).forEach(function(k){ var r=get(k), x=tn*inn[k]/tot; r.wt+=x; r.wm+=inn[k]; if(x<0.2) return; ['trs','brix','pol','fiber'].forEach(function(v){ if(w[v] && (v!=='trs'||w.smp)){ r.q[v][0]+=x*w[v]; r.q[v][1]+=x; if(v==='trs') r.tk[w.day+w.truck+w.at]=1; } }); }); });
+  Object.keys(O).forEach(function(k){ var r=O[k]; r.cut=Math.min(r.ac, Math.max(r.m,r.n>=10?0:r.wm)*SEC_ROW/4046.86); r.wag=r.n<10 && r.wt>0 && r.wm>80; r.tpa=r.n>=10?r.s/r.n:r.wag?r.wt/(r.wm*SEC_ROW/4046.86):null; if(r.tpa>150) r.tpa=null;
+    ['trs','brix','pol','fiber'].forEach(function(v){ r[v]=r.q[v][1]>0?r.q[v][0]/r.q[v][1]:null; }); r.lb=r.tpa!=null&&r.trs!=null?r.tpa*r.trs:null; r.nt=Object.keys(r.tk).length; ['tph','gpt','fan','mph'].forEach(function(v){ r[v]=r.mx[v][1]>9?r.mx[v][0]/r.mx[v][1]:null; }); });
+  if(T&&W) SEC.cache={ sg:sg, r:O }; return O; }
+function secBars(V){ var M=[['Tons per acre','tpa',1,1],['TRS','trs',0,1],['Lb sugar per acre','lb',0,1],['Brix','brix',1,1],['Juice pol','pol',1,1],['Fiber %','fiber',1,-1],['Throughput, tons per hour','tph',0,1],['Fuel, gallons per ton','gpt',2,-1],['Speed','mph',1,0],['Fan rpm','fan',0,0]], h='';
+  M.forEach(function(m){ var k=m[1], d=m[3], vs=V.filter(function(v){ return v[k]!=null; }); if(!vs.length) return; var all=vs.map(function(v){ return v[k]; }), mx=Math.max.apply(null,all), mn=Math.min.apply(null,all), top=d>0?mx:d<0?mn:null, rg=Math.max(mx-mn,Math.abs(d>0?mx:mn)*0.15)/0.7||1, lo=Math.max(0,mx-rg), hi=mn+rg;
+    var wid=function(x){ if(!d) return mx?Math.round(x/mx*100):0; return Math.max(2,Math.round(100*Math.max(0,Math.min(1,d>0?(mx>lo?(x-lo)/(mx-lo):1):(hi>mn?(hi-x)/(hi-mn):1))))); };
+    h+='<div class="cmph">'+tr(m[0])+(d<0?' <span class="small" style="font-weight:600">· '+tr('lower is better')+'</span>':'')+'</div>'+vs.map(function(v){ return '<div class="cb"><span>'+(v.col?'<i class="secdot" style="background:'+v.col+'"></i>':'')+esc(v.lbl)+'</span><span class="t"><i class="'+(vs.length>1&&v[k]===top?'bst':'')+'" style="width:'+wid(v[k])+'%"></i></span><b>'+(m[2]?v[k].toFixed(m[2]):Math.round(v[k]).toLocaleString())+'</b></div>'; }).join(''); }); return h; }
+function secHtml(farm,L){ if(!S.home) return ''; if(!SEC.d[farm]) secLoad(farm); if(!FR.recs[farm]) ftLoadRecs(farm); if(!FT.loads[farm]) ftLoadLoads(farm); var T=secTracks(farm), can=isOffice(), h='';
+  var A=secList(farm), mine=A.filter(secSel), oth=A.filter(function(s){ return !secSel(s); }), G=ftGroups(farm), fo=function(k){ return G.filter(function(o){ return o.key===k; })[0]; };
+  h+='<div class="fchips" role="group" aria-label="'+tr('Compare by')+'">'+[['sec','Sections'],['var','Variety'],['spray','Spray']].map(function(b){ return '<button type="button" class="fchip" data-sec="by" data-v="'+b[0]+'" aria-pressed="'+(SEC.by===b[0])+'">'+tr(b[1])+'</button>'; }).join('')+'</div>';
+  var V=[], F=L, picks=A.filter(function(s){ return SEC.pick[s.id]; });
+  if(SEC.by==='sec'){
+    if(can && L.length>1 && L.length<=12) h+='<div class="secadd all"><span>'+tr('One section through all')+' '+L.length+'</span><button class="btn sm" type="button" data-sec="new" data-kind="strip" data-k="*">+ '+tr('Strip')+'</button><button class="btn sm" type="button" data-sec="new" data-kind="box" data-k="*">+ '+tr('Square')+'</button></div>';
+    if(can) L.slice(0,4).forEach(function(o){ h+='<div class="secadd">'+(L.length>1?'<span>'+tr('Field')+' '+esc(o.id)+'</span>':'')+'<button class="btn sm" type="button" data-sec="new" data-kind="strip" data-k="'+esc(o.key)+'">+ '+tr('Strip')+'</button><button class="btn sm" type="button" data-sec="new" data-kind="box" data-k="'+esc(o.key)+'">+ '+tr('Square')+'</button></div>'; });
+    var row=function(s){ var on=!!SEC.pick[s.id], op=SEC.open===s.id, x='';
+      if(op&&can){ var vl=fmVarList(G), rs=[].concat.apply([],secKs(s).map(function(k){ return ftRecsOf(farm,k); })).filter(function(r){ return r.data&&(r.data.products||[]).some(function(p){ return p.name; }); });
+        x='<div class="secopen"><label class="small">'+tr('Name')+'<input type="text" data-secf="name" data-id="'+s.id+'" maxlength="30" value="'+esc(s.name)+'"></label><label class="small">'+tr('Variety')+'<select data-secf="variety" data-id="'+s.id+'"><option value="">'+tr('Same as the field map')+'</option>'+vl.concat(s.variety&&vl.indexOf(s.variety)<0?[s.variety]:[]).map(function(v){ return '<option'+(v===s.variety?' selected':'')+'>'+esc(v)+'</option>'; }).join('')+'</select></label>'+
+          (rs.length?'<div class="small"><b>'+tr('Spray records')+'</b> '+tr('Tap one if it was only put here, or was skipped here.')+'</div>'+rs.map(function(r){ var v=s.rec&&s.rec[r.id]; return '<button type="button" class="secrec'+(v?' '+v:'')+'" data-sec="rec" data-id="'+s.id+'" data-r="'+esc(r.id)+'"><b>'+tr(v==='only'?'Only here':v==='not'?'Not here':'Whole field')+'</b> '+esc(mrDay(r.data.date))+' · '+esc(r.data.products.map(function(p){ return p.name; }).filter(Boolean).join(', '))+'</button>'; }).join(''):'')+
+          '<div class="addrow"><button class="btn ghost sm" type="button" data-sec="move" data-id="'+s.id+'">'+tr('Move or resize')+'</button><button class="btn warn sm" type="button" data-sec="del" data-id="'+s.id+'">'+(confirmKey==='secDel:'+s.id?tr('Tap again to delete'):tr('Delete'))+'</button></div></div>'; }
+      return '<div class="secrow"><button type="button" class="pk" data-sec="pick" data-id="'+s.id+'" aria-pressed="'+on+'"><i style="background:'+(on?s.col:'transparent')+';border-color:'+s.col+'">'+(on?'✓':'')+'</i><span><b>'+esc(s.name)+'</b><br><span class="small">'+tr('Field')+' '+esc(s.field)+(s.track?' '+esc(s.track):'')+' · '+secSize(s)+(s.variety?' · '+esc(s.variety):'')+'</span></span></button>'+(can?'<button type="button" class="btn ghost sm" data-sec="open" data-id="'+s.id+'">'+tr(op?'Close':'Edit')+'</button>':'')+'</div>'+x; };
+    h+=mine.map(row).join(''); if(oth.length) h+='<details class="small"'+(oth.some(function(s){ return SEC.pick[s.id]; })?' open':'')+'><summary style="min-height:40px;padding:10px 0">'+tr('Sections in other fields')+' ('+oth.length+')</summary>'+oth.map(row).join('')+'</details>';
+    if(!A.length) return h+'<p class="small">'+(SEC.d[farm]?tr(can?'Nothing marked yet. A strip follows the rows. A square can be stretched to any size.':'Nothing marked yet. An administrator marks the sections.'):tr('Loading…'))+'</p>';
+    if(!picks.length) return h+'<p class="small">'+tr('Tap the sections to compare.')+'</p>';
+    h+='<div class="fchips"><button type="button" class="fchip" data-sec="rest" aria-pressed="'+SEC.rest+'">'+tr('Show the rest of the field')+'</button></div>';
+    var ks={}; picks.forEach(function(s){ secKs(s).forEach(function(k){ ks[k]=1; }); }); F=G.filter(function(o){ return ks[o.key]; }); }
+  else if(SEC.by==='spray'){ if(!FR.recs[farm]) return h+'<p class="small">'+tr('Loading…')+'</p>'; var P=secProds(farm,L), pk=Object.keys(P).sort(); if(!pk.length) return h+'<p class="small">'+tr('These fields have no spray records with a product on them.')+'</p>'; if(!P[SEC.prod]) SEC.prod='';
+    h+='<label class="small">'+tr('Product')+'<select data-secf="prod" style="width:100%"><option value="">'+tr('Pick a product')+'</option>'+pk.map(function(k){ return '<option value="'+esc(k)+'"'+(k===SEC.prod?' selected':'')+'>'+esc(P[k])+'</option>'; }).join('')+'</select></label>'; if(!SEC.prod) return h+'<p class="small">'+tr('Pick a product to set the cane that got it beside the cane that did not.')+'</p>'; }
+  if(SEC.by==='var') h+=vrHtml(farm,L,can);
+  if(!T||!FT.loads[farm]) return h+'<p class="small">'+tr('Getting the yield map…')+'</p>';
+  var R=secStats(farm,F,SEC.by,picks);
+  if(SEC.by==='sec'){ picks.forEach(function(s){ var r=R[s.id]; if(r){ r.lbl=s.name+(F.length>1?' ('+s.field+')':''); r.col=s.col; V.push(r); } }); if(SEC.rest) F.forEach(function(o){ var r=R['rest:'+o.key]; if(r){ r.lbl=tr('Rest of')+' '+o.id; r.col=''; V.push(r); } }); }
+  else if(SEC.by==='spray'){ var nm=secProds(farm,L)[SEC.prod]; [['1',tr('With')+' '+nm],['0',tr('Without')]].forEach(function(z){ var r=R[z[0]]; if(r&&r.ac>0.02){ r.lbl=z[1]; V.push(r); } }); }
+  else V=Object.keys(R).map(function(k){ R[k].lbl=k; return R[k]; }).filter(function(r){ return r.ac>0.02; }).sort(function(a,b){ return b.ac-a.ac; });
+  if(V.length===1 && SEC.by!=='sec') h+='<p class="small"><b>'+(SEC.by==='var'?tr('Only one variety here. Pick another field too, or set a variety on a section.'):V[0].k==='1'?tr('All of this cane got it. Pick a field that did not, or mark a strip where it was skipped.'):tr('None of this cane got it.'))+'</b></p>';
+  h+=secBars(V); var n1=function(v,d){ return v==null?'–':d?v.toFixed(d):Math.round(v).toLocaleString(); };
+  h+='<div class="tablewrap" style="margin-top:10px"><table class="vtbl"><thead><tr><th></th><th class="n">'+tr('Acres')+'</th><th class="n">'+tr('Cut')+'</th><th class="n">T/ac</th><th class="n">TRS</th><th class="n">Pol</th><th class="n">'+tr('Fiber')+'</th><th class="n">'+tr('Trucks')+'</th></tr></thead><tbody>'+V.map(function(r){ return '<tr><td>'+esc(r.lbl)+'</td><td class="n">'+n1(r.ac,2)+'</td><td class="n">'+n1(r.cut,2)+'</td><td class="n">'+n1(r.tpa,1)+(r.wag?'*':'')+'</td><td class="n">'+n1(r.trs)+'</td><td class="n">'+n1(r.pol,1)+'</td><td class="n">'+n1(r.fiber,1)+'</td><td class="n">'+r.nt+'</td></tr>'; }).join('')+'</tbody></table></div>';
+  if(V.some(function(r){ return r.wag; })) h+='<p class="small">* '+tr('No yield points here yet, so this is worked from the wagons\' tons and paths. Less exact.')+'</p>';
+  if(V.some(function(r){ return r.tpa==null; })) h+='<p class="small">'+tr('A dash means no harvester data there.')+'</p>';
+  return h+'<p class="small">'+tr('Tons per acre come from the harvesters. TRS, brix, pol and fiber come from core-sampled trucks. A truck carries 3 wagons, so one sample can cover more than one section. Trucks is how many samples are behind the numbers: under 3 is only a hint.')+'</p>'; }
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-sec]'); if(!b) return; var a=b.getAttribute('data-sec'), E=SEC.ed, farm=S.farmId, id=b.getAttribute('data-id'), s=id&&secList(farm).filter(function(x){ return x.id===id; })[0], fk=function(k){ return ftGroups(farm).filter(function(o){ return o.key===k; })[0]; };
+  if(E && /^(w|t)[-+]$/.test(a)){ if(a[0]==='w') E.s.W=Math.max(1,Math.round(E.s.W/SEC_ROW)+(a==='w+'?1:-1))*SEC_ROW; else E.s.a=((E.s.a+(a==='t+'?1:-1))%180+180)%180; if(E.s.full) secFull(E.o,E.s); secBar(); secDraw(); return; }
+  if((a==='el'||a==='er') && E){ secEdge(E.o,E.s,a==='er'); secBar(); secDraw(); return; }
+  if(a==='full' && E){ secFull(E.o,E.s); secBar(); secDraw(); return; }
+  if(a==='save'){ secSave(false); return; } if(a==='next'){ secSave(true); return; } if(a==='cancel'){ if(E) secDone(E.o); return; }
+  if(a==='new'){ var dk=b.getAttribute('data-k'), o=dk==='*'?secMerge(ftSelList(farm)):fk(dk); if(o) secNew(farm,o,b.getAttribute('data-kind')); return; }
+  if(a==='move' && s){ var o2=secO(farm,s); if(o2) secEdit(farm,o2,s,false); return; }
+  if(a==='by') SEC.by=b.getAttribute('data-v'); else if(a==='rest') SEC.rest=!SEC.rest; else if(a==='pick'){ if(SEC.pick[id]) delete SEC.pick[id]; else SEC.pick[id]=1; } else if(a==='open') SEC.open=SEC.open===id?'':id;
+  else if(a==='rec' && s){ var rid=b.getAttribute('data-r'); secPatch(farm,id,function(x){ var v=(x.rec=x.rec||{})[rid]; if(!v) x.rec[rid]='only'; else if(v==='only') x.rec[rid]='not'; else delete x.rec[rid]; }); return; }
+  else if(a==='del' && s){ if(confirmTap('secDel:'+id)){ secStore(farm,function(L){ return L.filter(function(x){ return x.id!==id; }); }).then(function(){ delete SEC.pick[id]; toast(s.name+' '+tr('deleted.')); if(SEC.ed) secDone(s); else secRe(); }).catch(function(){ toast(tr('Could not save. Check your signal and try again.')); }); return; } if(E){ secBar(); return; } }
+  secRe(); });
+function secRe(){ FT.sig=''; ftRender(); ftSheetSync(); secDraw(); }
+function secPatch(farm,id,fn){ secStore(farm,function(L){ L.forEach(function(x){ if(x.id===id){ fn(x); x.at=Date.now(); } }); return L; }).then(secRe).catch(function(){ toast(tr('Could not save. Check your signal and try again.')); }); }
+document.addEventListener('change',function(e){ var f=e.target.getAttribute && e.target.getAttribute('data-secf'); if(!f) return; var v=e.target.value, id=e.target.getAttribute('data-id'); try{ e.target.blur(); }catch(x){} if(f==='prod'){ SEC.prod=v; secRe(); return; } if(f==='name' && !v.trim()) return; secPatch(S.farmId,id,function(x){ if(v.trim()) x[f]=v.trim(); else delete x[f]; }); });
+
+/* ---------- 2026-12-30.4: variety rows. A field listed "804 / 267 / 885" is one shape on the Yote map. Its rows, counted from one side, say which
+   variety is where: the same table the CM5 box uses (VarietyRows.h), measured the same way, from the field's edge on that side at the spot's own latitude.
+   Kept in tools/varrows-<farm>, { f:{ 'columbia|82':{ side:'E', s:[['885',7],['267',33],['804',49]] } } }; 0 rows = the rest; off:1 = taken off.
+   The eight Edgard fields below are the ones he gave for the CM5 on 21 Dec 2026. */
+var VR={ d:{}, busy:{}, ed:null, wc:{} }, VR_SEED={ fmuunnes0rqzl:{ 'columbia|82':['E','885:7,267:33,804:49'], 'columbia|69':['E','803:6,885:0'], 'columbia|94':['W','306:53,267:0'], 'columbia|95':['W','306:53,267:0'],
+  'columbia|99':['E','306:50,267:0'], 'columbia|44':['W','508:12,306:0'], 'columbia|47':['W','885:44,299:0'], 'johnson|44':['E','508:23,885:0'] } };
+var VR_SIDE={ E:'East', W:'West', N:'North', S:'South' };
+function vrToks(v){ return String(v||'').split(/\s*[\/,&;+]\s*/).filter(Boolean); }
+function vrRule(farm,o){ if(!S.home || !o.parts || o.parts.length!==1) return null; var T=vrToks(o.parts[0].variety); if(T.length<2) return null;
+  var d=VR.d[farm]&&VR.d[farm][o.key], sd=VR_SEED[farm]&&VR_SEED[farm][o.key]; if(d) return d.off||!d.s||d.s.length<2?null:{ side:d.side, s:d.s };
+  if(!sd) return null; var r={ side:sd[0], s:sd[1].split(',').map(function(x){ var q=x.split(':'); return [q[0],+q[1]]; }) };
+  return r.s.every(function(x){ return T.indexOf(x[0])>=0; })?r:null; }   /* once the map lists other varieties, the old rows no longer hold */
+async function vrLoad(farm){ if(!farm || !S.home || VR.d[farm] || VR.busy[farm]) return; VR.busy[farm]=1; try{ var x=docs(await col('tools').get()).filter(function(q){ return q.id==='varrows-'+farm; })[0]; VR.d[farm]=(x&&x.f)||{}; if(x){ VR.wc={}; SEC.cache={}; FM.sig=''; FT.sig=''; ftRender(); } }catch(e){} VR.busy[farm]=0; }
+/* the field's two edges on the line through the spot: [low, high] along the way the rows are counted */
+function vrEdges(ring,ew,at){ var lo=1e9, hi=-1e9; for(var i=0,j=ring.length-1;i<ring.length;j=i++){ var a1=ew?ring[j][1]:ring[j][0], a2=ew?ring[i][1]:ring[i][0], b1=ew?ring[j][0]:ring[j][1], b2=ew?ring[i][0]:ring[i][1]; if((a1>at)===(a2>at)) continue; var x=b1+(at-a1)*(b2-b1)/(a2-a1); if(x<lo) lo=x; if(x>hi) hi=x; } return hi>lo?[lo,hi]:null; }
+function vrM(ew,la){ return 111194.93*(ew?Math.cos(la*Math.PI/180):1); }
+function vrName(o,i){ return ftVar(o.vr.s[i][0],o.farm); }
+function vrAt(o,la,lo){ var r=o.vr, ew=r.side==='E'||r.side==='W', e=vrEdges(o.parts[0].g[0],ew,ew?la:lo); if(!e) return null; var here=ew?lo:la, m=(r.side==='E'||r.side==='N'?e[1]-here:here-e[0])*vrM(ew,la), row=Math.floor(m/SEC_ROW), c=0;
+  for(var i=0;i<r.s.length;i++){ if(!r.s[i][1]) return vrName(o,i); c+=r.s[i][1]; if(row<c) return vrName(o,i); } return vrName(o,r.s.length-1); }
+/* each strip as a shape on the map, with its acres and its rows on average */
+function vrShapes(o){ var r=o.vr, ring=o.parts[0].g[0], ew=r.side==='E'||r.side==='W', far=r.side==='E'||r.side==='N', a=[1e9,-1e9]; ring.forEach(function(p){ var x=ew?p[1]:p[0]; a[0]=Math.min(a[0],x); a[1]=Math.max(a[1],x); });
+  var N=[], st=(a[1]-a[0])/90; for(var i=0;i<=90;i++) N.push(a[0]+st*Math.min(89.999,Math.max(0.001,i))); ring.forEach(function(p){ var x=ew?p[1]:p[0]; if(x>a[0]+st*0.01 && x<a[1]-st*0.01) N.push(x-st*1e-4,x+st*1e-4); }); N.sort(function(x,y){ return x-y; });
+  var c=0; return r.s.map(function(q,k){ var m0=c*SEC_ROW, last=k===r.s.length-1; c+=q[1]; var m1=last?1e9:c*SEC_ROW, A=[], B=[], ar=0, pv=null, wS=0, wN=0;
+    N.forEach(function(at){ var e=vrEdges(ring,ew,at); if(!e){ pv=null; return; } var k1=vrM(ew,ew?at:e[0]), W=(e[1]-e[0])*k1, x0=Math.min(m0,W), x1=Math.min(m1,W), w=x1-x0, pt=function(m){ var v=far?e[1]-m/k1:e[0]+m/k1; return ew?[at,v]:[v,at]; };
+      if(w>0.05){ A.push(pt(x0)); B.push(pt(x1)); } if(pv) ar+=(at-pv[0])*vrM(!ew,at)*(w+pv[1])/2; pv=[at,w]; wS+=w; wN++; });
+    return { v:vrName(o,k), g:A.concat(B.reverse()), ac:ar/4046.86, rows:q[1]||Math.round(wS/Math.max(1,wN)/SEC_ROW) }; }); }
+/* tons, TRS and acres of a mixed field given to its varieties: by the wagons' paths where they reach every variety that was cut, else by acres. The field's own total stays the mill's. */
+function vrShare(farm,o){ var L=FT.loads[farm], sig=[(L||[]).length,JSON.stringify(o.vr),secList(farm).length].join(), k=farm+o.key, c=VR.wc[k]; if(c && c.sig===sig && c.L===L) return c.r; var S1=vrShapes(o).filter(function(x){ return x.ac>0.02; }), t=0, st={}, old=SEC.cache;
+  var M={}; S1=S1.filter(function(x){ if(M[x.v]){ M[x.v].ac+=x.ac; return false; } M[x.v]=x; return true; }); S1.forEach(function(x){ t+=x.ac; });
+  if(L && ftWagons(farm)){ SEC.cache={}; SEC.wagOnly=1; try{ st=secStats(farm,[o],'var',[]); }catch(e){} SEC.wagOnly=0; SEC.cache=old; }
+  var R1=S1.map(function(x){ var q=st[x.v]||{}; return { v:x.v, f:t?x.ac/t:1/S1.length, ac:x.ac, tpa:q.tpa, cut:q.cut||0, q:q }; }); VR.wc[k]={ sig:sig, L:L, r:R1 }; return R1; }
+function vrExp(L,A){ var out=[]; if(!A) return { L:L, A:A }; var B=null; L.forEach(function(o){ var a=A[o.key]; if(!o.vr || !a || a.cutVar){ out.push(o); return; } if(!B){ B={}; Object.keys(A).forEach(function(k){ B[k]=A[k]; }); }
+    var R1=vrShare(o.farm,o), all=R1.every(function(x){ return x.tpa!=null; }), part=(a.cutAc||0)<0.95*(o.acres||0), cs=0, tw=0; R1.forEach(function(x){ cs+=x.cut; });
+    R1.forEach(function(x){ x.ca=(a.cutAc||0)*(part&&cs>0?x.cut/cs:x.f); tw+=x.ca*(all?x.tpa:1); });
+    R1.forEach(function(x,i){ var sh=tw>0?x.ca*(all?x.tpa:1)/tw:x.f, n={}; Object.keys(a).forEach(function(k){ n[k]=a[k]; }); n.cutAc=x.ca; n.ac=(a.ac||0)*(a.cutAc>0?x.ca/a.cutAc:x.f);
+      ['tons','tw','cT','bT','pT','fT','millT','openT'].forEach(function(k){ if(n[k]) n[k]=a[k]*sh; });
+      [['trs','trs'],['brix','brix'],['pol','pol'],['fiber','fiber']].forEach(function(z){ var m=0, w=0, ok=true; R1.forEach(function(y){ var u=tw>0?y.ca*(all?y.tpa:1)/tw:y.f; if(y.q[z[0]]!=null){ m+=u*y.q[z[0]]; w+=u; } else if(u>0) ok=false; }); n[z[1]]=(a[z[1]]||0)*sh*(ok&&m>0?x.q[z[0]]*w/m:1); });
+      var p=Object.create(o); p.key=o.key+'#'+i; p.variety=x.v; p.acres=(o.acres||0)*x.f; p.mixedVar=false; p.base=o.key; B[p.key]=n; out.push(p); }); }); return { L:out, A:B||A }; }
+/* the rows, in the Variety comparison: what is set, and for an administrator the boxes to set it */
+function vrHtml(farm,L,can){ if(!VR.d[farm]) vrLoad(farm); var h=''; L.forEach(function(o){ if(o.parts.length!==1) return; var T=vrToks(o.parts[0].variety); if(T.length<2) return; var E=VR.ed&&VR.ed.key===o.key?VR.ed:null;
+    h+='<div class="secopen" style="border-top:1px solid var(--line);padding-top:10px"><div><b>'+tr('Field')+' '+esc(o.id)+'</b> · '+esc(o.parts[0].variety)+'</div>';
+    if(!E){ h+=o.vr?'<div class="small">'+tr('Rows from the')+' '+tr(VR_SIDE[o.vr.side]).toLowerCase()+': '+vrShapes(o).map(function(x,i){ return '<b>'+esc(x.v)+'</b> '+(o.vr.s[i][1]?x.rows+' '+tr('rows'):tr('the rest')+' ('+tr('about')+' '+x.rows+')')+', '+f1(x.ac)+' ac'; }).join(' · ')+'</div>':'<div class="small">'+tr('The map does not say which rows are which variety. Put the rows in and it splits everywhere.')+'</div>';
+      if(can) h+='<div class="addrow"><button type="button" class="btn ghost sm" data-vr="ed" data-k="'+esc(o.key)+'">'+tr(o.vr?'Change rows':'Put in the rows')+'</button></div>'; }
+    else h+='<label class="small">'+tr('Count rows from the')+'<select data-vrf="side">'+Object.keys(VR_SIDE).map(function(k){ return '<option value="'+k+'"'+(k===E.side?' selected':'')+'>'+tr(VR_SIDE[k])+'</option>'; }).join('')+'</select></label>'+
+      E.s.map(function(q,i){ var last=i===E.s.length-1; return '<div class="vrrow"><button type="button" class="btn ghost sm" data-vr="up" data-i="'+i+'"'+(i?'':' disabled')+' aria-label="'+tr('Move up')+'">↑</button><b>'+esc(q[0])+'</b><input type="number" inputmode="numeric" min="1" max="999" data-vrf="n" data-i="'+i+'" value="'+(q[1]||'')+'" placeholder="'+(last?tr('the rest'):tr('rows'))+'" aria-label="'+esc(q[0])+' '+tr('rows')+'"></div>'; }).join('')+
+      '<div class="small">'+tr('Put them in order from that side. Leave the last one empty for the rest of the field.')+'</div><div class="addrow"><button type="button" class="btn sm" data-vr="save">'+tr('Save')+'</button><button type="button" class="btn ghost sm" data-vr="cancel">'+tr('Cancel')+'</button>'+(o.vr?'<button type="button" class="btn warn sm" data-vr="off">'+tr('Take off')+'</button>':'')+'</div>';
+    h+='</div>'; }); return h; }
+async function vrStore(farm,key,v){ var x=docs(await col('tools').get()).filter(function(q){ return q.id==='varrows-'+farm; })[0], f=(x&&x.f)||{}; f[key]=v; await dref('tools/varrows-'+farm).set({ f:f }); VR.d[farm]=f; VR.wc={}; SEC.cache={}; SEC.lc={}; }
+function vrRe(){ FM.sig=''; secRe(); }
+document.addEventListener('input',function(e){ var f=e.target.getAttribute && e.target.getAttribute('data-vrf'); if(!f || !VR.ed) return; if(f==='side') VR.ed.side=e.target.value; else VR.ed.s[+e.target.getAttribute('data-i')][1]=Math.max(0,Math.round(Number(e.target.value)||0)); });
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-vr]'); if(!b) return; var a=b.getAttribute('data-vr'), farm=S.farmId, E=VR.ed; if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if(a==='ed'){ var o=ftGroups(farm).filter(function(q){ return q.key===b.getAttribute('data-k'); })[0]; if(!o) return; VR.ed={ key:o.key, side:o.vr?o.vr.side:'W', s:o.vr?o.vr.s.map(function(q){ return q.slice(); }):vrToks(o.parts[0].variety).map(function(v){ return [v,0]; }) }; vrRe(); return; }
+  if(!E) return; if(a==='cancel'){ VR.ed=null; vrRe(); return; }
+  if(a==='up'){ var i=+b.getAttribute('data-i'), t=E.s[i]; E.s[i]=E.s[i-1]; E.s[i-1]=t; vrRe(); return; }
+  if(a==='save' && E.s.some(function(q,j){ return j<E.s.length-1 && !(q[1]>0); })){ toast(tr('Put in the number of rows. Only the last one can be empty.')); return; }
+  vrStore(farm,E.key,a==='off'?{ off:1 }:{ side:E.side, s:E.s, by:(S.profile&&S.profile.name)||'', at:Date.now() }).then(function(){ VR.ed=null; toast(tr('Saved.')); vrRe(); }).catch(function(){ toast(tr('Could not save. Check your signal and try again.')); }); });
 function fmRecKeys(farm){ var k={}; (FR.recs[farm]||[]).forEach(function(r){ if(r.fkey) k[r.fkey]=1; }); return k; }
 /* a tap zooms in (about 3 times) around the spot tapped while the field is too small to hit; then a tap picks it */
 function fmTapZoom(poly, ev){ try{ var m=FM.map, b=poly.getBounds(), p1=m.latLngToContainerPoint(b.getNorthWest()), p2=m.latLngToContainerPoint(b.getSouthEast());
@@ -10574,7 +10822,7 @@ function fmDraw(){ var BG9=null, BR9=null;
   if(!mp || !mp.fields || S.tab!=='farm'){ if(FM.layer && FM.drawn && FM.drawn!==farm){ FM.layer.clearLayers(); FM.drawn=''; FM.sig=''; } return; }
   var G=ftGroups(farm), A=ftAgg(farm,G), mode=FM.mode;
   var FDAYS=mode==='day'?fmDayList(A):[]; if(mode==='day' && FM.dpick && FDAYS.indexOf(FM.dpick)<0) FM.dpick='';
-  if(!FT.loads[farm]) ftLoadLoads(farm);
+  if(!FT.loads[farm]) ftLoadLoads(farm); if(!VR.d[farm]) vrLoad(farm);
   A=fmRange(A,G); var FROM=fmFrom(), inR=function(w){ return !FROM || w.day>=FROM; };   /* 2026-12-22.2 */
   if(mode==='mvm' && !(farm in FT.sess)) ftLoadSess(farm);
   var MM=mode==='mvm'?fmMachine(farm):null;
@@ -10593,7 +10841,7 @@ function fmDraw(){ var BG9=null, BR9=null;
     }
     if(farm!==S.farmId){ FM.sig=''; return; }   /* 2026-12-06 (.5): drawn after the farm changed */
     fmHook();
-    FM.layer.clearLayers(); FM.drawn=farm; try{ skDraw(); }catch(x){}
+    FM.layer.clearLayers(); FM.drawn=farm; try{ skDraw(); }catch(x){} try{ secDraw(); }catch(x){}
     var YT=[], YL={}, FSt=null, FStT=null;   /* 2026-11-29: the yield layers shown: the live Edge 101 map and the files picked, one color scale for all */
     var YV=ymV(), YWI=YV!=='tpa'?ymMillIdx(farm):null;
     if(mode==='ymap'){ if(FMY.live && YD && YD.t) YD.t.forEach(function(c){ if(YV==='tpa'){ YT.push({ h:c.h, pts:c.pts, L:'live', at:c.at }); return; }
@@ -10621,9 +10869,11 @@ function fmDraw(){ var BG9=null, BR9=null;
         else { var dli=fmDayIdx(FDAYS, dsx[dsx.length-1]); fill=dli>=0?FM_DAYCOL[dli]:'#cfcfcf'; op=dli>=0?0.6:0.4; } }
       else if(FROM && !cut && (mode==='var'||mode==='stub'||mode==='burn')){ fill='#ffffff'; op=0.08; }
       else if(mode==='who'){ var hs=fmWho(a); if(FM.hpick){ hs=hs.filter(function(h){ return hvKey(h)===FM.hpick; }); if(!hs.length) cut=false; } fill=!cut?'#ffffff':!hs.length?'#bbbbbb':hs.length>1?FM_BOTH:FM_MCOL[Math.max(0,harvOf(farm).indexOf(hs[0]))%FM_MCOL.length]; op=cut?0.28:0.08; }   /* 2026-12-15.3 */   /* 2026-12-15.7: lighter, the paths show where */
+      else if(mode==='var' && o.vr && !notCane){ fill='#ffffff'; op=0.02; }
       else if(mode==='var'){ fill=notCane&&!a.cutVar?'#ffffff':FM_VCOL[Math.max(0,fmVarList(G).indexOf(a.cutVar||o.variety))%FM_VCOL.length]; op=notCane?0.08:0.75; }
       else if(mode==='stub'){ fill=notCane?'#ffffff':FM_SCOL[Math.min(5,Math.max(0,o.stub.n||0))]; op=notCane?0.08:0.8; }
       else if(mode==='burn'){ var bg9=BG9||(BG9=fmBurnGreen(farm)), br9=(BR9||(BR9=fmBgRows(farm)))[o.key], bc=bg9[o.key]||''; fill=br9?'#ffffff':bc?FM_BGC[bc]:cut?'#d9d9d9':'#ffffff'; op=br9?0.3:bc||cut?0.75:0.08; if(br9) br9.on=1; }
+      else if(mode==='secs'){ fill='#ffffff'; op=0.08; }
       else if(mode==='rec'){ var rk=fmRecKeys(farm); fill=rk[o.key]?'#1D5FC4':'#ffffff'; op=rk[o.key]?0.7:0.08; }
       else if(mode==='ymap' && FMY.mill && fmVal('tpa',o,a)!=null){ var mtv=fmVal('tpa',o,a), mi=0; while(mi<mcut.length && mtv>mcut[mi]) mi++; fill=FM_RAMP[mi]; op=0.3; }   /* 2026-11-29: the mill's t/ac under the yield points */
       else if(mode==='wag'||mode==='wyld'||mode==='ymap'){ fill='#ffffff'; op=0.06; }
@@ -10631,13 +10881,14 @@ function fmDraw(){ var BG9=null, BR9=null;
       else if(mode==='mvm'){ fill=FM_DIV[fmMvmCls(v)]; op=0.7; }
       else { fill=ramp[cls(v)]; op=0.7; }
       var sel=(HVPICK&&HVPICK.sel)?!!HVPICK.sel[o.key]:HVPICK?false:(!!FT.sel[o.key] || FT.open===o.key);   /* 2026-12-04: the fields picked on the map stay outlined */
+      if(mode==='var' && o.vr && !notCane && !(FROM && !cut)) vrShapes(o).forEach(function(z){ if(z.g.length>2) FM.layer.addLayer(L.polygon(z.g,{ interactive:false, color:'#1a2a1f', weight:1, fillColor:FM_VCOL[Math.max(0,fmVarList(G).indexOf(z.v))%FM_VCOL.length], fillOpacity:0.8 })); });
       o.parts.forEach(function(p){
         var oth=!!a.cutVar && String(p.variety||'').trim()!==a.cutVar;   /* 2026-12-22.2: another block with the same number, not the one cut */
         var ll=p.g.map(function(r){ return r.map(function(pt){ return [pt[1],pt[0]]; }); });
         ll.forEach(function(r){ r.forEach(function(x){ bounds.push(x); if(FROM && cut && !oth) cutB.push(x); }); });
         var poly=L.polygon(ll,{ color:sel?'#ffffff':'#1a2a1f', weight:sel?4:1, fillColor:oth&&mode==='var'&&!FROM?FM_VCOL[Math.max(0,fmVarList(G).indexOf(ftVar(p.variety,farm)))%FM_VCOL.length]:oth&&mode==='cut'?(/plant|stub/i.test(p.stubble||'')?'#f1c40f':'#bdc3c7'):oth?'#ffffff':fill, fillOpacity:oth?(mode==='var'&&!FROM?op:mode==='cut'?0.35:0.08):(sel && op>=0.3)?Math.min(0.9,op+0.25):op });
         poly.bindTooltip('Field '+o.id+(o.track?' · '+o.track:'')+(mode==='burn'&&BR9&&BR9[o.key]&&BR9[o.key].on?' · '+tr('Burnt')+' '+f1(BR9[o.key].ab)+' ac · '+tr('Green')+' '+f1(BR9[o.key].ag)+' ac':mode==='day'?(cut?' · '+tr('cut')+' '+Object.keys(a.days).sort().map(mrDay).join(', '):''):mode==='ymap'?ymTip(o,a,FStT):mode==='mvm'&&v!=null?' · machine '+f1(MM.t[o.key])+' t · mill '+f1(a.tw)+' t · mill '+fmFmt(mode,v):mode!=='cut'?' · '+fmFmt(mode,v):(cut?' · cut':'')),{ sticky:true });
-        poly.on('click',function(ev){ if(HVPICK){ pkToggle(o.key); return; } if(fmTapZoom(poly, ev)) return; ftSelTap(o.key); });   /* 2026-12-15.3: a tap zooms in until the field is big enough to hit, then it picks */   /* 2026-12-04: a tap picks the field (a tap again takes it off); what is picked shows under the map */
+        poly.on('click',function(ev){ if(SEC.ed) return; if(!HVPICK && secTap(ev)) return; if(HVPICK){ pkToggle(o.key); return; } if(fmTapZoom(poly, ev)) return; ftSelTap(o.key); });   /* 2026-12-15.3: a tap zooms in until the field is big enough to hit, then it picks */   /* 2026-12-04: a tap picks the field (a tap again takes it off); what is picked shows under the map */
         FM.layer.addLayer(poly); if(sel) try{ poly.bringToFront(); }catch(e){}
       });
     });
@@ -10769,9 +11020,10 @@ function fmDraw(){ var BG9=null, BR9=null;
       lg.innerHTML='<div class="fchips" role="group" aria-label="'+tr('Harvesters')+'" style="margin:2px 0 6px"><button type="button" class="fchip" data-fmh="" aria-pressed="'+(!FM.hpick)+'">'+tr('All machines')+'</button>'+
           hs9.map(function(h,i){ var k=hvKey(h), r=hw[k]; return '<button type="button" class="fchip" data-fmh="'+esc(k)+'" aria-pressed="'+(FM.hpick===k)+'"><span class="fmk" style="background:'+FM_MCOL[i%FM_MCOL.length]+'"></span>'+esc(h)+(r?' · '+r.n+' '+tr('wagons')+' · '+Math.round(r.t).toLocaleString()+' t':'')+'</button>'; }).join('')+'</div>'+
         (FM.whoN?tr('Each line is a row that machine cut.'):tr('No machine paths for these days.'))+(hs9.length>1&&!FM.hpick?' <span class="fmk" style="background:'+FM_BOTH+'"></span>'+tr('field cut by both'):'')+' <span class="fmk" style="background:#bbb"></span>'+tr('cut, machine not known'); }
-    else if(mode==='var'){ var vl=fmVarList(G), vs9=null; if(FROM){ vs9={}; G.forEach(function(o){ if(Object.keys(A[o.key].days).length) vs9[A[o.key].cutVar||o.variety]=1; }); } lg.innerHTML=vl.map(function(v,i){ return vs9&&!vs9[v]?'': '<span class="fmk" style="background:'+FM_VCOL[i%FM_VCOL.length]+'"></span>'+esc(v); }).join(' '); }
+    else if(mode==='var'){ var vl=fmVarList(G), vs9=null; if(FROM){ vs9={}; G.forEach(function(o){ if(Object.keys(A[o.key].days).length) { if(o.vr) o.vr.s.forEach(function(q){ vs9[ftVar(q[0],farm)]=1; }); else vs9[A[o.key].cutVar||o.variety]=1; } }); } lg.innerHTML=vl.map(function(v,i){ return vs9&&!vs9[v]?'': '<span class="fmk" style="background:'+FM_VCOL[i%FM_VCOL.length]+'"></span>'+esc(v); }).join(' '); }
     else if(mode==='stub') lg.innerHTML=['Plant cane','1st stubble','2nd stubble','3rd stubble','4th stubble','5th+ stubble'].map(function(t,i){ return '<span class="fmk" style="background:'+FM_SCOL[i]+'"></span>'+tr(t); }).join(' ');
     else if(mode==='burn') lg.innerHTML=!BN.loaded?tr('Loading the burn log…'):['b','g','m'].map(function(c){ return '<span class="fmk" style="background:'+FM_BGC[c]+'"></span>'+fmBgName(c); }).join(' ')+' <span class="fmk" style="background:#d9d9d9"></span>'+fmBgName('')+(BR9&&Object.keys(BR9).some(function(k){ return BR9[k].on; })?'<div class="small" style="margin-top:4px">'+tr('Fields with lines show the rows as they were cut, from the harvester card. Zoom in to see them.')+'</div>':'');
+    else if(mode==='secs') lg.innerHTML=tr('The strips and squares you marked, with tons per acre. Tap one to change or delete it. Tap a field, then Sections, to mark or compare.');
     else if(mode==='rec') lg.innerHTML='<span class="fmk" style="background:#1D5FC4"></span>'+tr('Has a field record')+' <span class="fmk" style="background:#fff;border:1px solid #999"></span>'+tr('None');
     else if(!vals.length) lg.textContent=FROM&&FT.loads[farm]?tr('Nothing yet for these days. Mill numbers come in the next morning.'):'No '+(FM_MODES.filter(function(m){ return m[0]===mode; })[0]||['',mode])[1]+' yet: it fills in as the mill reports come in.';
     else { var lo=[vals[0]].concat(cuts), hi=cuts.concat([vals[vals.length-1]]); lg.innerHTML=ramp.map(function(c,i){ return '<span class="fmk" style="background:'+c+'"></span>'+fmFmt(mode,lo[i])+(hi[i]!==lo[i]?'–'+fmFmt(mode,hi[i]):''); }).join(' ')+' <span class="fmk" style="background:#fff;border:1px solid #999"></span>none yet'; }
@@ -10877,11 +11129,12 @@ function ftSelPanel(farm){
   L.forEach(function(o){ var a=A[o.key]; ac+=o.acres||0; cA+=ftAc(o,a); n2+=a.n; tons+=a.tw; cT+=a.cT; trsT+=a.trs; bT+=a.bT; bx+=a.brix; pT+=a.pT; px+=a.pol; fT+=a.fT; fb+=a.fiber; });
   var trs=cT?trsT/cT:null;
   if(!FTS.inSheet) h+='<p class="small"><b>'+n+' field'+(n===1?'':'s')+' · '+f1(ac)+' ac</b>: '+esc(L.map(function(o){ return o.id+(o.track?' '+o.track:''); }).join(', '))+'</p>';   /* 2026-12-15.4: the sheet says it at the top */
-  h+='<div class="fchips">'+[['vary','Variability'],['compare','Compare'],['harvest','Harvest'],['burn','Burn'],['records','Records']].map(function(b){ return '<button type="button" class="fchip" data-fs="sect" data-v="'+b[0]+'" aria-pressed="'+(FT.msect===b[0])+'">'+b[1]+'</button>'; }).join('')+'<button type="button" class="btn ghost sm" data-fs="clear">'+tr('Clear')+'</button></div>';
+  h+='<div class="fchips">'+[['vary','Variability'],['compare','Compare']].concat(S.home?[['secs','Sections']]:[]).concat([['harvest','Harvest'],['burn','Burn'],['records','Records']]).map(function(b){ return '<button type="button" class="fchip" data-fs="sect" data-v="'+b[0]+'" aria-pressed="'+(FT.msect===b[0])+'">'+tr(b[1])+'</button>'; }).join('')+'<button type="button" class="btn ghost sm" data-fs="clear">'+tr('Clear')+'</button></div>';
   var c=L[0].c; if(c && FT.msect) h+='<p class="small" data-wxnow="'+c[0]+','+c[1]+'">Getting the weather…</p>';
   var sum=ftN(n2)+' loads · '+(tons?f1(tons)+' tons · '+f1(tons/(cA||1))+' t/ac':'no mill tons yet')+(trs!=null?' · TRS '+Math.round(trs)+' · '+Math.round(tons*trs/(cA||1)).toLocaleString()+' lb sugar/ac':'')+(bT?' · brix '+(bx/bT).toFixed(1):'')+(pT?' · pol '+(px/pT).toFixed(1):'')+(fT?' · fiber '+(fb/fT).toFixed(1):'');
   if(FT.msect==='vary'){ var vg=vyGroup(farm, L);
     h+='<div class="addrow"><button class="btn sm" type="button" data-fs="vpdf" data-screen="1">'+tr('View report')+'</button><button class="btn ghost sm" type="button" data-fs="vpdf">'+tr('Share PDF')+'</button><button class="btn ghost sm" type="button" data-fs="vpdf" data-view="1">'+tr('Print PDF')+'</button></div>'+ftVaryHtml(farm, vg, vg.agg); }
+  else if(FT.msect==='secs') h+=secHtml(farm, L);
   else if(FT.msect==='compare') h+=ftCmpHtml(farm, L);
   else if(FT.msect==='harvest'){
     if(S.canWrite) h+='<div class="addrow"><button class="btn sm" type="button" data-ft="cutNow">Cutting these now: set on the Board</button></div>';

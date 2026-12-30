@@ -5,7 +5,7 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Preview 2026-12-30.4 (not live): Sections and variety rows
+## Build 2026-12-30.4 (live 30 Dec 2026): Sections and variety rows
 
 New in .4:
 
