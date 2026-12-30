@@ -5,6 +5,27 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-30.10 (preview: index-2026-12-30.10.html): a field with variety rows shows each variety's own tons per acre
+
+Everything in 2026-12-30.9 below, plus:
+
+- **Variety breakdown and Numbers by variety** gave every variety of a mixed field the field's own tons per acre (Field 82: 804, 267 and 885
+  all 40.7). The rows were splitting the acres, but the tons were only split by variety where the wagons had paths, and a field cut before
+  the wagons had paths has none. Now the season's yield map (the recorders' rows, the same one Sections reads) says what each variety's rows
+  made, and the field's mill tons are shared out in that proportion. Field 82 on 30 Dec: 804 38.3, 267 44.4, 885 39.2, whole field still
+  40.7 t/ac on 16.0 ac and 649.4 tons. The field's total, the farm's total and every stubble column's total are unchanged; only the split
+  between the varieties moves (farm: 804 40.7 → 38.3, 267 41.1 → 41.5, 306 53.3 → 52.3, 803 29.6 → 31.9).
+- The yield map is read once, when a field with variety rows is on the Map page (Edgard only, the owner's group), and again after half an
+  hour so a field cut today splits too. "Reading the yield map to split the varieties…" shows on the card until it is in. A field with no
+  recorder rows in it (Johnson 44 today) keeps the even split, as before.
+- A field that is partly cut: a variety not cut yet no longer stops the cut ones from showing their own tons per acre.
+- Sections → Variety shows the recorder's own tons per acre (804 40.1, 267 46.5, 885 41.0); Variety breakdown shows the same split scaled to
+  the mill's tons. No new rules for counting tons; TRS stays the field's TRS unless the wagons say otherwise.
+
+Checked with the yield map as it is on 30 Dec (2,474 passes, 70,574 points): all seven Columbia fields with rows split (69, 94, 95, 99, 44,
+47, 82); totals the same as 2026-12-30.9 for admin and crew; whole-farm split 0.09 s; page redraw 0.05 s; scroll stays put when the yield map
+arrives; one read, one more after 31 minutes; no script errors (admin English, crew Spanish); Sections, strips and map speed as before.
+
 ## Build 2026-12-30.9 (live 30 Dec 2026): type the rows of a section, drag the box itself, Here
 
 Everything in 2026-12-30.8 below, plus, in the bar that shows while a section (strip or square) is being marked on the Map:
