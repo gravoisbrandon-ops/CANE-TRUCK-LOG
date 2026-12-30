@@ -5,6 +5,11 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Preview 2026-12-30.5 (not live): larger map, buttons condensed; map freeze fixed
+
+- **Map page:** two short rows over the map in place of seven. Harvest, Machine, Quality and Field each drop their own maps over the map; under them the days, the track (Whole farm) and More (All farms, Burns, Export / Import). Picking a map now takes a tap on the group and a tap on the map; the group no longer switches the map by itself. The map fills the rest of the screen, with the colors right under it.
+- **Fix:** in 2026-12-30.4 the variety names of the mixed fields were read from every load again for every spot, so the Edgard map could freeze for several seconds (8.5 s in the test, now 0.2 s). Same numbers.
+
 ## Build 2026-12-30.4 (live 30 Dec 2026): Sections and variety rows
 
 New in .4:
