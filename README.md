@@ -5,6 +5,17 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Preview 2026-12-30.7 (not live): Live by variety rows, one end-of-day card
+
+- **Live:** a field with variety rows (Columbia 82) counted under its joined name "804 / 267 / 885" in Variety today. Each wagon's tons there now go to
+  the variety its recorder was in (the CM5 box switches by the rows), else they are shared by the acres of each variety's rows. Totals do not change.
+- **Board:** with quota made and full wagons waiting, two cards one under the other each asked today or tomorrow. They are one card now: the same
+  two choices and the same buttons (trucks sent from now on; the full wagons).
+- No database changes. Spanish: no new words.
+
+Data cleaned on 30 Dec 2026 (old rows kept in `fix_backup`): the unused second copy of Armant truck 224 (no loads on it), and 3 field records that
+were exact copies of another (Columbia 70, Poonie 9 and 15). The other "doubled" Yote records are separate blocks of a field (A, B, C, D) and stay.
+
 ## Build 2026-12-30.6 (live 30 Dec 2026): checkup of the whole site
 
 **Old preview links:** every older `index-<build>.html` now opens the live page (they were whole copies of old builds, with their old rules). Each old build is still in the git history: `git show <commit>:index.html`. To go back a build, copy that file over `index.html`.
