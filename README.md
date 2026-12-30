@@ -5,6 +5,16 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Preview 2026-12-30.8 (not live): the notice is a banner on top, swipe it away
+
+Everything in 2026-12-30.7 below, plus:
+
+- **Notices** ("Truck 184 loaded at 6:43 AM ... Undo", Saved, and the rest) were a box over the bottom tabs. It was only half the screen wide, so
+  its words stacked six lines tall and covered the tabs and the truck numbers. Now a banner across the top of the screen, two lines at most on a phone,
+  with Undo where it was.
+- **Swipe it away** to the left, the right or up, or tap its x. It still goes by itself (9 seconds with Undo, 3 without).
+- No database changes. Spanish: no new words.
+
 ## Preview 2026-12-30.7 (not live): Live by variety rows, one end-of-day card
 
 - **Live:** a field with variety rows (Columbia 82) counted under its joined name "804 / 267 / 885" in Variety today. Each wagon's tons there now go to
