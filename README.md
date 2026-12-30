@@ -5,6 +5,30 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-30.9 (preview: index-2026-12-30.9.html): type the rows of a section, drag the box itself, Here
+
+Everything in 2026-12-30.8 below, plus, in the bar that shows while a section (strip or square) is being marked on the Map:
+
+- **Rows is a box to type in.** Where the word "Rows" sat between − and +, the number of rows now shows and can be typed (1 to 999; rows are 70 in).
+  The section changes as the number is typed, the bar stays above the phone's keyboard, and − and + still work. A side that sits on the field's
+  edge stays on the edge when the rows change (it grows into the field); a section in the middle of a field grows both ways as before.
+  Dragging a side still changes the rows, and the typed number follows it.
+- **Drag the box itself.** A finger anywhere on the section moves it, not only the yellow button in its middle (which is still there). It snaps to
+  the field's edge and keeps its ends on the boundary the same way. A second finger on the map puts the box back and zooms the map (a pinch).
+  A tap on the box no longer picks the field under it.
+- **Here.** A new button puts the section on the spot where the phone is: across the rows for a full-length strip, centered on you for a short
+  strip or a square. It says "You are not in this field." and leaves the box alone when you are somewhere else. While a section is being
+  marked, the blue "You" dot on the map follows the phone (only when the phone already shares its place, or after Here is tapped; it stops when
+  the section is saved or cancelled). A phone's place is good to about 10 to 15 ft, two or three rows, so Here gets the box close and the drag
+  or the typed rows finish it. The notice shows how good the fix was ("± 13 ft").
+- "Full length" moved down beside Left edge and Right edge so the first row fits. Spanish for the new words.
+- Nothing else changed: sections save to the same place (`tools/sections-<farm>`), in the same shape, and only admins of the farm's own group save.
+
+Checked on Edgard's fields at phone size: typed 20 → 20 rows, same typing box kept; on the left edge typed 35 → still on the edge; box dragged by
+mouse and by finger moves the section and not the map; Here puts the phone's spot 0.0 rows from the middle; away from the field leaves it;
+save writes one `db_set`; square typed 10 → 10 rows; pinch puts it back; side drag 40 → 63 rows shown in the box; no script errors as admin
+(English, Spanish) and crew (Spanish); strip math, variety rows, map speed (0.2 s) the same as 2026-12-30.8.
+
 ## Build 2026-12-30.8 (live 30 Dec 2026): the notice is a banner on top, swipe it away
 
 Everything in 2026-12-30.7 below, plus:
