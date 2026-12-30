@@ -5,6 +5,34 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Preview 2026-12-30.6 (not live): checkup of the whole site
+
+Everything in 2026-12-30.5 below (larger map, the map freeze fix), plus what a pass over every page, role and link turned up.
+Checked: every database call the page makes exists with the same inputs (99 of 99); no button without a handler; every tab opened and its
+buttons tapped as administrator, manager and crew, English and Spanish, at phone size, on copies of Edgard's data: no script errors.
+
+- **Fix, data use:** the tools list (Season, burn log, tank mixes, sections) is over 1 MB for Edgard, because each burn keeps a picture of its
+  smoke map. It was sent whole on every read: every 8 seconds on Season and Tools, and for each Sections or variety rows read. The phone now
+  keeps the last copy and the database answers a few bytes when nothing changed (`db_list_if`, as the Board already does).
+- **Fix:** Setup > Mill start dates ran off the right side of a phone (Set and Clear could not be reached). The row wraps now.
+- **Fix:** Live > Show on map only filled the search box under the map. It now picks the field on the map and goes to it.
+- **Fix, links:** the short addresses `#tools`, `#mill`, `#report`, `#farm`, `#all`, `#cane`, `#more`, `#trucks` opened the Board. They open their page.
+- **Fix, links:** a preview page checked only its own file for a newer build, so a phone left on an old preview kept its old rules for good.
+  A preview now looks at the live page and goes there once the live build is the same or newer.
+  `index-2026-12-30.1.html` and `.2.html` (links sent on 30 Dec, since removed) open the live page instead of an error.
+- **Duplicates:** with a field map, the Setup card no longer lists the old typed-in tracks and varieties (the pickers use the map; Edgard's list
+  held mixes like "299-804"). Leads can open them under "Old typed-in tracks and varieties (not used)". Crew see only the note.
+  A variety code takes a typed long name only when that name has letters in it ("L 01-299"), never a typed mix.
+- **Duplicates:** Season showed the same number as Avg TRS and Avg lb sugar per ton (at 100% liquidation): shown once. Total tons hauled has commas.
+- **Names:** the field bar said Record and More for the pages the sheet calls Records and Harvest: one name each.
+- **Spanish:** the Map legend, the export card and "by cane variety" were left in English for crew. Mill reports and Season (manager pages)
+  still have English text in Spanish.
+- No database changes.
+
+Not changed, for the owner to decide (found in the data): 3 people with more than one account, Armant truck 224 on the roster twice,
+176 field records doubled by the 19 Dec Yote import, 22 trucks tapped twice within 5 minutes this season (Sweethome, Armant),
+23 older preview builds still served under their own addresses.
+
 ## Preview 2026-12-30.5 (not live): larger map, buttons condensed; map freeze fixed
 
 - **Map page:** two short rows over the map in place of seven. Harvest, Machine, Quality and Field each drop their own maps over the map; under them the days, the track (Whole farm) and More (All farms, Burns, Export / Import). Picking a map now takes a tap on the group and a tap on the map; the group no longer switches the map by itself. The map fills the rest of the screen, with the colors right under it.
