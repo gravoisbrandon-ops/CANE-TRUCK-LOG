@@ -5,6 +5,15 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Preview 2026-12-30.1 (not live): Sections
+
+Map > tap a field > **Sections**. Mark strips (along the rows, whole length, snap to whole rows) or squares that stretch from the corners.
+Compare by **Section** (against each other and the rest of the field), **Variety** (from the field map, or set on a section) or **Spray** (cane with a product against cane without; a record can be tied to one section as "Only here" or "Not here").
+
+- Saved in `tools/sections-<farm>`. Administrators save; everyone else on the home farms can view and compare. No database change.
+- Tons per acre: average of the recorders' yield points inside. Where there are none, worked from wagon tons and paths and marked `*`.
+- TRS, brix, pol, fiber: core-sampled trucks, weighted by each wagon's path inside. One sample covers 3 wagons, so small sections are only a hint.
+
 ## Build 2026-12-29.2: Juice pol on the wagons and through the variability report (live)
 
 - Map, Harvest, **Wagons**: two buttons, TRS or **Juice pol**, color each wagon by its truck. Tap a wagon for its pol.
