@@ -5,7 +5,9 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Preview 2026-12-30.1 (not live): Sections
+## Preview 2026-12-30.2 (not live): Sections
+
+New in .2: strips and squares are cut to the field boundary; a strip end goes out to the boundary once a corner touches it, and refits as it is moved or widened; new **Sections** map layer (Map > Field) shows every section on the farm with its tons per acre. The .1 link now opens this same build.
 
 Map > tap a field > **Sections**. Mark strips (along the rows, whole length, snap to whole rows) or squares that stretch from the corners.
 Compare by **Section** (against each other and the rest of the field), **Variety** (from the field map, or set on a section) or **Spray** (cane with a product against cane without; a record can be tied to one section as "Only here" or "Not here").
