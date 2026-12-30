@@ -5,7 +5,7 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2026-12-30.9 (preview: index-2026-12-30.9.html): type the rows of a section, drag the box itself, Here
+## Build 2026-12-30.9 (live 30 Dec 2026): type the rows of a section, drag the box itself, Here
 
 Everything in 2026-12-30.8 below, plus, in the bar that shows while a section (strip or square) is being marked on the Map:
 
@@ -29,7 +29,7 @@ mouse and by finger moves the section and not the map; Here puts the phone's spo
 save writes one `db_set`; square typed 10 → 10 rows; pinch puts it back; side drag 40 → 63 rows shown in the box; no script errors as admin
 (English, Spanish) and crew (Spanish); strip math, variety rows, map speed (0.2 s) the same as 2026-12-30.8.
 
-## Build 2026-12-30.8 (live 30 Dec 2026): the notice is a banner on top, swipe it away
+## Build 2026-12-30.8 (was live 30 Dec 2026): the notice is a banner on top, swipe it away
 
 Everything in 2026-12-30.7 below, plus:
 
