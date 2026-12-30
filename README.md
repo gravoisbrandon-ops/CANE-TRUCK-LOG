@@ -5,9 +5,17 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Preview 2026-12-30.3 (not live): Sections
+## Preview 2026-12-30.4 (not live): Sections and variety rows
 
-New in .3: tap a section on the Sections layer to open it; Delete in the edit bar (tap twice); Left edge / Right edge start a section on the field boundary, and one let go near a side snaps to it. The .2 link opens this same build.
+New in .4:
+
+- **Variety rows.** A field listed with several varieties (Columbia 82, "804 / 267 / 885") is one shape on the Yote map. The rows given for the CM5 box on 21 Dec 2026 now split Columbia 44, 47, 69, 82, 94, 95, 99 and Johnson 44 on the Variety map, in Variety breakdown and Numbers, and in Sections > Variety. Rows are counted the way the CM5 does (VarietyRows.h). Changes are saved in `tools/varrows-<farm>`; administrators can put in or change rows at Sections > Variety. The field's total tons and acres do not change: its tons and TRS are shared by the wagons' paths where they reach every variety, else by acres. Fields drawn in more than one block (Belmont Model 235) are not handled yet.
+- **One section through several fields.** Pick fields in a line, Sections > One section through all. Only ground inside each field's boundary counts; the turn rows between are left out.
+
+The .3 link opens this same build.
+
+
+New in .3: tap a section on the Sections layer to open it; Delete in the edit bar (tap twice); Left edge / Right edge start a section on the field boundary, and one let go near a side snaps to it. 
 
 New in .2: strips and squares are cut to the field boundary; a strip end goes out to the boundary once a corner touches it, and refits as it is moved or widened; new **Sections** map layer (Map > Field) shows every section on the farm with its tons per acre. 
 
