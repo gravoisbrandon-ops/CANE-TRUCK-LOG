@@ -5,6 +5,21 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-30.11 (preview): Tools > Maintenance, the harvester off-season checklist
+
+Everything in 2026-12-30.10 below, plus:
+
+- **Maintenance** in Farm tools. Each farm has its own machines, from its harvester list, and more can be added by name. A machine has a checklist
+  (78 checks by area: OK, Needs work, N/A, then Parts ordered and Fixed, with a note, who and when), a parts list, and the numbers for its model.
+- Edgard's A (09) and B12 (12) are set as 3520s on tracks. The others ask for the model and tracks or wheels once.
+- 3520 numbers are from repair manual TM100419, 570 numbers from Deere's CH570 parts guide. Where the 3520 manual gives two torques it says to ask the dealer.
+- A new list starts each December for the next harvest; old ones stay. Marks wait on the phone with no signal. Share or view a PDF. English and Spanish.
+- Saved in `tools/maint-<farm>`, one key per check, so two people can mark at once. The owner's group only (`S.home`).
+- **Administrators only** until `maintenance.sql` is run: it lets a farm's manager read and save that farm's list. Not run yet. Crew do not have the Tools tab.
+
+Checked at phone size on made-up data, not signed in to the live site: admin, manager (allowed and not), crew and another grower's admin; no signal then
+signal; three farms kept apart; PDF; English and Spanish; no script errors. Preview: `index-2026-12-30.11.html`.
+
 ## Build 2026-12-30.10 (live 30 Dec 2026): a field with variety rows shows each variety's own tons per acre
 
 Everything in 2026-12-30.9 below, plus:
