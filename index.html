@@ -4949,7 +4949,7 @@ function seChartSvg(items,title,d,raster){
   if(av!=null){ var ya=H-pb-(H-pb-pt)*av/mx; g+='<line x1="'+pl+'" x2="'+(W-pl)+'" y1="'+ya.toFixed(1)+'" y2="'+ya.toFixed(1)+'" stroke="'+cc+'" stroke-dasharray="4 3" stroke-width="1" opacity=".55"/><text x="'+(W-pl)+'" y="'+(ya-3).toFixed(1)+'" text-anchor="end" font-size="8" fill="'+cc+'" opacity=".8">avg '+esc(seFmt(av,d))+'</text>'; }
   return g+'</svg>';
 }
-function seChart(items,title,d){ var g=seChartSvg(items,title,d,false); return g?'<div class="lbl" style="margin-top:12px">'+esc(title)+'</div>'+g:''; }
+function seChart(items,title,d){ if(!RPT_GRAPHS) return ''; var g=seChartSvg(items,title,d,false); return g?'<div class="lbl" style="margin-top:12px">'+esc(title)+'</div>'+g:''; }
 
 function seLineSvg(series,raster){
   series=series.filter(function(x){ return x.pts.length>1; }); if(!series.length) return '';
@@ -4990,7 +4990,9 @@ function swSeries_(sc){
   return keys.map(function(k,i){ var st=k+z.slice(4); return { name:k===curKey?(k+' this season'):String(k), color:cols[i%3], cur:k===curKey, pts:[[0,0]].concat(by[k].map(function(r){ return [Math.max(0,sgDays(st,r.date)||0),r.tons]; })) }; });
 }
 /* the charts that show how this season compares: totals by year with this year's projection, and the pace so far */
-function swCharts(sc,raster){ try{ return swCharts_(sc,raster); }catch(e){ try{ console.warn('swCharts',e); }catch(x){} return []; } }
+/* 2026-12-31.2: the graphs are off the season reports for now (PDFs and pages). The tables stay. true puts them all back. */
+var RPT_GRAPHS=false;
+function swCharts(sc,raster){ if(!RPT_GRAPHS) return []; try{ return swCharts_(sc,raster); }catch(e){ try{ console.warn('swCharts',e); }catch(x){} return []; } }
 function swCharts_(sc,raster){
   var out=[], years=seYears(sc), yd=years.map(function(y){ return seYear(sc,y); }).reverse(), proj=seProj(sc);
   var mk=function(fn){ var it=yd.map(function(x){ return { label:String(x.year), v:fn(x) }; }).filter(function(x){ return x.v!=null; }); if(!it.length) return []; if(proj){ var pv=fn(proj); if(pv!=null) it.push({ label:proj.year+' proj', v:pv, live:true }); } return it.length>1?it:[]; };
@@ -5014,12 +5016,12 @@ function swWeekCells(w){ return w.rows.map(function(r){ return ['Day '+r.day, se
 function swWeekHtml(sc){ var w=swWeekRows(sc); if(!w) return ''; return '<div class="lbl" style="margin-top:12px">Week to week, against the same day last season</div>'+tbl(swWeekHead(w),swWeekCells(w)); }
 /* all farms: each farm keeps its own week to week, they are not added together */
 function swFarmWeeks(raster){
-  var out=[]; sgFarms().forEach(function(f){ var w=swWeekRows(f.id), ser=swSeries(f.id).filter(function(x){ return x.pts.length>1; }); if(!w && ser.length<2) return; out.push({ name:f.name, w:w, svg:ser.length>1?seLineSvg(ser,raster):'' }); });
+  var out=[]; sgFarms().forEach(function(f){ var w=swWeekRows(f.id), ser=RPT_GRAPHS?swSeries(f.id).filter(function(x){ return x.pts.length>1; }):[]; if(!w && ser.length<2) return; out.push({ name:f.name, w:w, svg:ser.length>1?seLineSvg(ser,raster):'' }); });
   return out;
 }
 function swChartsHtml(sc){ try{ return swChartsHtml_(sc); }catch(e){ try{ console.warn('swChartsHtml',e); }catch(x){} return ''; } }
 function swChartsHtml_(sc){
-  var cs=swCharts(sc,false), fw=sc==='*'?swFarmWeeks(false):[]; if(!cs.length && !fw.length) return '';
+  var cs=swCharts(sc,false), fw=sc==='*'?swFarmWeeks(false):[]; if(!cs.length && !fw.length && (sc==='*' || !swWeekHtml(sc))) return '';
   var h='<h2 style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">How we compare to prior years</h2>';
   if(sc==='*') h+=fw.map(function(x){ return '<div class="lbl" style="margin-top:12px">'+esc(x.name)+', week to week against the same day last season</div>'+(x.w?tbl(swWeekHead(x.w),swWeekCells(x.w)):'')+(x.svg||''); }).join('');
   else h+=swWeekHtml(sc);
@@ -5116,7 +5118,7 @@ function pdfWeekSecs(sc){
   return out;
 }
 async function pdfChartSecs(sc,heading){
-  var out=[];
+  var out=[]; if(!RPT_GRAPHS) return out;
   try{
     var cs=swCharts(sc,true), fw=sc==='*'?swFarmWeeks(true):[]; if(!cs.length && !fw.length) return out;
     out.push({ h:heading });
@@ -5163,7 +5165,7 @@ function seRender(){
     var avg=function(k,list){ var v=list.map(function(x){ return x[k]; }).filter(function(x){ return x!=null; }); return v.length?v.reduce(function(a,b){ return a+b; },0)/v.length:null; };
     var last5=yd.slice(0,5), best=yd.filter(function(x){ return x.lpa!=null; }).sort(function(a,b){ return b.lpa-a.lpa; })[0], avgL=avg('lpa',yd), avg5=avg('lpa',last5);
     h+='<div class="stats">'+box('Years saved',yd.length)+box('Avg lb sugar/acre',seFmt(avgL))+(yd.length>5?box('Last 5 yr avg lb sugar/acre',seFmt(avg5)):'')+box('Avg tons/acre',seFmt(avg('tpa',yd),2))+box('Avg TRS',seFmt(avg('trs',yd),1))+(best?box('Best year',best.year+' ('+seFmt(best.lpa)+')'):'')+'</div>';
-    if(live) h+='<p class="small"><b>This season so far</b> (from Cane Track): '+seFmt(live.tpa,2)+' tons/acre'+(live.trs?', TRS '+seFmt(live.trs,1):'')+(live.lpa?', '+seFmt(live.lpa)+' lb sugar/acre'+(avgL?' ('+((live.lpa-avgL)/avgL*100>=0?'+':'')+((live.lpa-avgL)/avgL*100).toFixed(1)+'% vs your average)':''):'')+'. Shown in amber on the charts.</p>';
+    if(live) h+='<p class="small"><b>This season so far</b> (from Cane Track): '+seFmt(live.tpa,2)+' tons/acre'+(live.trs?', TRS '+seFmt(live.trs,1):'')+(live.lpa?', '+seFmt(live.lpa)+' lb sugar/acre'+(avgL?' ('+((live.lpa-avgL)/avgL*100>=0?'+':'')+((live.lpa-avgL)/avgL*100).toFixed(1)+'% vs your average)':''):'')+'.'+(RPT_GRAPHS?' Shown in amber on the charts.':'')+'</p>';
     var asc=yd.slice().reverse();
     var ci=asc.map(function(x){ return { label:String(x.year), v:x.lpa }; }), ti=asc.map(function(x){ return { label:String(x.year), v:x.tpa }; });
     if(live){ ci.push({ label:'Now', v:live.lpa, live:true }); ti.push({ label:'Now', v:live.tpa, live:true }); }
@@ -5235,7 +5237,7 @@ function swHtml(sc){
   var z=sgZeroDate(sc), cur=recs.filter(function(r){ return r.date>=z; }), prev=recs.filter(function(r){ return r.date<z; });
   var n=function(v,d){ return v==null||!isFinite(v)?'–':seFmt(v,d); }, tpa=function(r){ return r.acres>0&&r.tons>0?r.tons/r.acres:null; }, lpa=function(r){ return r.acres>0&&r.tons>0&&r.trs>0?r.tons*r.trs/r.acres:null; };
   var near=function(r){ var t=addDays(r.date,-364), best=null, bd=99; prev.forEach(function(q){ var d=Math.abs(sgDays(t,q.date)); if(d<=4 && d<bd){ bd=d; best=q; } }); return best; };
-  var pser=swSeries(sc), pace=pser.length>1?seLineSvg(pser,false):''; if(pace) box+='<div class="lbl">Tons hauled so far, by day of harvest</div>'+pace;
+  var pser=swSeries(sc), pace=RPT_GRAPHS&&pser.length>1?seLineSvg(pser,false):''; if(pace) box+='<div class="lbl">Tons hauled so far, by day of harvest</div>'+pace;
   if(cur.length){
     box+='<div class="lbl" style="margin-top:12px">This season, with last year at the same week</div>'+tbl(['Week','Acres cut','Tons hauled','Tons/acre','TRS','Lb sugar/acre','Remainder est. TRS','Projected total tons','Last yr tons/acre','Last yr TRS','Last yr projected tons'],cur.map(function(r){ var q=near(r); return [esc(r.date),n(r.acres,1),n(r.tons),n(tpa(r),2),n(r.trs,1),n(lpa(r)),n(r.estTrs,1),r.proj!=null?'<b>'+n(r.proj)+'</b>':'–',q?n(tpa(q),2):'–',q?n(q.trs,1):'–',q&&q.proj!=null?n(q.proj):'–']; }));
   }
@@ -8779,7 +8781,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-31.1', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-31.2', NEWB={ at:0, found:'' };
 function buildNum(b){ var m=/^(\d+)-(\d+)-(\d+)\.(\d+)/.exec(String(b||'')); return m?((+m[1]*10000+ +m[2]*100+ +m[3])*1000+ +m[4]):0; }
 /* 2026-12-30.6: a preview page (index-2026-12-30.6) checked only its own file, so a phone left on an old preview kept the old rules for good.
    A preview now looks at the live page: once the live build is the same or newer, it goes there (by itself once, else a bar to tap). */

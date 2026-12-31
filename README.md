@@ -5,12 +5,12 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2026-12-31.2 (preview: index-2026-12-31.2.html): graphs off the season reports for now
+## Build 2026-12-31.2 (live 31 Dec 2026): graphs off the season reports for now
 
 - Owner's word, 31 Dec: the graphs are off the Cane Track and Seasons PDFs, and the same graphs are off those two pages. Every table and number stays.
 - One switch puts them back: `RPT_GRAPHS=true`. The Variability report keeps its own graphs (each has its own on/off choice there).
 
-## Build 2026-12-31.1 (live): Maintenance for managers and crew
+## Build 2026-12-31.1 (was live 31 Dec 2026): Maintenance for managers and crew
 
 - **Managers** have Maintenance under Tools, for the farm they are on. **Crew** (the owner's group) have a Tools tab that opens Maintenance and nothing else.
   Crew mark checks, notes, parts and filter numbers; adding, renaming and removing machines stays with managers and administrators (on the page, not in the database).
