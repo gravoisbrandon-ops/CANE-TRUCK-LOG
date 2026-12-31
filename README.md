@@ -5,7 +5,7 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2026-12-30.13 (preview): Maintenance, filter list and quick add for parts
+## Build 2026-12-30.13 (live): Maintenance, filter list and quick add for parts
 
 Takes the place of previews 2026-12-30.11 and .12 below (their links open this one).
 
@@ -19,7 +19,7 @@ Takes the place of previews 2026-12-30.11 and .12 below (their links open this o
 - Parts list: - and + for how many. The PDF lists the filters.
 - No database changes. `maintenance.sql` still not run.
 
-Checked at phone size on made-up data, English and Spanish, no script errors. Preview: `index-2026-12-30.13.html`.
+Checked at phone size on made-up data, English and Spanish, no script errors. Preview: `index-2026-12-30.13.html`. Live 30 Dec 2026 at the owner's word. To go back: copy `index-2026-12-30.10.html` over `index.html`.
 
 ## Build 2026-12-30.12 (preview): Maintenance, every part on its own line
 

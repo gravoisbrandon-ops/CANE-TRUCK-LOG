@@ -236,6 +236,23 @@ details.fold>.in>.card>h2:first-child{display:none}
 .rep table tr.best .mini{background:var(--ready)}
 #boardTools .btmore{grid-column:1/-1;display:grid;grid-template-columns:inherit;gap:inherit}
 #boardTools .btmore[hidden]{display:none}
+/* 2026-12-30.13: Tools > Maintenance */
+#mtRoot{display:flex;flex-direction:column;gap:14px;min-width:0}
+.mtbar{display:block;height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0}.mtbar i{display:block;height:100%;background:var(--full)}
+.mtbad{color:var(--danger)}.mtok{color:var(--full)}
+.sec-head h2.mth{font:700 22px/1.1 var(--font-display);color:var(--ink);letter-spacing:.03em}
+.card.mtarea{padding:0;gap:0}.mthead{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 16px;background:none;border:0;font:700 20px/1.1 var(--font-display);letter-spacing:.03em;text-transform:uppercase;text-align:left}.mtn{white-space:nowrap}
+.mtrow{border-top:1px solid var(--line);border-left:5px solid transparent;padding:12px 14px 12px 11px;display:flex;flex-direction:column;gap:6px}
+.mtrow[data-s="ok"],.mtrow[data-s="done"]{border-left-color:var(--full)}.mtrow[data-s="fix"]{border-left-color:var(--danger)}.mtrow[data-s="ord"]{border-left-color:#E0A100}.mtrow[data-s="na"]{border-left-color:var(--ink2)}
+.mtt{font-weight:600}.mtrow .mth2{color:var(--ready)}.mtnt{background:var(--surface);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+.mtb{display:flex;gap:6px;flex-wrap:wrap}.mts{min-height:44px;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--raise);font-weight:600;font-size:14px}
+.mts[aria-pressed="true"]{background:var(--full);border-color:var(--full);color:var(--plate-ink)}.mts[data-v="fix"][aria-pressed="true"],.mts[data-w="fix"][aria-pressed="true"]{background:var(--danger);border-color:var(--danger)}.mts[data-v="ord"][aria-pressed="true"]{background:#E0A100;border-color:#E0A100;color:#0E1511}.mts[data-v="na"][aria-pressed="true"]{background:var(--ink2);border-color:var(--ink2)}
+.mtnote{margin-left:auto;color:var(--ink2)}
+.mtgrp{border-top:1px solid var(--line);padding:12px 0 4px}.mtgh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px 2px 16px;font-size:17px;min-height:44px}.mtgrp .mth2{color:var(--ready);padding:0 14px 6px 16px}
+.mtline{border-left:5px solid transparent;padding:4px 14px 4px 11px;display:flex;flex-direction:column;gap:6px}.mtline[data-s="ok"],.mtline[data-s="done"]{border-left-color:var(--full)}.mtline[data-s="fix"]{border-left-color:var(--danger)}.mtline[data-s="ord"]{border-left-color:#E0A100}.mtline[data-s="na"]{border-left-color:var(--ink2)}
+.mtl1{display:flex;align-items:center;gap:6px}.mtname{flex:1;min-width:0;min-height:44px;padding:4px 0;background:none;border:0;text-align:left;font-size:15px;overflow-wrap:anywhere}.mtl1 .mts{min-width:52px;white-space:nowrap}
+.mtq{display:flex;flex-wrap:wrap;gap:8px}.mts[data-w="q"][aria-pressed="true"]{background:var(--full);border-color:var(--full);color:var(--plate-ink)}.mtqn{display:inline-flex;gap:4px}.mtqn .mts{min-width:44px;font-size:18px}
+.mtfl{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}.mtfn{flex:1;min-width:0;display:flex;flex-direction:column}.mtno{min-height:44px;padding:4px 6px;background:none;border:0;font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:15px}.mtno.none{color:var(--ready);font-weight:600}.mtfl .mts{white-space:nowrap}
 #toolPick.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #toolPick.cards .fchip{border-radius:12px;min-height:70px;height:auto;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:10px 12px;white-space:normal;margin:0}
 #toolPick .td{display:none;font-size:12px;font-weight:500;color:var(--ink2);line-height:1.25}
@@ -717,6 +734,7 @@ header.top{margin-inline:-24px;padding-inline:24px}
           <button type="button" class="fchip" data-act="toolPick" data-tool="sugar" aria-pressed="true">Cane Track</button>
           <button type="button" class="fchip" data-act="toolPick" data-tool="seasons" aria-pressed="false">Seasons</button>
           <button type="button" class="fchip" data-act="toolPick" data-tool="tank" aria-pressed="false">Tank mix<small class="td">Mixes and rates for spraying</small></button>
+          <button type="button" class="fchip" data-act="toolPick" data-tool="maint" aria-pressed="false" hidden>Maintenance<small class="td">Harvester off-season checklist</small></button>
           <button type="button" class="fchip" data-act="toolPick" data-tool="harvest" aria-pressed="false">Harvest by field<small class="td">Each field this harvest</small></button>
           <button type="button" class="fchip" data-act="toolPick" data-tool="wagons" aria-pressed="false">Wagon fix</button>
           <button type="button" class="fchip" data-act="toolPick" data-tool="yield" aria-pressed="false">Yield check<small class="td">Tons per acre from a sample</small></button>
@@ -731,6 +749,7 @@ header.top{margin-inline:-24px;padding-inline:24px}
       <div id="toolHarvest" class="tm" hidden><div id="hfRoot"></div></div>
       <div id="toolWagons" class="tm" hidden><div id="wtRoot"></div></div>
       <div id="toolYield" class="tm" hidden><div id="ycRoot"></div></div>
+      <div id="toolMaint" class="tm" hidden><div id="mtRoot"></div></div>
       <div id="toolDays" class="tm" hidden><div id="dcRoot"></div></div>
       <div id="toolSmoke" class="tm" hidden></div>
     </section>
@@ -3357,11 +3376,13 @@ function dcRender(){
   f('#dcA','a'); f('#dcB','b'); f('#dcD','d'); f('#dcN','n'); dcOut();
 }
 function toolsShow(){
+  mtProbe(); if(S.tool==='maint' && S.authed && !mtAllowed()) S.tool='tank'; mtTop();
   if(S.tool==='smoke' || S.tool==='burn'){ S.tool=(S.moreTool && S.moreTool!=='burn' && S.moreTool!=='smoke')?S.moreTool:'tank'; }   /* 2026-12-15.9: the Burn log and its smoke are on the Map */
   var t=S.tool||'sugar';
   var cane5=!!CANE_TOOLS[t]; if(!cane5 && t!=='wagons') S.moreTool=t; var tp6=$('#toolPick'); if(tp6) tp6.classList.toggle('cards', !cane5);   /* 2026-12-15.6: tools as cards */   /* 2026-12-04: the Cane Track tab shows Cane Track and Seasons; More > Tools shows the rest */
   var th5=$('#toolsH'), tt5=cane5?'Cane Track':'Tools'; if(th5){ th5.hidden=cane5; if(th5.getAttribute('data-h')!==tt5){ th5.textContent=tt5; th5.setAttribute('data-h',tt5); } }
-  Array.prototype.forEach.call(document.querySelectorAll('#toolPick .fchip'),function(c){ var ct=c.getAttribute('data-tool'); if(ct==='smoke') return; c.hidden=((!!CANE_TOOLS[ct])!==cane5) || ct==='wagons'; });
+  Array.prototype.forEach.call(document.querySelectorAll('#toolPick .fchip'),function(c){ var ct=c.getAttribute('data-tool'); if(ct==='smoke') return; c.hidden=((!!CANE_TOOLS[ct])!==cane5) || ct==='wagons' || (ct==='maint' && !mtAllowed()); });
+  $('#toolMaint').hidden=(t!=='maint');
   $('#toolTank').hidden=(t!=='tank'); $('#toolSugar').hidden=(t!=='sugar'); $('#toolSeasons').hidden=(t!=='seasons'); $('#toolBurn').hidden=(t!=='burn'); $('#toolYield').hidden=(t!=='yield'); $('#toolDays').hidden=(t!=='days'); $('#toolHarvest').hidden=(t!=='harvest'); $('#toolWagons').hidden=(t!=='wagons');
   var sm=$('#smokeChip'); if(sm) sm.hidden=true; if(false){ S.tool='sugar'; t='sugar'; $('#toolSugar').hidden=false; } $('#toolSmoke').hidden=(t!=='smoke');
   if(t==='smoke'){ var ts=$('#toolSmoke'), src=S.smokeSrc||'smoke-trial.html'; if(ts.getAttribute('data-src')!==src){ ts.setAttribute('data-src',src); ts.innerHTML='<iframe id="smokeFrame" title="Smoke map trial" src="'+esc(src)+'" allow="geolocation" style="width:100%;height:calc(100vh - 230px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>'; } }
@@ -3372,6 +3393,7 @@ function toolsShow(){
   if(t==='burn') bnShow();
   if(t==='yield') ycShow();
   if(t==='days') dcRender();
+  if(t==='maint') mtShow();
   if(t==='harvest') hfShow();
   if(t==='wagons') wtShow();
 }
@@ -8754,7 +8776,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-30.10', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-30.13', NEWB={ at:0, found:'' };
 function buildNum(b){ var m=/^(\d+)-(\d+)-(\d+)\.(\d+)/.exec(String(b||'')); return m?((+m[1]*10000+ +m[2]*100+ +m[3])*1000+ +m[4]):0; }
 /* 2026-12-30.6: a preview page (index-2026-12-30.6) checked only its own file, so a phone left on an old preview kept the old rules for good.
    A preview now looks at the live page: once the live build is the same or newer, it goes there (by itself once, else a bar to tap). */
@@ -11525,6 +11547,308 @@ document.addEventListener('click',function(e){
   else if(a==='peek'){ var k=el.getAttribute('data-k'), G=ftGroups(S.farmId), L2=k?G.filter(function(o){ return o.key===k; }):ftSelList(S.farmId); if(L2.length) bqStart(L2, !(isOffice() || S.isMgr)); }
 });
 document.addEventListener('toggle',function(e){ if(e.target && e.target.id==='bnStn') BN.stnOpen=e.target.open; }, true);
+
+Object.assign(ES, { 'Maintenance':'Mantenimiento','Harvester off-season checklist':'Lista de mantenimiento de la cosechadora' });
+/* ---------- 2026-12-30.13: Tools > Maintenance: the harvester off-season checklist. Each farm has its own machines, checks and parts, in one
+   document per farm (tools/maint-<farm>), a key per check, so two people marking at once do not overwrite each other. A new list starts each
+   December for the next harvest; the old ones stay. Marks wait on the phone when there is no signal. The site owner's group only. ---------- */
+var MT={ farm:'', d:{}, loaded:false, busy:false, view:'list', m:'', sec:'check', f:'all', open:{}, note:'', season:0, mgr:null, q:{}, qok:false, last:0, err:'', sending:false };
+function mtL(en,es){ return LANG==='es' && es ? es : en; }
+var MT_ST={ ok:['OK','Bien'], fix:['Needs work','Necesita trabajo'], ord:['Parts ordered','Piezas pedidas'], done:['Fixed','Arreglado'], na:['N/A','No aplica'] };
+/* the harvesters whose model is known; the rest are picked once on the machine's page */
+var MT_DEF={ fmuunnes0rqzl:{ A:{ name:'Harvester A (09)', model:'3520', drive:'track' }, B12:{ name:'Harvester B12 (12)', model:'3520', drive:'track' } } };
+/* id | area | English | Spanish | the parts to look at, each marked by itself (saved as id.1, id.2 ...: add new ones at the end) | only for: t tracks, w wheels, b12 */
+var MT_AREAS={ f:['Front end','Frente'], b:['Basecutter','Cortador base'], r:['Feed rollers','Rodillos alimentadores'], c:['Chopper','Picador'], x:['Extractors','Extractores'], e:['Elevator','Elevador'], h:['Hydraulics','Hidráulica'], g:['Engine','Motor'], o:['Cooling','Enfriamiento'], d:['Drive and frame','Transmisión y chasis'], l:['Electrical','Eléctrico'], y:['Yield monitor','Monitor de rendimiento'], a:['Cab and safety','Cabina y seguridad'], t:['Storage','Almacenaje'], z:['Before first field','Antes del primer campo'] };
+var MT_CHECKS=[
+["f1","f","Crop divider scrolls","Sinfines divisores",[["Flighting wear","Desgaste de la espiral"],["Bent tubes","Tubos doblados"],["Bearings","Baleros"],["Motor leaks","Fugas del motor"]]],
+["f2","f","Crop divider shoes and linkage","Zapatas y varillaje",[["Shoes: worn thin","Zapatas gastadas"],["Floating linkage moves free","Varillaje flotante se mueve libre"],["Pins and bushings: slop","Pernos y bujes: juego"]]],
+["f3","f","Side knives, if equipped","Cuchillas laterales, si tiene",[["Blades","Cuchillas"],["Bearings","Baleros"],["Motors","Motores"]]],
+["f4","f","Topper","Despuntador",[["Blades","Cuchillas"],["Drum","Tambor"],["Bearings","Baleros"],["Motor","Motor"],["Arms and pins","Brazos y pernos"],["Hoses","Mangueras"]]],
+["f5","f","Knockdown and fin rollers","Rodillo tumbador y de aletas",[["Paddles and fins","Paletas y aletas"],["Bearings","Baleros"],["Motors","Motores"],["Cracked welds","Soldaduras rajadas"]]],
+["b1","b","Blades and bolts","Cuchillas y tornillos",[["Blades: replace as full sets","Cuchillas: cambie el juego completo"],["Bolts and nuts","Tornillos y tuercas"]]],
+["b2","b","Discs","Discos",[["Cracks","Rajaduras"],["Bent","Doblados"],["Bolt holes worn","Agujeros gastados"],["Edge wear","Desgaste del borde"]]],
+["b3","b","Legs and spindles","Patas y ejes",[["Play in the leg","Juego en la pata"],["Bent shaft","Eje doblado"],["Lifting paddles worn","Paletas gastadas"]]],
+["b4","b","Basecutter gearbox","Caja del cortador base",[["Seals","Sellos"],["Bearing play","Juego de baleros"],["Timing","Sincronización"],["Metal in the old oil","Metal en el aceite viejo"],["Oil changed","Aceite cambiado"]]],
+["b5","b","Height control","Control de altura",[["Lift cylinders: leaks","Cilindros: fugas"],["Pins","Pernos"],["Sensors","Sensores"]]],
+["r1","r","Butt lifter and rollers","Levantador y rodillos",[["Butt lifter paddles","Paletas del levantador"],["Top roller paddles","Paletas de rodillos superiores"],["Bottom roller paddles","Paletas de rodillos inferiores"],["Cracks","Rajaduras"],["Wrapped trash","Basura enredada"]]],
+["r2","r","Roller bearings and drives","Baleros y mandos de rodillos",[["Bearings: play or heat marks","Baleros: juego o marcas de calor"],["Shafts","Ejes"],["Splines and couplings","Estrías y coples"]]],
+["r3","r","Floating roller arms","Brazos flotantes",[["Move freely","Se mueven libres"],["Pivots: slop","Pivotes: juego"],["Stops","Topes"]]],
+["r4","r","Roller motors and hoses","Motores y mangueras de rodillos",[["Motor leaks","Fugas de motores"],["Hoses: rubbed or wet","Mangueras: rozadas o mojadas"]]],
+["r5","r","Throat metal","Metal de la garganta",[["Floor: thin or holed","Piso: delgado o con agujeros"],["Side plates: thin or holed","Lados: delgados o con agujeros"]]],
+["c1","c","Chopper blades","Cuchillas del picador",[["Edge and chips","Filo y astillas"],["Clamp bars","Barras de sujeción"],["Blade bolts","Tornillos"],["Kicker plates","Placas expulsoras"]]],
+["c2","c","Chopper drums","Tambores del picador",[["Cracks","Rajaduras"],["Blade seats","Asientos de cuchilla"],["Blade contact, full length","Contacto de cuchillas en todo el largo"],["Timing","Sincronización"]]],
+["c3","c","Drum bearings and seals","Baleros y sellos de tambor",[["Bearing play","Juego de baleros"],["Heat marks","Marcas de calor"],["Seal leaks","Fugas de sellos"]]],
+["c4","c","Chopper gearbox","Caja del picador",[["Seals","Sellos"],["Gear play","Juego de engranes"],["Metal in the old oil","Metal en el aceite viejo"],["Oil changed","Aceite cambiado"]]],
+["c5","c","Chopper motors and hoses","Motores y mangueras del picador",[["Motor leaks","Fugas de motores"],["Couplings","Coples"],["Hoses","Mangueras"]]],
+["c6","c","Flywheel clutch","Embrague del volante",[["Slip","Deslizamiento"],["Nut","Tuerca"],["Disc wear","Desgaste del disco"]]],
+["x1","x","Primary fan blades","Aspas del primario",[["Wear","Desgaste"],["Cracks","Rajaduras"],["Bolts","Tornillos"]]],
+["x2","x","Primary fan hub and motor","Masa y motor del primario",[["Hub and shaft","Masa y eje"],["Bearings: play","Baleros: juego"],["Motor leaks","Fugas del motor"]]],
+["x3","x","Primary hood","Capucha del primario",[["Wear ring and liners: thin spots","Anillo y forros: partes delgadas"],["Blade clearance","Claro de las aspas"],["Hood turns both ways","Gira en los dos sentidos"],["Hood chain","Cadena de la capucha"]]],
+["x4","x","Secondary fan","Extractor secundario",[["Blades","Aspas"],["Hub and bearings","Masa y baleros"],["Motor leaks","Fugas del motor"],["Hood","Capucha"]]],
+["e1","e","Elevator chain","Cadena del elevador",[["Stretch","Estirada"],["Stiff or worn links","Eslabones duros o gastados"],["Pins and rollers","Pernos y rodillos"]]],
+["e2","e","Slats","Tablillas",[["Bent or cracked","Dobladas o rajadas"],["Worn edges","Bordes gastados"],["Loose bolts","Tornillos flojos"],["Moved to the next link","Movidas al siguiente eslabón"]]],
+["e3","e","Sprockets and shafts","Catarinas y ejes",[["Sprocket teeth: hooked","Dientes de catarina gastados"],["Top shaft and bearings","Eje superior y baleros"],["Bottom shaft and bearings","Eje inferior y baleros"]]],
+["e4","e","Floor and sides","Piso y lados",[["Floor plates","Placas del piso"],["Wear strips","Tiras de desgaste"],["Side walls","Lados"]]],
+["e5","e","Chain tension","Tensión de la cadena",[["Left side set","Lado izquierdo ajustado"],["Right side set, same as left","Lado derecho ajustado, igual al izquierdo"]]],
+["e6","e","Swing table","Mesa de giro",[["Table: slop or cracks","Mesa: juego o rajaduras"],["Swing cylinders: leaks","Cilindros de giro: fugas"],["Pins and bushings","Pernos y bujes"]]],
+["e7","e","Bin flap and elevator motors","Compuerta y motores del elevador",[["Bin flap opens and closes","Compuerta abre y cierra"],["Elevator runs both ways","Elevador trabaja en los dos sentidos"],["Motor leaks","Fugas de motores"]]],
+["h1","h","Hoses","Mangueras",[["Rubbed or cracked","Rozadas o rajadas"],["Wet fittings","Conexiones mojadas"],["Clamps and guards","Abrazaderas y protecciones"]]],
+["h2","h","Oil samples","Muestras de aceite",[["Hydraulic tank","Tanque hidráulico"],["Basecutter gearbox","Caja del cortador base"],["Chopper gearbox","Caja del picador"],["Pump drive gearbox","Caja de bombas"]]],
+["h3","h","Hydraulic filters and oil","Filtros y aceite hidráulico",[["Filters changed","Filtros cambiados"],["Breather","Respiradero"],["Tank oil: changed or sample good","Aceite del tanque: cambiado o muestra buena"]]],
+["h4","h","Pump drive gearbox","Caja de bombas",[["Oil changed","Aceite cambiado"],["Seals","Sellos"],["Pump mounts and leaks","Montajes y fugas de bombas"]]],
+["h5","h","Pressure tests, write them in the note","Pruebas de presión, anote en la nota",[["Basecutter","Cortador base"],["Chopper","Picador"],["Elevator","Elevador"],["Feed rollers","Rodillos"],["Primary fan","Extractor primario"],["Steering","Dirección"]]],
+["h6","h","Accumulator charge, dry nitrogen only","Carga de acumuladores, solo nitrógeno seco",[["Basecutter","Cortador base"],["Crop divider","Divisor"],["Topper","Despuntador"],["Elevator","Elevador"]]],
+["g1","g","Engine oil","Aceite del motor",[["Oil sample pulled","Muestra tomada"],["Oil changed","Aceite cambiado"],["Filter changed","Filtro cambiado"]]],
+["g2","g","Fuel","Combustible",[["Primary filter","Filtro primario"],["Final filter","Filtro final"],["Water drained from the tank","Agua drenada del tanque"],["Separator drained","Separador drenado"]]],
+["g3","g","Air intake","Entrada de aire",[["Primary filter","Filtro primario"],["Secondary filter","Filtro secundario"],["Hoses and clamps","Mangueras y abrazaderas"],["Dust tracks inside","Rastros de polvo adentro"]]],
+["g4","g","Belts","Bandas",[["Belts","Bandas"],["Tensioners","Tensores"],["Idlers","Poleas"]]],
+["g5","g","Exhaust and mounts","Escape y soportes",[["Exhaust leaks","Fugas de escape"],["Turbo","Turbo"],["Engine mounts","Soportes del motor"],["Loose bolts","Tornillos flojos"]]],
+["o1","o","Coolers, cleaned through the cores","Enfriadores, limpios a través del panal",[["Radiator","Radiador"],["Hydraulic oil cooler","Enfriador de aceite"],["Charge air cooler","Enfriador de aire"],["A/C condenser","Condensador"]]],
+["o2","o","Cooling fan","Ventilador",[["Fan blades","Aspas"],["Fan motor","Motor"],["Screens and shrouds","Mallas y cubiertas"]]],
+["o3","o","Coolant","Refrigerante",[["Level","Nivel"],["Strength","Mezcla"],["Hoses and clamps","Mangueras y abrazaderas"],["Pressure test, if losing coolant","Prueba de presión, si pierde"]]],
+["d1","d","Wheels","Ruedas",[["Tires","Llantas"],["Rims","Rines"],["Lug nuts","Tuercas"],["Wheel bearings","Baleros"],["Front toe-in","Alineación delantera"]],"w"],
+["d2","d","Tracks","Orugas",[["Chain","Cadena"],["Pads and bolts","Zapatas y tornillos"],["Track rollers","Rodillos inferiores"],["Carrier rollers","Rodillos superiores"],["Idlers","Ruedas guía"],["Sprockets","Catarinas"],["Tension, left","Tensión, izquierda"],["Tension, right","Tensión, derecha"],["Rear axle bearings greased","Baleros del eje trasero engrasados"]],"t"],
+["d3","d","Final drives","Mandos finales",[["Left: leaks","Izquierdo: fugas"],["Right: leaks","Derecho: fugas"],["Metal in the old oil","Metal en el aceite viejo"],["Oil changed, both","Aceite cambiado, los dos"]]],
+["d4","d","Steering and suspension","Dirección y suspensión",[["Cylinders: leaks","Cilindros: fugas"],["Pins and bushings","Pernos y bujes"]]],
+["d5","d","Frame","Bastidor",[["Main frame welds","Soldaduras del bastidor"],["Basecutter and roller mounts","Montajes del cortador y rodillos"],["Elevator mounts","Montajes del elevador"]]],
+["l1","l","Batteries","Baterías",[["Load test","Prueba de carga"],["Terminals clean","Terminales limpias"],["Kept charged","Se mantienen cargadas"]]],
+["l2","l","Wiring harnesses","Arneses",[["Rubbed spots","Roces"],["Rodent damage","Daño de ratas"],["Wet or green connectors","Conectores mojados o verdes"],["Grounds","Tierras"]]],
+["l3","l","Stored codes","Códigos guardados",[["Written in the note","Anotados en la nota"],["Cleared","Borrados"],["None came back","Ninguno regresó"]]],
+["l4","l","Cold-start steering code","Código de dirección en frío",[["Steering controller wiring","Cables del controlador"],["Grounds","Tierras"],["CAN connectors","Conectores CAN"],["Cold start with no code","Arranque en frío sin código"]],"b12"],
+["l5","l","Lights and horn","Luces y bocina",[["Work and road lights","Luces de trabajo y camino"],["Beacon","Torreta"],["Cameras","Cámaras"],["Wipers","Limpiaparabrisas"],["Horn","Bocina"]]],
+["y1","y","Season data saved","Datos de la temporada guardados",[["SD card copied","Tarjeta SD copiada"],["Firmware version written down","Versión de firmware anotada"],["Settings written down","Ajustes anotados"],["Cal numbers written down","Calibración anotada"]]],
+["y2","y","Sensors","Sensores",[["Pressure sensors","Sensores de presión"],["Axiomatic modules","Módulos Axiomatic"],["Cables: rubbing or water","Cables: roces o agua"],["Plugs tight","Enchufes firmes"]]],
+["y3","y","Stored for the off season","Guardado para fuera de temporada",[["GPS receiver","Receptor GPS"],["Antennas","Antenas"],["Displays","Pantallas"]]],
+["a1","a","Cab air","Aire de la cabina",[["A/C cools","El aire enfría"],["Heater","Calefacción"],["Cab filters","Filtros de cabina"],["Door and window seals","Sellos de puerta y ventana"]]],
+["a2","a","Operator safety","Seguridad del operador",[["Seat","Asiento"],["Belt","Cinturón"],["Seat switch","Interruptor del asiento"],["Emergency stop","Paro de emergencia"]]],
+["a3","a","Guards and steps","Guardas y escalones",[["Guards","Guardas"],["Steps and rails","Escalones y barandales"],["Decals","Calcomanías"]]],
+["a4","a","Fire extinguishers","Extintores",[["Charged","Cargados"],["In date","Vigentes"]]],
+["t1","t","Fuel and bare metal","Combustible y metal descubierto",[["Tank filled","Tanque lleno"],["Fuel treated","Combustible tratado"],["Cylinder rods coated","Vástagos cubiertos"],["Bright metal coated","Metal descubierto cubierto"]]],
+["t2","t","Parked","Estacionada",[["Under a roof","Bajo techo"],["Openings blocked from rodents and birds","Entradas tapadas a ratas y pájaros"],["Monthly start-up set","Arranque mensual programado"]]],
+["z1","z","Ready to run","Lista para trabajar",[["All levels","Todos los niveles"],["Everything greased","Todo engrasado"],["Bolts on new parts re-torqued","Tornillos de piezas nuevas reapretados"]]],
+["z2","z","Test run, people clear","Prueba, sin gente cerca",[["Every function at idle","Cada función en mínimo"],["Every function at full speed","Cada función a toda velocidad"],["No odd noise or shaking","Sin ruidos ni vibración"],["No leaks","Sin fugas"]]],
+["z3","z","Heat after 30 minutes","Calor después de 30 minutos",[["Motors","Motores"],["Gearboxes","Cajas"],["Bearings","Baleros"]]],
+["z4","z","Yield monitor check","Revisión del monitor",[["Reads all sensors","Lee todos los sensores"],["GPS","GPS"],["Fields loaded","Campos cargados"],["Settings and cal same as last season","Ajustes y calibración iguales a la temporada pasada"]]],
+["z5","z","Spares on the truck","Repuestos en la camioneta",[["Basecutter blades and bolts","Cuchillas y tornillos del cortador"],["Chopper blades and bolts","Cuchillas y tornillos del picador"],["Slats and chain links","Tablillas y eslabones"],["Hoses","Mangueras"],["Filters","Filtros"]]]
+];
+/* the number that goes with a check, shown right under it */
+var MT_HINT={ '3520':{
+ b1:['Disc bolts 80 lb-ft','Tornillos del disco 80 lb-ft'], b4:['85W-140 GL-5, 2.37 gal'], c1:['Blade bolts 220 lb-ft with anti-seize. Kicker plates 115','Tornillos de cuchilla 220 lb-ft con antiaferrante. Placas 115'], c2:['Upper blade leads and lightly touches the lower along its full length','La cuchilla superior va adelante y toca apenas la inferior en todo su largo'], c4:['85W-140 GL-5, 2.9 gal'], c6:['Slip 1/8 to 1/4 turn after about 650 ft of cutting. The manual gives two nut torques: ask the dealer','Deslizamiento de 1/8 a 1/4 de vuelta después de unos 650 pies. El manual da dos torques de la tuerca: pregunte al distribuidor'],
+ f4:['Blade bolts 26 lb-ft, serrated side up','Tornillos 26 lb-ft, lado dentado hacia arriba'], x1:['All 4 as a set. Hub screws 125 lb-ft, carriage bolts 100, Loctite 271','Las 4 juntas. Tornillos de masa 125 lb-ft, de carruaje 100, Loctite 271'], e1:['Replace chain and sprockets together','Cambie cadena y catarinas juntas'], e2:['Every 500 hours, move every slat to the next link. Raised edges forward','Cada 500 horas, mueva cada tablilla al siguiente eslabón. Bordes levantados hacia adelante'], e5:['Rollers first touch the wear strip 12 in. up from the bottom. Gap underneath 1 in.','Los rodillos tocan la tira a 12 pulg. desde abajo. Claro por debajo 1 pulg.'],
+ h3:['3 filter elements. 10W-30 heavy-duty engine oil, 105 gal','3 elementos. Aceite de motor 10W-30 de trabajo pesado, 105 gal'], h4:['85W-140 GL-5, 1.87 gal'], h5:['Control valve inlet relief 2,600 psi, steering relief 2,500','Alivio de válvula de control 2,600 psi, dirección 2,500'], h6:['Basecutter 400 psi, crop divider 200, topper 950, elevator 1,200','Cortador base 400 psi, divisor 200, despuntador 950, elevador 1,200'],
+ g1:['15W-40, 7.8 gal'], g2:['Change both together. Drain them first: the fuel can be under high pressure. Do not pre-fill','Cambie los dos juntos. Drénelos primero: puede haber alta presión. No los llene antes'], g3:['Primary yearly or after 6 cleanings. Secondary every 2nd or 3rd primary, never cleaned','Primario cada año o tras 6 limpiezas. Secundario cada 2 o 3 primarios, nunca se limpia'], o3:['50/50 COOL-GARD II, 18.4 gal. Radiator test 18 psi, cap 15','50/50 COOL-GARD II, 18.4 gal. Prueba de radiador 18 psi, tapa 15'],
+ d1:['Toe-in 0 to 1/4 in. Front wheel bolts 170 lb-ft','Alineación 0 a 1/4 pulg. Tornillos delanteros 170 lb-ft'], d2:['Tension 1-1/4 to 1-1/2 in. between chain and frame. Track rollers worn out at 7.38 in., carrier rollers at 5.74','Tensión 1-1/4 a 1-1/2 pulg. entre cadena y bastidor. Rodillos gastados a 7.38 pulg., superiores a 5.74'], d3:['80W-140 synthetic GL-5, 1.1 gal each','80W-140 sintético GL-5, 1.1 gal cada uno'], z2:['After fan blade work: start at 100 to 200 rpm, add 100 each half minute, everyone 300 ft away','Después de trabajar en aspas: empiece a 100-200 rpm, suba 100 cada medio minuto, gente a 300 pies'] },
+ '570':{ b4:['85W-140 GL-5, 1.85 gal'], c4:['85W-140 GL-5, 3.4 gal'], h3:['Filter CB01505351 every 1,500 h. Torq-Gard, 107 gal','Filtro CB01505351 cada 1,500 h. Torq-Gard, 107 gal'], h4:['85W-140 GL-5, 1.87 gal'], g1:['Filter DZ101884 every 500 h. Plus-50 II, 8.8 gal','Filtro DZ101884 cada 500 h. Plus-50 II, 8.8 gal'], g2:['Every 500 h or on a code. Part numbers under Specs','Cada 500 h o con un código. Números en Datos'], g3:['HXE11090 every 500 h. Safety HXE11091 every 1,500 h','HXE11090 cada 500 h. Seguridad HXE11091 cada 1,500 h'], o3:['Cool-Gard II, about 18.4 gal','Cool-Gard II, unos 18.4 gal'], d3:['80W-140 synthetic GL-5, 0.8 gal','80W-140 sintético GL-5, 0.8 gal'], a1:['Recirculating L214634, fresh air RE284091, every 250 h','Recirculación L214634, aire fresco RE284091, cada 250 h'] } };
+/* group rows: [group, Spanish]. Others: [item, Spanish, value, Spanish value or 0, note, Spanish note, t|w] */
+var MT_SPEC={ '3520':{ src:['John Deere repair manual TM100419 (2013). Fill amounts are approximate. Most service hours are in the Operator\'s Manual.','Manual John Deere TM100419 (2013). Cantidades aproximadas. Las horas de servicio están en el manual del operador.'], rows:[
+ ['Ask the dealer first: the manual gives two numbers','Pregunte primero al distribuidor: el manual da dos números'],
+ ['Chopper flywheel nut','Tuerca del volante del picador','275 or 450 lb-ft','275 o 450 lb-ft','PDF pages 30 and 611. Too tight ruins the chopper','Páginas 30 y 611. Muy apretada daña el picador'],
+ ['Final drive mounting bolts','Tornillos del mando final','475 N·m or 390 lb-ft','475 N·m o 390 lb-ft','Page 30. 475 N·m is about 350 lb-ft','Página 30. 475 N·m son unas 350 lb-ft'],
+ ['Rear wheel bolts','Tornillos de rueda trasera','280 or 390 lb-ft','280 o 390 lb-ft','Pages 30 and 239','Páginas 30 y 239','w'],
+ ['Fluids','Fluidos'],
+ ['Engine oil','Aceite de motor','15W-40, 7.8 gal'],['Hydraulic tank','Tanque hidráulico','10W-30 engine oil, 105 gal','Aceite de motor 10W-30, 105 gal'],['Coolant','Refrigerante','50/50 COOL-GARD II, 18.4 gal'],['Basecutter gearbox','Caja del cortador base','85W-140 GL-5, 2.37 gal'],['Chopper gearbox','Caja del picador','85W-140 GL-5, 2.9 gal'],['Pump drive gearbox','Caja de bombas','85W-140 GL-5, 1.87 gal'],['Final drive, each','Mando final, cada uno','80W-140 synthetic, 1.1 gal','80W-140 sintético, 1.1 gal'],['Fuel tank','Tanque de combustible','150 gal'],['A/C','Aire acondicionado','R-134a, 7.5 lb'],
+ ['Pressures','Presiones'],
+ ['Control valve inlet relief','Alivio de válvula de control','2,600 psi'],['Steering relief','Alivio de dirección','2,500 psi'],['Basecutter accumulator','Acumulador cortador base','400 psi'],['Crop divider accumulator','Acumulador divisor','200 psi'],['Topper accumulator','Acumulador despuntador','950 psi'],['Elevator accumulator','Acumulador elevador','1,200 psi'],['Radiator and cap test','Prueba de radiador y tapa','18 and 15 psi','18 y 15 psi'],['Engine oil, hot','Aceite de motor, caliente','42 psi, 20 at low idle','42 psi, 20 en mínimo'],
+ ['Bolt torque','Torque de tornillos'],
+ ['Chopper blades','Cuchillas del picador','220 lb-ft',0,'Anti-seize','Antiaferrante'],['Chopper kicker plates','Placas del picador','115 lb-ft'],['Chopper gear to drum adapter','Engrane al tambor del picador','315 lb-ft',0,'Araldite'],['Basecutter discs','Discos del cortador base','80 lb-ft'],['Basecutter mounting','Montaje del cortador base','180 lb-ft',0,'Araldite'],['Topper blades','Cuchillas del despuntador','26 lb-ft'],['Feed roller motors','Motores de rodillos','80 lb-ft',0,'Araldite'],['Primary fan hub screws','Tornillos de masa, primario','125 lb-ft',0,'Loctite 271'],['Primary fan carriage bolts','Tornillos de aspa, primario','100 lb-ft',0,'Loctite 271'],['Primary fan motor shaft nut','Tuerca del eje, primario','400 lb-ft'],
+ ['Front wheel bolts','Tornillos de rueda delantera','170 lb-ft',0,'Anti-seize','Antiaferrante','w'],
+ ['Track shoes','Zapatas de oruga','300 lb-ft',0,'Loctite 271',0,'t'],['Track rollers','Rodillos de oruga','250 lb-ft',0,'Loctite 271',0,'t'],['Track guides','Guías de oruga','175 lb-ft',0,'Loctite 271',0,'t'],['Track top idler roller','Rodillo superior de oruga','90 lb-ft',0,'Loctite 271',0,'t'],['Track sprockets','Catarinas de oruga','200 lb-ft (L&S), 390 (BNA)',0,'Find out which make you have first','Vea primero qué marca tiene','t'],['Track rear axle inner nut','Tuerca interior del eje trasero','600 lb-ft',0,'Service the rear axle every 250 h','Servicio al eje trasero cada 250 h','t'] ]},
+ '570':{ src:['John Deere CH570 parts guide (May 2023). Match part numbers to the serial number before ordering. Torques and pressures are not in it: use the 570 manual, not the 3520 numbers.','Guía John Deere CH570 (mayo 2023). Confirme los números con la serie antes de pedir. No trae torques ni presiones: use el manual de la 570, no los números de la 3520.'], rows:[
+ ['Fluids','Fluidos'],
+ ['Engine oil','Aceite de motor','Plus-50 II, 8.8 gal'],['Hydraulic tank','Tanque hidráulico','Torq-Gard, 107 gal'],['Coolant','Refrigerante','Cool-Gard II, 18.4 gal'],['Basecutter gearbox','Caja del cortador base','85W-140 GL-5, 1.85 gal'],['Chopper gearbox','Caja del picador','85W-140 GL-5, 3.4 gal'],['Pump drive gearbox','Caja de bombas','85W-140 GL-5, 1.87 gal'],['Final drive','Mando final','80W-140 synthetic, 0.8 gal','80W-140 sintético, 0.8 gal'] ]} };
+/* filters: [key, English, Spanish, part number, how many, note, Spanish note, x = not in "All filters"]. The farm can type its own number over any of these
+   (n:<machine>:<key>), and it stays from year to year. */
+var MT_FILT={ '3520':[
+ ['oil','Engine oil filter','Filtro de aceite','RE509672',1],['fuel1','Primary fuel filter','Filtro primario de combustible','',1],['fuel2','Final fuel filter','Filtro final de combustible','',1],['air1','Primary air filter','Filtro primario de aire','',1],['air2','Secondary air filter','Filtro secundario de aire','',1,'Every 2nd or 3rd primary','Cada 2 o 3 primarios'],['hyd','Hydraulic filter','Filtro hidráulico','CB01505351',3,'3 on the machine','3 en la máquina'],['cab1','Cab fresh air filter','Filtro de aire fresco de cabina','',1],['cab2','Cab recirculating filter','Filtro de recirculación de cabina','',1],['br','Hydraulic breather','Respiradero hidráulico','',1,'','','x'] ],
+ '570':[
+ ['oil','Engine oil filter','Filtro de aceite','DZ101884',1,'First 100 h, then every 500 h','Primeras 100 h, luego cada 500 h'],['fuel','Fuel filter','Filtro de combustible','RE525523',1,'500 h or on a code','500 h o con un código','x'],['fuel1','Primary fuel (Final Tier 4)','Combustible primario (Final Tier 4)','RE539465',1,'500 h or on a code','500 h o con un código','x'],['fuel2','Secondary fuel (Final Tier 4)','Combustible secundario (Final Tier 4)','DZ112918',1,'500 h or on a code','500 h o con un código','x'],['pre3','Fuel pre-filter (Tier 3)','Prefiltro (Tier 3)','AT365869',1,'1,000 h or on a code','1,000 h o con un código','x'],['pre4','Fuel pre-filter (Final Tier 4)','Prefiltro (Final Tier 4)','R502778',1,'1,000 h or on a code','1,000 h o con un código','x'],['air1','Primary air filter','Filtro primario de aire','HXE11090',1,'500 h','500 h'],['air2','Air safety filter','Filtro de aire de seguridad','HXE11091',1,'1,500 h','1,500 h','x'],['hyd','Hydraulic filter','Filtro hidráulico','CB01505351',1,'1,500 h. Count them on the machine','1,500 h. Cuéntelos en la máquina'],['cab2','Cab recirculating filter','Filtro de recirculación de cabina','L214634',1,'250 h','250 h'],['cab1','Cab fresh air filter','Filtro de aire fresco de cabina','RE284091',1,'250 h','250 h'],['br','Breather','Respiradero','H216169',1,'Clean every 250 h','Limpie cada 250 h','x'] ],
+ '':[
+ ['oil','Engine oil filter','Filtro de aceite','',1],['fuel1','Primary fuel filter','Filtro primario de combustible','',1],['fuel2','Final fuel filter','Filtro final de combustible','',1],['air1','Primary air filter','Filtro primario de aire','',1],['air2','Secondary air filter','Filtro secundario de aire','',1],['hyd','Hydraulic filter','Filtro hidráulico','',1],['cab1','Cab fresh air filter','Filtro de aire fresco de cabina','',1],['cab2','Cab recirculating filter','Filtro de recirculación de cabina','',1] ] };
+/* quick add: [key, English, Spanish, t|w] */
+var MT_QUICK={ wear:[['bcb','Basecutter blades','Cuchillas cortador base'],['bcn','Basecutter bolts','Tornillos cortador base'],['chb','Chopper blades','Cuchillas picador'],['chn','Chopper blade bolts','Tornillos picador'],['tpb','Topper blades','Cuchillas despuntador'],['skb','Side knife blades','Cuchillas laterales'],['pfb','Primary fan blades','Aspas primario'],['sfb','Secondary fan blades','Aspas secundario'],['ech','Elevator chain','Cadena elevador'],['esl','Elevator slats','Tablillas'],['esb','Slat bolts','Tornillos de tablilla'],['esp','Elevator sprockets','Catarinas elevador'],['ews','Elevator wear strips','Tiras de desgaste'],['brg','Bearing','Balero'],['sea','Seal','Sello'],['hos','Hydraulic hose','Manguera hidráulica'],['blt','Belt','Banda'],['trp','Track pads','Zapatas de oruga','t'],['trr','Track roller','Rodillo de oruga','t'],['trb','Track pad bolts','Tornillos de zapata','t'],['tir','Tire','Llanta','w']],
+ oil:[['oe','Engine oil','Aceite de motor'],['oh','Hydraulic oil','Aceite hidráulico'],['og1','Gear oil 85W-140','Aceite de engranes 85W-140'],['og2','Gear oil 80W-140','Aceite de engranes 80W-140'],['oc','Coolant','Refrigerante'],['ogr','Grease','Grasa'],['on','Dry nitrogen','Nitrógeno seco']] };
+var MT_PST={ need:['Need','Falta'], ord:['Ordered','Pedida'], here:['Here','Llegó'] };
+function mtSeasonNow(){ var d=new Date(); return d.getFullYear()+(d.getMonth()===11?1:0); }
+function mtQload(){ if(MT.qok) return; MT.qok=true; try{ MT.q=JSON.parse(lsGet('cane-truck-log:maintq')||'{}')||{}; }catch(e){ MT.q={}; } }
+function mtQsave(){ lsSet('cane-truck-log:maintq', JSON.stringify(MT.q)); }
+function mtGet(k){ var q=MT.q[MT.farm]; return q && Object.prototype.hasOwnProperty.call(q,k) ? q[k] : MT.d[k]; }
+function mtKeys(pre){ var o={}; [MT.d, MT.q[MT.farm]||{}].forEach(function(x){ Object.keys(x).forEach(function(k){ if(k.indexOf(pre)===0) o[k]=1; }); }); return Object.keys(o); }
+function mtPutAll(o){ mtQload(); Object.assign(MT.q[MT.farm]=MT.q[MT.farm]||{}, o); mtQsave();
+  if(MT.quiet){ setTimeout(function(){ mtRender(); mtFlush(); },400); return; }   /* a typed note: do not redraw under the finger tapping the next button */
+  mtRender(true); mtFlush(); }
+function mtPut(k,v){ var o={}; o[k]=v; mtPutAll(o); }
+/* send what is waiting; a mark changed again while it was being sent stays in line */
+async function mtFlush(){
+  if(MT.sending || !S.authed || S.pending || !mtAllowed()) return; mtQload(); MT.sending=true;
+  try{ var fs=Object.keys(MT.q);
+    for(var i=0;i<fs.length;i++){ var f=fs[i], q=MT.q[f], p=Object.assign({},q); if(!Object.keys(p).length){ delete MT.q[f]; continue; } if(!farmById(f)) continue;
+      try{ await dref('tools/maint-'+f).update(p); }
+      catch(e){ if(e && e.message==='missing') await dref('tools/maint-'+f).set(p); else throw e; }
+      if(MT.farm===f) MT.d=Object.assign({},MT.d,p);
+      Object.keys(p).forEach(function(k){ if(q[k]===p[k]) delete q[k]; }); if(!Object.keys(q).length) delete MT.q[f]; }
+    MT.err='';
+  }catch(e){ MT.err=(e && e.code==='denied')?'denied':'wait'; }
+  MT.sending=false; mtQsave(); mtRender();
+}
+function mtAllowed(){ return !!S.home && (S.isAdmin || (S.isMgr && MT.mgr===true)); }
+/* a manager sees Maintenance once the database lets managers save it (maintenance.sql); asked once, with an empty change */
+function mtProbe(){ if(MT.mgr!==null || !S.isMgr || !S.home || !S.crewFarm) return; MT.mgr=false; rpc('db_update',{ p_path:'tools/maint-'+S.crewFarm, p_patch:{} }).then(function(){ MT.mgr=true; schedule(); }).catch(function(e){ if(e && e.message==='missing'){ MT.mgr=true; schedule(); } else if(e && e.code==='offline') MT.mgr=null; }); }
+async function mtLoad(){ if(MT.busy || !S.farmId) return; MT.busy=true; var f=S.farmId; MT.last=Date.now();
+  try{ var r=docs(await col('tools').get()).filter(function(x){ return x.id==='maint-'+f; })[0]||{}; if(f===MT.farm){ MT.d=r; MT.loaded=true; if(MT.err==='load') MT.err=''; } }catch(e){ if(f===MT.farm && !MT.loaded) MT.err='load'; }
+  MT.busy=false; if(f!==S.farmId){ mtShow(); return; } mtRender(); }
+function mtShow(){ mtQload(); if(MT.farm!==S.farmId){ MT.farm=S.farmId; MT.d={}; MT.loaded=false; MT.err=''; MT.view='list'; MT.m=''; MT.note=''; MT.season=0; } if(!MT.loaded && !MT.busy && Date.now()-MT.last>1500) mtLoad(); mtRender(); }
+setInterval(function(){ if(document.hidden || !S.authed || S.pending) return; mtQload(); if(Object.keys(MT.q).length) mtFlush(); if(S.tab==='tools' && S.tool==='maint' && mtAllowed() && Date.now()-MT.last>9000) mtLoad(); }, 5000);
+function mtId(n){ return 'h_'+String(n).trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
+function mtMachines(){ var o=[], seen={}, def=MT_DEF[MT.farm]||{};
+  harvOf(MT.farm).forEach(function(n){ var id=mtId(n), r=mtGet('m:'+id)||{}; if(seen[id]) return; seen[id]=1; if(r.gone) return; o.push(Object.assign({ id:id, name:/^harvester/i.test(n)?n:'Harvester '+n, model:'', drive:'', b12:MT.farm==='fmuunnes0rqzl' && n==='B12' }, def[n]||{}, r)); });
+  mtKeys('m:').forEach(function(k){ var id=k.slice(2), r=mtGet(k); if(seen[id] || !r || r.gone || !r.name) return; o.push(Object.assign({ id:id, model:'', drive:'' }, r)); });
+  return o; }
+function mtMach(){ return mtMachines().filter(function(m){ return m.id===MT.m; })[0]||null; }
+function mtSea(){ return MT.season||mtSeasonNow(); }
+function mtKey(m,c){ return 'c:'+mtSea()+':'+m.id+':'+c; }
+function mtChecks(m){ return MT_CHECKS.filter(function(c){ var o=c[5]; return !o || (o==='t' && m.drive!=='wheel') || (o==='w' && m.drive!=='track') || (o==='b12' && m.b12); }); }
+function mtItems(m){ var o=[]; mtChecks(m).forEach(function(c){ c[4].forEach(function(p,i){ o.push([c[0]+'.'+(i+1),c[1],p[0],p[1]]); }); }); return o; }
+function mtCount(m){ var r={ n:0, done:0, fix:0, parts:0 }; mtItems(m).forEach(function(c){ var v=mtGet(mtKey(m,c[0])), s=v&&v.s; r.n++; if(s) r.done++; if(s==='fix'||s==='ord') r.fix++; }); mtParts(m).forEach(function(p){ if(p.st!=='here') r.parts++; }); return r; }
+function mtParts(m){ return mtKeys('p:').map(function(k){ return Object.assign({ key:k }, mtGet(k)); }).filter(function(p){ return p.m===m.id && !p.gone && p.y===mtSea(); }).sort(function(a,b){ return (a.at||0)-(b.at||0); }); }
+function mtModel(m){ return m.model==='3520'?'John Deere 3520':m.model==='570'?'John Deere CH570':m.model==='other'?mtL('Other model','Otro modelo'):mtL('Pick the model','Escoja el modelo'); }
+function mtWhen(t){ return t?new Date(t).toLocaleDateString(LANG==='es'?'es':undefined,{ month:'short', day:'numeric' }):''; }
+function mtSaveLine(){ var n=Object.keys(MT.q[MT.farm]||{}).length;
+  return MT.err==='denied'?mtL('Your account cannot save here. Ask an administrator.','Su cuenta no puede guardar aquí. Pregunte a un administrador.'):n?mtL('Saved on this phone. Sending when there is signal.','Guardado en este teléfono. Se envía cuando haya señal.'):MT.err==='load'?mtL('Could not load the list. Trying again.','No se pudo cargar la lista. Intentando otra vez.'):mtL('Saved for this farm.','Guardado para esta finca.'); }
+/* inside a machine the row of tools steps aside: more room to work */
+function mtTop(){ var t=$('#toolPick'), c=t&&t.closest('.card'); if(c) c.hidden=(S.tool==='maint' && MT.view==='mach'); }
+function mtRender(force){
+  var el=$('#mtRoot'); if(!el || S.tool!=='maint') return;
+  if(MT.down){ MT.redo=true; return; }   /* a finger is on the page: redraw once it lifts */
+  var a=document.activeElement; if(!force && a && el.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+  var m=MT.view==='mach'?mtMach():null, h=m?mtMachHtml(m):mtListHtml(); if(MT.view==='mach' && !m) MT.view='list';
+  mtTop(); if(el.getAttribute('data-h')!==h){ el.innerHTML=h; el.setAttribute('data-h',h); }
+}
+function mtListHtml(){
+  var h='<div class="card"><h2>'+esc(farmName(MT.farm))+'</h2><p class="small">'+mtL('Harvester off-season checklist for the '+mtSea()+' harvest','Lista de mantenimiento para la zafra '+mtSea())+'</p>', L=mtMachines(), ys={}; ys[mtSeasonNow()]=1;
+  mtKeys('c:').forEach(function(k){ ys[k.split(':')[1]]=1; }); var y=Object.keys(ys).sort().reverse();
+  if(y.length>1) h+='<div class="fchips">'+y.map(function(x){ return '<button type="button" class="fchip" data-mt="season" data-v="'+x+'" aria-pressed="'+(Number(x)===mtSea())+'">'+x+'</button>'; }).join('')+'</div>';
+  if(!MT.loaded && !L.length) return h+'<p class="small">'+(MT.err==='load'?mtSaveLine():mtL('Loading…','Cargando…'))+'</p></div>';
+  if(!L.length) h+='<p>'+mtL('No machines on this farm yet. Add one below.','Todavía no hay máquinas en esta finca. Agregue una abajo.')+'</p>';
+  h+='<div class="tmlist">'+L.map(function(m){ var c=mtCount(m);
+    return '<div class="tmrow" role="button" tabindex="0" data-mt="open" data-id="'+esc(m.id)+'"><div class="info" style="flex:1"><span class="l1">'+esc(m.name)+'</span><span class="l2">'+esc(mtModel(m))+(m.drive?' · '+(m.drive==='track'?mtL('Tracks','Orugas'):mtL('Wheels','Ruedas')):'')+'</span><span class="mtbar"><i style="width:'+Math.round(c.done/c.n*100)+'%"></i></span><span class="l2" style="white-space:normal">'+c.done+' '+mtL('of','de')+' '+c.n+' '+mtL('checked','revisados')+(c.fix?' · <b class="mtbad">'+c.fix+' '+mtL('to fix','por arreglar')+'</b>':'')+(c.parts?' · '+c.parts+' '+(c.parts===1?mtL('part to get','pieza por conseguir'):mtL('parts to get','piezas por conseguir')):'')+'</span></div></div>'; }).join('')+'</div>';
+  h+='<div class="addrow"><input type="text" id="mtNew" maxlength="40" placeholder="'+mtL('Add a machine, like Harvester C','Agregar máquina, como Harvester C')+'" aria-label="'+mtL('New machine','Máquina nueva')+'"><button class="btn sm" type="button" data-mt="add">'+mtL('Add','Agregar')+'</button></div>';
+  return h+'<p class="small">'+mtSaveLine()+'</p></div>';
+}
+function mtChip(act,v,on,label){ return '<button type="button" class="fchip" data-mt="'+act+'" data-v="'+v+'" aria-pressed="'+!!on+'">'+label+'</button>'; }
+function mtMachHtml(m){
+  var c=mtCount(m), set=!m.model||!m.drive||MT.edit;
+  var h='<div><button class="btn ghost sm" type="button" data-mt="back">&larr; '+mtL('All machines','Todas las máquinas')+'</button></div><div class="card"><div class="sec-head"><h2 class="mth">'+esc(m.name)+'</h2>'+(m.model&&m.drive?'<button class="btn ghost sm" type="button" data-mt="edit">'+(MT.edit?mtL('Done','Listo'):mtL('Edit','Editar'))+'</button>':'')+'</div>'+
+    '<p class="small">'+esc(mtModel(m))+' · '+c.done+' '+mtL('of','de')+' '+c.n+' '+mtL('checked','revisados')+' · '+mtSea()+'</p>';
+  if(set){ h+='<div class="lbl">'+mtL('Model','Modelo')+'</div><div class="fchips">'+mtChip('model','3520',m.model==='3520','3520')+mtChip('model','570',m.model==='570','570')+mtChip('model','other',m.model==='other',mtL('Other','Otro'))+'</div><div class="lbl">'+mtL('Runs on','Anda en')+'</div><div class="fchips">'+mtChip('drive','track',m.drive==='track',mtL('Tracks','Orugas'))+mtChip('drive','wheel',m.drive==='wheel',mtL('Wheels','Ruedas'))+'</div>';
+    if(MT.edit) h+='<label class="f">'+mtL('Name','Nombre')+'<input type="text" id="mtName" maxlength="40" value="'+esc(m.name)+'"></label><div><button class="btn warn sm" type="button" data-mt="gone">'+(MT.sure==='gone'?mtL('Sure? Tap again','¿Seguro? Toque otra vez'):mtL('Take off this list','Quitar de esta lista'))+'</button></div>'; }
+  h+='<div class="fchips">'+mtChip('sec','check',MT.sec==='check',mtL('Checklist','Lista'))+mtChip('sec','parts',MT.sec==='parts',mtL('Parts','Piezas')+(c.parts?' ('+c.parts+')':''))+mtChip('sec','spec',MT.sec==='spec',mtL('Specs','Datos'))+'</div></div>';
+  h+= MT.sec==='parts'?mtPartsHtml(m):MT.sec==='spec'?mtSpecHtml(m):mtCheckHtml(m,c);
+  return h+'<div class="toolbar"><button class="btn sm" type="button" data-mt="pdf">'+mtL('Share PDF','Compartir PDF')+'</button><button class="btn ghost sm" type="button" data-mt="pdfv">'+mtL('View PDF','Ver PDF')+'</button></div><p class="small">'+mtSaveLine()+'</p>';
+}
+function mtSt(m,id){ return (mtGet(mtKey(m,id))||{}).s||''; }
+function mtBtn(id,k,on,label){ return '<button type="button" class="mts" data-mt="st" data-c="'+id+'" data-v="'+k+'" aria-pressed="'+!!on+'">'+label+'</button>'; }
+/* one part: its name, OK, Fix. Tap the name for the rest: parts ordered, fixed, N/A and a note */
+function mtLine(m,id,en,es){ var v=mtGet(mtKey(m,id))||{}, s=v.s||'', op=MT.note===id, a=(s==='done'||s==='na')?s:'ok', b=s==='ord'?'ord':'fix';
+  return '<div class="mtline" data-s="'+s+'"><div class="mtl1"><button type="button" class="mtname" data-mt="note" data-c="'+id+'" aria-expanded="'+op+'">'+esc(mtL(en,es))+'</button>'+mtBtn(id,a,s===a,mtL(MT_ST[a][0],MT_ST[a][1]))+mtBtn(id,b,s===b,b==='ord'?mtL('Ordered','Pedida'):mtL('Fix','Arreglar'))+'</div>'+
+    (op?'<div class="mtb">'+['ord','done','na'].map(function(k){ return mtBtn(id,k,s===k,mtL(MT_ST[k][0],MT_ST[k][1])); }).join('')+'</div><input type="text" id="mtNote" data-c="'+id+'" maxlength="300" value="'+esc(v.n||'')+'" aria-label="'+mtL('Note','Nota')+'" placeholder="'+mtL('Type a note','Escriba una nota')+'">':v.n?'<div class="mtnt">'+esc(v.n)+'</div>':'')+
+    (op&&(s||v.n)?'<div class="small">'+esc(v.by||'')+(v.at?' · '+mtWhen(v.at):'')+'</div>':'')+'</div>'; }
+function mtCheckHtml(m,c){
+  var h='<div class="fchips">'+mtChip('f','all',MT.f==='all',mtL('All','Todo'))+mtChip('f','left',MT.f==='left',mtL('Left','Faltan')+' '+(c.n-c.done))+mtChip('f','fix',MT.f==='fix',mtL('To fix','Por arreglar')+' '+c.fix)+'</div>', any=0, L=mtItems(m), G=mtChecks(m), hint=MT_HINT[m.model]||{};
+  var show=function(id){ var s=mtSt(m,id); return MT.f==='all' || MT.keep===id || (MT.f==='left' ? !s : (s==='fix'||s==='ord')); };
+  Object.keys(MT_AREAS).forEach(function(a){
+    var A=L.filter(function(x){ return x[1]===a; }), n=0, bad=0; if(!A.length) return;
+    A.forEach(function(x){ var s=mtSt(m,x[0]); if(s) n++; if(s==='fix'||s==='ord') bad++; });
+    if(!A.some(function(x){ return show(x[0]); })) return; any=1;
+    var op=MT.f!=='all' || MT.open[a];
+    h+='<div class="card mtarea"><button type="button" class="mthead" data-mt="area" data-v="'+a+'" aria-expanded="'+!!op+'"><span>'+esc(mtL(MT_AREAS[a][0],MT_AREAS[a][1]))+'</span><span class="mtn'+(bad?' mtbad':n===A.length?' mtok':'')+'">'+n+'/'+A.length+' '+(op?'&#9652;':'&#9662;')+'</span></button>';
+    if(op) h+=G.filter(function(g){ return g[1]===a; }).map(function(g){ var I=g[4].map(function(p,i){ return [g[0]+'.'+(i+1),p[0],p[1]]; }), R=I.filter(function(x){ return show(x[0]); }), H=hint[g[0]]; if(!R.length) return '';
+      return '<div class="mtgrp"><div class="mtgh"><b>'+esc(mtL(g[2],g[3]))+'</b>'+(MT.f!=='fix' && I.some(function(x){ return !mtSt(m,x[0]); })?'<button type="button" class="mts mtnote" data-mt="allok" data-v="'+g[0]+'">'+mtL('All OK','Todo bien')+'</button>':'')+'</div>'+(H?'<div class="small mth2">'+esc(mtL(H[0],H[1]))+'</div>':'')+R.map(function(x){ return mtLine(m,x[0],x[1],x[2]); }).join('')+'</div>'; }).join('');
+    h+='</div>'; });
+  return any?h:h+'<div class="card"><p>'+(MT.f==='left'?mtL('Every check is marked.','Todo está marcado.'):mtL('Nothing to fix.','Nada por arreglar.'))+'</p></div>';
+}
+function mtFilters(m){ var L=(MT_FILT[m.model]||MT_FILT['']).map(function(f){ var o=mtGet('n:'+m.id+':'+f[0]); return { k:f[0], n:mtL(f[1],f[2]), en:f[1], no:o?o.no:f[3], own:!!(o&&o.no), q:f[4], note:mtL(f[5]||'',f[6]||''), x:f[7]==='x' }; });
+  mtKeys('n:'+m.id+':own').forEach(function(k){ var o=mtGet(k); if(o && !o.gone && o.name) L.push({ k:k.slice(('n:'+m.id+':').length), n:o.name, en:o.name, no:o.no||'', own:true, q:1, note:'', add:true }); });
+  return L; }
+function mtNum(m,k){ return mtFilters(m).filter(function(f){ return f.k===k; })[0]||null; }
+function mtQuickL(m){ var g=MT.qk||'filt'; return g==='filt' ? mtFilters(m).map(function(f){ return { k:'f.'+f.k, n:f.n, en:f.en, no:f.no, q:f.q, x:f.x }; }) : MT_QUICK[g].filter(function(q){ return !q[3] || (q[3]==='t'?m.drive!=='wheel':m.drive!=='track'); }).map(function(q){ return { k:q[0], n:mtL(q[1],q[2]), en:q[1], no:'', q:1 }; }); }
+function mtNeed(m,k){ return mtParts(m).filter(function(p){ return p.qk===k && p.st==='need'; })[0]||null; }
+function mtPartName(m,p){ if(p.qk){ if(p.qk.slice(0,2)==='f.'){ var f=mtNum(m,p.qk.slice(2)); if(f) return f.n; } else { var a=MT_QUICK.wear.concat(MT_QUICK.oil).filter(function(q){ return q[0]===p.qk; })[0]; if(a) return mtL(a[1],a[2]); } } return p.n; }
+function mtPartNo(m,p){ if(p.no) return p.no; if(p.qk && p.qk.slice(0,2)==='f.'){ var f=mtNum(m,p.qk.slice(2)); if(f) return f.no; } return ''; }
+/* one tap adds it; another tap makes it one more */
+function mtQadd(m,x,o){ var p=mtNeed(m,x.k); o=o||{}; if(p){ var v=Object.assign({}, mtGet(p.key), { q:(Number(p.q)||0)+1 }); o[p.key]=v; }
+  else o['p:'+Date.now().toString(36)+tmUid().slice(0,5)]={ m:m.id, y:mtSea(), qk:x.k, n:x.en, q:x.q||1, no:x.no||'', st:'need', by:byName(), at:Date.now()+Object.keys(o).length }; return o; }
+function mtQuickHtml(m){ var g=MT.qk||'filt', L=mtQuickL(m);
+  return '<div class="card"><h3>'+mtL('Quick add','Agregar rápido')+'</h3><div class="fchips">'+mtChip('qk','filt',g==='filt',mtL('Filters','Filtros'))+mtChip('qk','wear',g==='wear',mtL('Wear parts','Desgaste'))+mtChip('qk','oil',g==='oil',mtL('Oils','Aceites'))+'</div><div class="mtq">'+
+    L.map(function(x){ var p=mtNeed(m,x.k); return '<button type="button" class="mts" data-mt="qadd" data-w="q" data-v="'+esc(x.k)+'" aria-pressed="'+!!p+'">'+(p?'<b>'+esc(p.q)+' &times;</b> ':'+ ')+esc(x.n)+'</button>'; }).join('')+'</div>'+
+    (g==='filt'?'<div><button type="button" class="btn sm" data-mt="qall">'+mtL('Add all filters','Agregar todos los filtros')+'</button></div>'+(m.model==='570'?'<p class="small">'+mtL('Fuel filters depend on the engine, so tap those yourself.','Los filtros de combustible dependen del motor: tóquelos usted.')+'</p>':''):'')+
+    '<p class="small">'+mtL('Tap again for one more.','Toque otra vez para uno más.')+'</p></div>'; }
+function mtFiltHtml(m){ return '<div class="card"><div class="lbl">'+mtL('Filters','Filtros')+'</div>'+mtFilters(m).map(function(f){ var ed=MT.fe===f.k, p=mtNeed(m,'f.'+f.k);
+    return '<div class="mtfl"><div class="mtfn"><span>'+esc(f.n)+'</span>'+(f.note?'<span class="small">'+esc(f.note)+'</span>':'')+'</div><button type="button" class="mtno'+(f.no?'':' none')+'" data-mt="fe" data-v="'+esc(f.k)+'" aria-expanded="'+ed+'">'+(f.no?esc(f.no):mtL('Add number','Poner número'))+'</button><button type="button" class="mts" data-mt="fadd" data-w="q" data-v="'+esc(f.k)+'" aria-pressed="'+!!p+'" aria-label="'+mtL('Add to parts','Agregar a piezas')+'">'+(p?esc(p.q)+' &times;':'+ '+mtL('Parts','Piezas'))+'</button></div>'+
+      (ed?'<div class="addrow"><input type="text" id="mtFno" data-k="'+esc(f.k)+'" maxlength="40" autocapitalize="characters" autocomplete="off" value="'+esc(f.no)+'" placeholder="'+mtL('Number on the old filter','Número del filtro viejo')+'" aria-label="'+mtL('Part number','Número de pieza')+'"><button type="button" class="btn sm" data-mt="fsave">'+mtL('Save','Guardar')+'</button>'+(f.add?'<button type="button" class="btn warn sm" data-mt="fdel" data-v="'+esc(f.k)+'">'+(MT.sure==='f'+f.k?mtL('Sure?','¿Seguro?'):mtL('Remove','Quitar'))+'</button>':'')+'</div>':''); }).join('')+
+    '<div class="addrow" style="margin-top:6px"><input type="text" id="mtFn" maxlength="60" placeholder="'+mtL('Another filter','Otro filtro')+'" aria-label="'+mtL('Another filter','Otro filtro')+'"><button type="button" class="btn sm" data-mt="fnew">'+mtL('Add','Agregar')+'</button></div>'+
+    '<p class="small">'+mtL('Match the number to the old filter or the serial number before ordering. Tap a number to change it.','Compare el número con el filtro viejo o la serie antes de pedir. Toque un número para cambiarlo.')+'</p></div>'; }
+function mtFsave(){ var i=$('#mtFno'), m=mtMach(); if(!i || !m) return; var k=i.getAttribute('data-k'), f=mtNum(m,k), t=i.value.trim(); if(!f || t===f.no) return; var key='n:'+m.id+':'+k; mtPut(key, Object.assign({}, mtGet(key)||{}, { no:t, by:byName(), at:Date.now() })); }
+function mtPartsHtml(m){ var P=mtParts(m);
+  return mtQuickHtml(m)+'<div class="card"><h3>'+mtL('Parts list','Lista de piezas')+'</h3><div class="addrow"><input type="text" id="mtPn" maxlength="80" placeholder="'+mtL('Something else','Otra cosa')+'" aria-label="'+mtL('Part','Pieza')+'"></div><div class="addrow"><input type="number" inputmode="numeric" min="1" id="mtPq" value="1" aria-label="'+mtL('How many','Cuántas')+'" style="flex:0 0 74px"><input type="text" id="mtPo" maxlength="40" placeholder="'+mtL('Part number','Número de pieza')+'" aria-label="'+mtL('Part number','Número de pieza')+'"><button class="btn sm" type="button" data-mt="padd">'+mtL('Add','Agregar')+'</button></div>'+
+    (P.length?P.map(function(p){ return '<div class="mtrow" data-s="'+(p.st==='here'?'ok':p.st==='ord'?'ord':'fix')+'"><div class="mtl1"><div class="mtt" style="flex:1;min-width:0"><b>'+esc(p.q)+' &times; '+esc(mtPartName(m,p))+'</b>'+(mtPartNo(m,p)?' <span class="small">'+esc(mtPartNo(m,p))+'</span>':'')+'</div><span class="mtqn"><button type="button" class="mts" data-mt="pq" data-k="'+esc(p.key)+'" data-v="-1" aria-label="'+mtL('One less','Uno menos')+'">&minus;</button><button type="button" class="mts" data-mt="pq" data-k="'+esc(p.key)+'" data-v="1" aria-label="'+mtL('One more','Uno más')+'">+</button></span></div><div class="mtb">'+['need','ord','here'].map(function(k){ return '<button type="button" class="mts" data-mt="pst" data-k="'+esc(p.key)+'" data-v="'+k+'" data-w="'+(k==='here'?'ok':k==='ord'?'ord':'fix')+'" aria-pressed="'+(p.st===k)+'">'+mtL(MT_PST[k][0],MT_PST[k][1])+'</button>'; }).join('')+'<button type="button" class="mts mtnote" aria-label="'+mtL('Remove','Quitar')+'" data-mt="pdel" data-k="'+esc(p.key)+'">'+(MT.sure===p.key?mtL('Sure?','¿Seguro?'):'&times;')+'</button></div></div>'; }).join(''):'<p class="small">'+mtL('No parts on the list for this machine.','No hay piezas en la lista de esta máquina.')+'</p>')+'</div>'; }
+function mtSpecRows(m){ var sp=MT_SPEC[m.model]; return sp?sp.rows.filter(function(r){ return !r[6] || (r[6]==='t' && m.drive!=='wheel') || (r[6]==='w' && m.drive!=='track'); }):[]; }
+function mtSpecHtml(m){ var sp=MT_SPEC[m.model]; if(!sp) return mtFiltHtml(m)+'<div class="card"><p>'+(m.model?mtL('No oil or torque numbers for this model yet.','Todavía no hay datos de aceite ni torque de este modelo.'):mtL('Pick the model above to see its numbers.','Escoja el modelo arriba para ver sus datos.'))+'</p></div>';
+  return mtFiltHtml(m)+'<div class="card">'+mtSpecRows(m).map(function(r){ return r.length===2?'<div class="lbl" style="margin-top:8px">'+esc(mtL(r[0],r[1]))+'</div>':'<div class="tmline"><span>'+esc(mtL(r[0],r[1]))+'</span><span class="tmr"><b>'+esc(mtL(r[2],r[3]))+'</b>'+(r[4]?'<span class="small">'+esc(mtL(r[4],r[5]))+'</span>':'')+'</span></div>'; }).join('')+'<p class="small">'+esc(mtL(sp.src[0],sp.src[1]))+'</p></div>'; }
+function mtPdf(m,view){ var c=mtCount(m), P=mtParts(m), out=[], pa=function(t){ t=String(t==null?'':t); return t.normalize?t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¿¡]/g,''):t; };
+  out.push({ stats:[[pa(mtL('Checked','Revisados')),c.done+' / '+c.n],[pa(mtL('To fix','Por arreglar')),String(c.fix)]] });
+  Object.keys(MT_AREAS).forEach(function(a){ var G=mtChecks(m).filter(function(x){ return x[1]===a; }), rows=[]; if(!G.length) return; out.push({ h:pa(mtL(MT_AREAS[a][0],MT_AREAS[a][1])) });
+    G.forEach(function(g){ var H=(MT_HINT[m.model]||{})[g[0]]; g[4].forEach(function(p,i){ var v=mtGet(mtKey(m,g[0]+'.'+(i+1)))||{}; rows.push([i?'':mtL(g[2],g[3])+(H?' ('+mtL(H[0],H[1])+')':''), mtL(p[0],p[1]), v.s?mtL(MT_ST[v.s][0],MT_ST[v.s][1]):'____', v.n||'______________'].map(pa)); }); });
+    out.push({ head:[mtL('Check','Revisar'),mtL('Look at','Parte'),mtL('Status','Estado'),mtL('Note','Nota')].map(pa), num:false, rows:rows }); });
+  if(P.length){ out.push({ h:pa(mtL('Parts','Piezas')) }); out.push({ head:[mtL('Part','Pieza'),mtL('How many','Cuantas'),mtL('Part number','Numero'),mtL('Status','Estado')].map(pa), num:false, rows:P.map(function(p){ return [mtPartName(m,p),String(p.q),mtPartNo(m,p),mtL(MT_PST[p.st][0],MT_PST[p.st][1])].map(pa); }) }); }
+  out.push({ h:pa(mtL('Filters','Filtros')) }); out.push({ head:[mtL('Filter','Filtro'),mtL('Part number','Numero'),mtL('Note','Nota')].map(pa), num:false, rows:mtFilters(m).map(function(f){ return [f.n,f.no||'______________',f.note||''].map(pa); }) });
+  PDF_VIEW=!!view; pdfShare(pa(mtL('Maintenance','Mantenimiento')+' '+m.name+' '+mtSea()), farmName(MT.farm)+' - '+mtModel(m), out); }
+function mtMset(m,o){ var r=Object.assign({}, mtGet('m:'+m.id)||{ name:m.name, model:m.model, drive:m.drive }, o); mtPut('m:'+m.id, r); }
+function mtMark(c,o){ var m=mtMach(); if(!m) return; mtPut(mtKey(m,c), Object.assign({}, mtGet(mtKey(m,c))||{}, o, { by:byName(), at:Date.now() })); }
+function mtNoteSave(){ var i=$('#mtNote'); if(!i) return; var m=mtMach(), c=i.getAttribute('data-c'), t=i.value.trim(); if(m && t!==((mtGet(mtKey(m,c))||{}).n||'')) mtMark(c,{ n:t }); }
+document.addEventListener('change',function(e){ var t=e.target; if(!t) return; MT.quiet=true; if(t.id==='mtNote') mtNoteSave(); else if(t.id==='mtFno') mtFsave(); else if(t.id==='mtName'){ var m=mtMach(), v=t.value.trim(); if(m && v) mtMset(m,{ name:v }); } MT.quiet=false; });
+document.addEventListener('keydown',function(e){ var t=e.target; if(!t) return;
+  if(e.key==='Enter' && t.id==='mtNote'){ e.preventDefault(); mtNoteSave(); MT.note=''; mtRender(true); }
+  else if(e.key==='Enter' && t.id==='mtFno'){ e.preventDefault(); mtAct('fsave'); }
+  else if(e.key==='Enter' && t.id==='mtFn'){ e.preventDefault(); mtAct('fnew'); }
+  else if(e.key==='Enter' && (t.id==='mtPn'||t.id==='mtPo')){ e.preventDefault(); mtAct('padd'); }
+  else if(e.key==='Enter' && t.id==='mtNew'){ e.preventDefault(); mtAct('add'); }
+  else if((e.key==='Enter'||e.key===' ') && t.getAttribute && t.getAttribute('data-mt')==='open'){ e.preventDefault(); t.click(); } });
+document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('[data-mt]'); if(b) mtAct(b.getAttribute('data-mt'),b); });
+document.addEventListener('pointerdown',function(e){ if(S.tool==='maint' && e.target.closest && e.target.closest('#mtRoot')) MT.down=true; },true);
+['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n,function(){ if(!MT.down) return; setTimeout(function(){ MT.down=false; if(MT.redo){ MT.redo=false; mtRender(); } },80); },true); });
+function mtAct(a,b){
+  MT.down=false;
+  var g=function(k){ return b?b.getAttribute('data-'+k):null; }, v=g('v'), m=mtMach(), sure=MT.sure; MT.sure='';
+  if(a==='open'){ MT.view='mach'; MT.m=g('id'); MT.sec='check'; MT.qk='filt'; MT.fe=''; MT.f='all'; MT.open={}; MT.note=''; MT.edit=false; mtRender(true); window.scrollTo(0,0); return; }
+  if(a==='back'){ mtNoteSave(); MT.view='list'; MT.note=''; MT.edit=false; mtRender(true); window.scrollTo(0,0); return; }
+  if(a==='season'){ MT.season=Number(v); mtRender(true); return; }
+  if(a==='add'){ var i=$('#mtNew'), n=i?i.value.trim():''; if(!n){ if(i) i.focus(); return; } var id=mtId(n), had=mtMachines().some(function(x){ return x.id===id || x.name.toLowerCase()===n.toLowerCase(); }); if(had){ toast(mtL('That machine is already on the list.','Esa máquina ya está en la lista.')); return; }
+    if(i) i.value=''; mtPut('m:'+id, Object.assign({ model:'', drive:'' }, mtGet('m:'+id)||{}, { name:n, gone:false })); return; }
+  if(!m) return;
+  if(a==='sec'||a==='f'){ mtNoteSave(); MT[a]=v; MT.keep=''; MT.note=''; MT.fe=''; mtRender(true); }
+  else if(a==='area'){ MT.open[v]=!MT.open[v]; mtRender(true); }
+  else if(a==='edit'){ MT.edit=!MT.edit; mtRender(true); }
+  else if(a==='model') mtMset(m,{ model:v });
+  else if(a==='drive') mtMset(m,{ drive:v });
+  else if(a==='gone'){ if(sure!=='gone'){ MT.sure='gone'; mtRender(true); } else { MT.view='list'; MT.edit=false; mtMset(m,{ gone:true }); } }
+  else if(a==='st'){ var c=g('c'), cur=mtSt(m,c); mtNoteSave(); MT.keep=c; if(cur===v) v=''; if(v==='fix') MT.note=c; else if(MT.note!==c || v==='ok') MT.note=''; mtMark(c,{ s:v }); }
+  else if(a==='allok'){ mtNoteSave(); var o={}; mtChecks(m).filter(function(x){ return x[0]===v; }).forEach(function(x){ x[4].forEach(function(p,i){ var k=mtKey(m,v+'.'+(i+1)), w=mtGet(k)||{}; if(!w.s) o[k]=Object.assign({},w,{ s:'ok', by:byName(), at:Date.now() }); }); }); MT.keep=''; mtPutAll(o); }
+  else if(a==='note'){ var c2=g('c'); if(MT.note===c2){ mtNoteSave(); MT.note=''; mtRender(true); } else { mtNoteSave(); MT.keep=c2; MT.note=c2; mtRender(true); } }
+  else if(a==='padd'){ var pn=$('#mtPn').value.trim(); if(!pn){ $('#mtPn').focus(); return; } mtPut('p:'+Date.now().toString(36)+tmUid().slice(0,4), { m:m.id, y:mtSea(), n:pn, q:Math.max(1,parseInt($('#mtPq').value,10)||1), no:$('#mtPo').value.trim(), st:'need', by:byName(), at:Date.now() }); }
+  else if(a==='qk'){ MT.qk=v; mtRender(true); }
+  else if(a==='qadd'){ var x=mtQuickL(m).filter(function(y){ return y.k===v; })[0]; if(x) mtPutAll(mtQadd(m,x)); }
+  else if(a==='qall'){ var qa={}, had2=0; mtFilters(m).forEach(function(f){ if(f.x) return; if(mtParts(m).some(function(p){ return p.qk==='f.'+f.k; })){ had2++; return; } mtQadd(m,{ k:'f.'+f.k, en:f.en, no:f.no, q:f.q },qa); }); if(Object.keys(qa).length) mtPutAll(qa); else if(had2) toast(mtL('The filters are already on the list.','Los filtros ya están en la lista.')); }
+  else if(a==='fadd'){ var f1=mtNum(m,v); if(f1){ mtFsave(); f1=mtNum(m,v); mtPutAll(mtQadd(m,{ k:'f.'+f1.k, en:f1.en, no:f1.no, q:f1.q })); } }
+  else if(a==='fe'){ mtFsave(); MT.fe=MT.fe===v?'':v; mtRender(true); var fi=$('#mtFno'); if(fi) fi.focus(); }
+  else if(a==='fsave'){ mtFsave(); MT.fe=''; mtRender(true); }
+  else if(a==='fdel'){ if(sure!=='f'+v){ MT.sure='f'+v; mtRender(true); } else { MT.fe=''; mtPut('n:'+m.id+':'+v, Object.assign({}, mtGet('n:'+m.id+':'+v), { gone:true })); } }
+  else if(a==='fnew'){ var fn=$('#mtFn').value.trim(); if(!fn){ $('#mtFn').focus(); return; } var nk='own'+Date.now().toString(36); $('#mtFn').value=''; MT.fe=nk; mtPut('n:'+m.id+':'+nk, { name:fn, no:'', by:byName(), at:Date.now() }); var fj=$('#mtFno'); if(fj) fj.focus(); }
+  else if(a==='pq'){ var pp=mtGet(g('k')); if(pp) mtPut(g('k'), Object.assign({}, pp, { q:Math.max(1,(Number(pp.q)||1)+Number(v)) })); }
+  else if(a==='pst') mtPut(g('k'), Object.assign({}, mtGet(g('k')), { st:v }));
+  else if(a==='pdel'){ if(sure!==g('k')){ MT.sure=g('k'); mtRender(true); } else mtPut(g('k'), Object.assign({}, mtGet(g('k')), { gone:true })); }
+  else if(a==='pdf'||a==='pdfv') mtPdf(m,a==='pdfv');
+}
+
 
 syncTruckForm();
 startLang();
