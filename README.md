@@ -5,7 +5,20 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2026-12-31.2 (live 31 Dec 2026): graphs off the season reports for now
+## Build 2026-12-31.3 (live 31 Dec 2026): Records on the map
+
+- **Records** is its own button on the Map, next to Field (it was a choice inside Field that only turned fields blue). Tap it and pick the kind of work:
+  Fertilizer, Ripener, Herbicide, Insects, Burn, Planting, Tillage, Harvest or Other. Only the kinds a farm has show.
+- **Fertilizer** colors by blend and rate, with strips where a field was split. When a farm has more than one pass (Dry, 28-0-0-8, Nachurs) each has a button under the map.
+- **Everything else** colors by the last day it was done. **Burn** comes from the Burn log.
+- **Tap a field** for its lines of that kind. **All records** opens the field's full list, where a record can be added.
+- Two blocks with the same number (Welham 8, 63...): a record goes to the block whose acres it fits.
+- **Data:** the 2026 dry fertilizer maps for Edgard Johnson (49 records) and Belmont Welham (58) are in `field_records` with `data.drysrc` = `johnson-map-2026`
+  and `welham-map-2026`. `data.dry` holds each strip: code, acres, lb per acre, N-P-K-S-B-Zn and its shape (`g`). No tables or functions changed.
+
+Checked at phone size on Edgard's and Belmont's own records, no script errors. To go back: copy `index-2026-12-31.2.html` over `index.html`.
+
+## Build 2026-12-31.2 (was live 31 Dec 2026): graphs off the season reports for now
 
 - Owner's word, 31 Dec: the graphs are off the Cane Track and Seasons PDFs, and the same graphs are off those two pages. Every table and number stays.
 - One switch puts them back: `RPT_GRAPHS=true`. The Variability report keeps its own graphs (each has its own on/off choice there).
