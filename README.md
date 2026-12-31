@@ -5,6 +5,22 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-30.13 (preview): Maintenance, filter list and quick add for parts
+
+Takes the place of previews 2026-12-30.11 and .12 below (their links open this one).
+
+- **Specs > Filters**, above the oils: each filter with its part number and + Parts. Tap a number to change it, or add another filter. Saved per machine and
+  kept from year to year.
+- 3520: engine oil RE509672 (parts sellers list it for the 3520 cane harvester) and hydraulic CB01505351 (Deere's store lists the 3520) are filled in. The rest are
+  blank to type in: Deere's 3520 parts catalog splits filters by serial number, and most 3520 filter lists online are for the 3520 compact TRACTOR
+  (M806419, MIU800645, RE68048, LVA13065): not for the harvester. 570 numbers are from Deere's CH570 parts guide.
+- **Parts > Quick add:** Filters, Wear parts and Oils as buttons; tap again for one more. Add all filters adds the set once. On the 570 it leaves out the fuel filters
+  (they depend on the engine), the air safety filter and the breather.
+- Parts list: - and + for how many. The PDF lists the filters.
+- No database changes. `maintenance.sql` still not run.
+
+Checked at phone size on made-up data, English and Spanish, no script errors. Preview: `index-2026-12-30.13.html`.
+
 ## Build 2026-12-30.12 (preview): Maintenance, every part on its own line
 
 Takes the place of preview 2026-12-30.11 below (its link opens this one).
