@@ -5,6 +5,19 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-30.12 (preview): Maintenance, every part on its own line
+
+Takes the place of preview 2026-12-30.11 below (its link opens this one).
+
+- Safety first and Park and clean are off the list. The other 15 sections stay.
+- Each check is broken down into its parts (243 to 247 lines on a 3520 on tracks). Each line has OK and Fix; tap its name for Parts ordered, Fixed, N/A and a note.
+  All OK on a check marks only the lines still blank.
+- Left and To fix show just those lines. The PDF lists every line.
+- Fix: a tap on another button right after typing a note was lost.
+- Nobody had marked anything on 2026-12-30.11 (checked in the database), so nothing had to be moved. No database changes. `maintenance.sql` still not run.
+
+Checked at phone size on made-up data, English and Spanish, no script errors. Preview: `index-2026-12-30.12.html`.
+
 ## Build 2026-12-30.11 (preview): Tools > Maintenance, the harvester off-season checklist
 
 Everything in 2026-12-30.10 below, plus:
