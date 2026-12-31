@@ -5,6 +5,15 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2026-12-31.4 (preview): Nucor in Left to harvest and ship
+
+- Belmont - Nucor was missing from Left to harvest and ship (page and PDF) and from its All farms combined line, because its total acres to harvest was never typed in.
+- A farm kept under another farm now shows there with its acres cut standing in for the total until a total is typed. Until then it shows 0 acres left.
+- The same goes for the season projection and Sweethome's crew total. Nothing saved is changed. No database changes.
+
+Checked by running the table on the 30 Dec numbers: Nucor 387.8 acres, 14,208.7 tons; all farms 9,289.8 acres, 371,518.6 tons. Preview: `index-2026-12-31.4.html`.
+To go back once live: copy `index-2026-12-31.3.html` over `index.html`.
+
 ## Build 2026-12-31.3 (live 31 Dec 2026): Records on the map
 
 - **Records** is its own button on the Map, next to Field (it was a choice inside Field that only turned fields blue). Tap it and pick the kind of work:
