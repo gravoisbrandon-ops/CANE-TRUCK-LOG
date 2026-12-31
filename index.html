@@ -4223,11 +4223,13 @@ function sgExtRem(id){ var out=[]; sgExtOut(id).forEach(function(z){ var ow=sgFa
 function sgExtSum(list){ var a={ acres:0, tons:0 }; list.forEach(function(z){ a.acres+=sgN(z.x.acres)||0; a.tons+=sgN(z.x.tons)||0; }); return a; }
 /* 2026-11-30: a farm that belongs to another farm (partOf) and is cut by a third farm's crew (cutBy), like Belmont - Nucor:
    Nucor's own farm, shown on Belmont's card as its own line and in Sweethome's crew total, never in either farm's own numbers */
-function sgLinkX(f2){ var o=sgFarm(f2.id), first=true, out=[];
+function sgLinkX(f2){ var o=sgEff(f2.id), first=true, out=[];
   (o.rows||[]).forEach(function(r){ if(!(sgN(r.tons)>0)) return; out.push({ x:{ to:f2.partOf, mill:r.mill, tons:r.tons, trs:r.trs, acres:first?(o.acres||o.mapAcres||''):'', plan:first?(o.plan||''):'' } }); first=false; });
   return out; }
 /* the farm as it counts in reports: its own entries plus cane other farms cut for it */
-function sgEff(id){ return sgFarm(id); }
+/* 2026-12-31.4: a farm kept under another (Belmont - Nucor) with acres cut but no total acres typed in was dropped from Left to harvest
+   and ship. Its acres cut stand in for the total until one is typed. A copy: nothing is saved over the farm's own numbers. */
+function sgEff(id){ var o=sgFarm(id), f=farmById(id); if(!f || sgRoot(f)===f.id || sgN(o.plan)>0 || !(sgN(o.acres)>0)) return o; return Object.assign({},o,{ plan:String(o.acres) }); }
 function sgMergeExt(o,ex,withPlan){
   if(!ex.length) return o;
   var e={}, k; for(k in o) e[k]=o[k];
@@ -4269,7 +4271,7 @@ function sgGroups(fid){
     out.push({ title:f.name+' crew total', note:f.name+'\'s own cane and what its crew cut for other farms, each on its own line. Only the total line adds them.', gl:gc, tot:f.name+' crew total' }); }
   return out; }
 /* all farms page: each farm's own entries plus cane other farms cut for it */
-function sgEffC(id){ return sgMergeExt(sgFarm(id),sgExtFor(id),false); }
+function sgEffC(id){ return sgMergeExt(sgEff(id),sgExtFor(id),false); }
 /* the cutting farm's whole crew: its own entries plus the cane it cuts for other farms */
 function sgEffH(id){ var raw=(SG.f[id]&&SG.f[id].ext)||[]; return sgMergeExt(sgFarm(id),raw.filter(function(x){ return sgN(x.acres)>0||sgN(x.tons)>0||sgN(x.plan)>0; }).map(function(x){ return { x:x }; }),true); }
 function sgCrewNote(id){
@@ -8782,7 +8784,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-31.3', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-31.4', NEWB={ at:0, found:'' };
 function buildNum(b){ var m=/^(\d+)-(\d+)-(\d+)\.(\d+)/.exec(String(b||'')); return m?((+m[1]*10000+ +m[2]*100+ +m[3])*1000+ +m[4]):0; }
 /* 2026-12-30.6: a preview page (index-2026-12-30.6) checked only its own file, so a phone left on an old preview kept the old rules for good.
    A preview now looks at the live page: once the live build is the same or newer, it goes there (by itself once, else a bar to tap). */
