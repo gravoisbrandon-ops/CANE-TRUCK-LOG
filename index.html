@@ -2077,8 +2077,11 @@ function renderAll(){
   $('#tab-setup').innerHTML = (isOffice() ? 'Setup' : 'Trucks') + (npend?' <span class="nbadge">'+npend+'</span>':'');
   try{ var bt=document.title.replace(/^\(\d+\) /,''); document.title = npend ? '('+npend+') '+bt : bt; }catch(e){}
   $('#tab-all').hidden = !(isOffice() || S.isMill);
-  $('#tab-tools').hidden = !(isOffice() || S.isMgr);
-  if(S.tab==='tools' && !(isOffice() || S.isMgr)) S.tab='board';
+  var mcrew=mtCrew();   /* 2026-12-31.1: crew have Tools too, with Maintenance alone in it */
+  $('#tab-tools').hidden = !(isOffice() || S.isMgr || mcrew);
+  if(S.tab==='tools' && !(isOffice() || S.isMgr || mcrew)) S.tab='board';
+  if(mcrew && S.tab==='tools') S.tool='maint';
+  $('#tab-tools').setAttribute('aria-selected', S.tab==='tools'?'true':'false');
   $('#tab-board').hidden = $('#tab-report').hidden = $('#tab-setup').hidden = !!S.isMill;
   $('#tab-farm').hidden = !!S.isMill; $('#tab-mill').hidden = !isLead();
   $('#tab-live').hidden = !!S.isMill || !S.home; if(S.tab==='live' && !S.home) S.tab='board';   /* 2026-12-15.2: Live reads the Edge 101 recorders: the site owner's operation only */
@@ -3376,7 +3379,7 @@ function dcRender(){
   f('#dcA','a'); f('#dcB','b'); f('#dcD','d'); f('#dcN','n'); dcOut();
 }
 function toolsShow(){
-  mtProbe(); if(S.tool==='maint' && S.authed && !mtAllowed()) S.tool='tank'; mtTop();
+  if(S.tool==='maint' && S.authed && !mtAllowed()) S.tool='tank'; mtTop();
   if(S.tool==='smoke' || S.tool==='burn'){ S.tool=(S.moreTool && S.moreTool!=='burn' && S.moreTool!=='smoke')?S.moreTool:'tank'; }   /* 2026-12-15.9: the Burn log and its smoke are on the Map */
   var t=S.tool||'sugar';
   var cane5=!!CANE_TOOLS[t]; if(!cane5 && t!=='wagons') S.moreTool=t; var tp6=$('#toolPick'); if(tp6) tp6.classList.toggle('cards', !cane5);   /* 2026-12-15.6: tools as cards */   /* 2026-12-04: the Cane Track tab shows Cane Track and Seasons; More > Tools shows the rest */
@@ -8776,7 +8779,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2026-12-30.13', NEWB={ at:0, found:'' };
+var APP_BUILD='2026-12-31.1', NEWB={ at:0, found:'' };
 function buildNum(b){ var m=/^(\d+)-(\d+)-(\d+)\.(\d+)/.exec(String(b||'')); return m?((+m[1]*10000+ +m[2]*100+ +m[3])*1000+ +m[4]):0; }
 /* 2026-12-30.6: a preview page (index-2026-12-30.6) checked only its own file, so a phone left on an old preview kept the old rules for good.
    A preview now looks at the live page: once the live build is the same or newer, it goes there (by itself once, else a bar to tap). */
@@ -11551,8 +11554,8 @@ document.addEventListener('toggle',function(e){ if(e.target && e.target.id==='bn
 Object.assign(ES, { 'Maintenance':'Mantenimiento','Harvester off-season checklist':'Lista de mantenimiento de la cosechadora' });
 /* ---------- 2026-12-30.13: Tools > Maintenance: the harvester off-season checklist. Each farm has its own machines, checks and parts, in one
    document per farm (tools/maint-<farm>), a key per check, so two people marking at once do not overwrite each other. A new list starts each
-   December for the next harvest; the old ones stay. Marks wait on the phone when there is no signal. The site owner's group only. ---------- */
-var MT={ farm:'', d:{}, loaded:false, busy:false, view:'list', m:'', sec:'check', f:'all', open:{}, note:'', season:0, mgr:null, q:{}, qok:false, last:0, err:'', sending:false };
+   December for the next harvest; the old ones stay. Marks wait on the phone when there is no signal. The site owner's group only: administrators, and managers and crew on the farm they are on. ---------- */
+var MT={ farm:'', d:{}, loaded:false, busy:false, at:'', view:'list', m:'', sec:'check', f:'all', open:{}, note:'', season:0, q:{}, qok:false, last:0, err:'', sending:false };
 function mtL(en,es){ return LANG==='es' && es ? es : en; }
 var MT_ST={ ok:['OK','Bien'], fix:['Needs work','Necesita trabajo'], ord:['Parts ordered','Piezas pedidas'], done:['Fixed','Arreglado'], na:['N/A','No aplica'] };
 /* the harvesters whose model is known; the rest are picked once on the machine's page */
@@ -11682,21 +11685,19 @@ async function mtFlush(){
   if(MT.sending || !S.authed || S.pending || !mtAllowed()) return; mtQload(); MT.sending=true;
   try{ var fs=Object.keys(MT.q);
     for(var i=0;i<fs.length;i++){ var f=fs[i], q=MT.q[f], p=Object.assign({},q); if(!Object.keys(p).length){ delete MT.q[f]; continue; } if(!farmById(f)) continue;
-      try{ await dref('tools/maint-'+f).update(p); }
-      catch(e){ if(e && e.message==='missing') await dref('tools/maint-'+f).set(p); else throw e; }
+      await rpc('maint_save',{ p_farm:f, p_patch:p });
       if(MT.farm===f) MT.d=Object.assign({},MT.d,p);
       Object.keys(p).forEach(function(k){ if(q[k]===p[k]) delete q[k]; }); if(!Object.keys(q).length) delete MT.q[f]; }
     MT.err='';
   }catch(e){ MT.err=(e && e.code==='denied')?'denied':'wait'; }
   MT.sending=false; mtQsave(); mtRender();
 }
-function mtAllowed(){ return !!S.home && (S.isAdmin || (S.isMgr && MT.mgr===true)); }
-/* a manager sees Maintenance once the database lets managers save it (maintenance.sql); asked once, with an empty change */
-function mtProbe(){ if(MT.mgr!==null || !S.isMgr || !S.home || !S.crewFarm) return; MT.mgr=false; rpc('db_update',{ p_path:'tools/maint-'+S.crewFarm, p_patch:{} }).then(function(){ MT.mgr=true; schedule(); }).catch(function(e){ if(e && e.message==='missing'){ MT.mgr=true; schedule(); } else if(e && e.code==='offline') MT.mgr=null; }); }
+function mtCrew(){ return !!S.home && !S.isAdmin && !S.isMgr && !S.isMill && !!S.crewFarm; }
+function mtAllowed(){ return !!S.home && (S.isAdmin || ((S.isMgr || mtCrew()) && !!S.crewFarm)); }   /* the database checks the same: maintenance.sql */
 async function mtLoad(){ if(MT.busy || !S.farmId) return; MT.busy=true; var f=S.farmId; MT.last=Date.now();
-  try{ var r=docs(await col('tools').get()).filter(function(x){ return x.id==='maint-'+f; })[0]||{}; if(f===MT.farm){ MT.d=r; MT.loaded=true; if(MT.err==='load') MT.err=''; } }catch(e){ if(f===MT.farm && !MT.loaded) MT.err='load'; }
+  try{ var r=await rpc('maint_get',{ p_farm:f, p_at:(MT.loaded && MT.farm===f && MT.at)||null }); if(f===MT.farm){ if(r && r.data){ MT.d=r.data; MT.at=r.at; } MT.loaded=true; if(MT.err==='load') MT.err=''; } }catch(e){ if(f===MT.farm && !MT.loaded) MT.err='load'; }
   MT.busy=false; if(f!==S.farmId){ mtShow(); return; } mtRender(); }
-function mtShow(){ mtQload(); if(MT.farm!==S.farmId){ MT.farm=S.farmId; MT.d={}; MT.loaded=false; MT.err=''; MT.view='list'; MT.m=''; MT.note=''; MT.season=0; } if(!MT.loaded && !MT.busy && Date.now()-MT.last>1500) mtLoad(); mtRender(); }
+function mtShow(){ mtQload(); if(MT.farm!==S.farmId){ MT.farm=S.farmId; MT.d={}; MT.at=''; MT.loaded=false; MT.err=''; MT.view='list'; MT.m=''; MT.note=''; MT.season=0; } if(!MT.loaded && !MT.busy && Date.now()-MT.last>1500) mtLoad(); mtRender(); }
 setInterval(function(){ if(document.hidden || !S.authed || S.pending) return; mtQload(); if(Object.keys(MT.q).length) mtFlush(); if(S.tab==='tools' && S.tool==='maint' && mtAllowed() && Date.now()-MT.last>9000) mtLoad(); }, 5000);
 function mtId(n){ return 'h_'+String(n).trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
 function mtMachines(){ var o=[], seen={}, def=MT_DEF[MT.farm]||{};
@@ -11715,7 +11716,7 @@ function mtWhen(t){ return t?new Date(t).toLocaleDateString(LANG==='es'?'es':und
 function mtSaveLine(){ var n=Object.keys(MT.q[MT.farm]||{}).length;
   return MT.err==='denied'?mtL('Your account cannot save here. Ask an administrator.','Su cuenta no puede guardar aquí. Pregunte a un administrador.'):n?mtL('Saved on this phone. Sending when there is signal.','Guardado en este teléfono. Se envía cuando haya señal.'):MT.err==='load'?mtL('Could not load the list. Trying again.','No se pudo cargar la lista. Intentando otra vez.'):mtL('Saved for this farm.','Guardado para esta finca.'); }
 /* inside a machine the row of tools steps aside: more room to work */
-function mtTop(){ var t=$('#toolPick'), c=t&&t.closest('.card'); if(c) c.hidden=(S.tool==='maint' && MT.view==='mach'); }
+function mtTop(){ var t=$('#toolPick'), c=t&&t.closest('.card'); if(c) c.hidden=mtCrew() || (S.tool==='maint' && MT.view==='mach'); }
 function mtRender(force){
   var el=$('#mtRoot'); if(!el || S.tool!=='maint') return;
   if(MT.down){ MT.redo=true; return; }   /* a finger is on the page: redraw once it lifts */
@@ -11728,16 +11729,16 @@ function mtListHtml(){
   mtKeys('c:').forEach(function(k){ ys[k.split(':')[1]]=1; }); var y=Object.keys(ys).sort().reverse();
   if(y.length>1) h+='<div class="fchips">'+y.map(function(x){ return '<button type="button" class="fchip" data-mt="season" data-v="'+x+'" aria-pressed="'+(Number(x)===mtSea())+'">'+x+'</button>'; }).join('')+'</div>';
   if(!MT.loaded && !L.length) return h+'<p class="small">'+(MT.err==='load'?mtSaveLine():mtL('Loading…','Cargando…'))+'</p></div>';
-  if(!L.length) h+='<p>'+mtL('No machines on this farm yet. Add one below.','Todavía no hay máquinas en esta finca. Agregue una abajo.')+'</p>';
+  if(!L.length) h+='<p>'+(mtCrew()?mtL('No machines on this farm yet. A manager or administrator adds them.','Todavía no hay máquinas en esta finca. Las agrega un encargado o administrador.'):mtL('No machines on this farm yet. Add one below.','Todavía no hay máquinas en esta finca. Agregue una abajo.'))+'</p>';
   h+='<div class="tmlist">'+L.map(function(m){ var c=mtCount(m);
     return '<div class="tmrow" role="button" tabindex="0" data-mt="open" data-id="'+esc(m.id)+'"><div class="info" style="flex:1"><span class="l1">'+esc(m.name)+'</span><span class="l2">'+esc(mtModel(m))+(m.drive?' · '+(m.drive==='track'?mtL('Tracks','Orugas'):mtL('Wheels','Ruedas')):'')+'</span><span class="mtbar"><i style="width:'+Math.round(c.done/c.n*100)+'%"></i></span><span class="l2" style="white-space:normal">'+c.done+' '+mtL('of','de')+' '+c.n+' '+mtL('checked','revisados')+(c.fix?' · <b class="mtbad">'+c.fix+' '+mtL('to fix','por arreglar')+'</b>':'')+(c.parts?' · '+c.parts+' '+(c.parts===1?mtL('part to get','pieza por conseguir'):mtL('parts to get','piezas por conseguir')):'')+'</span></div></div>'; }).join('')+'</div>';
-  h+='<div class="addrow"><input type="text" id="mtNew" maxlength="40" placeholder="'+mtL('Add a machine, like Harvester C','Agregar máquina, como Harvester C')+'" aria-label="'+mtL('New machine','Máquina nueva')+'"><button class="btn sm" type="button" data-mt="add">'+mtL('Add','Agregar')+'</button></div>';
+  if(!mtCrew()) h+='<div class="addrow"><input type="text" id="mtNew" maxlength="40" placeholder="'+mtL('Add a machine, like Harvester C','Agregar máquina, como Harvester C')+'" aria-label="'+mtL('New machine','Máquina nueva')+'"><button class="btn sm" type="button" data-mt="add">'+mtL('Add','Agregar')+'</button></div>';
   return h+'<p class="small">'+mtSaveLine()+'</p></div>';
 }
 function mtChip(act,v,on,label){ return '<button type="button" class="fchip" data-mt="'+act+'" data-v="'+v+'" aria-pressed="'+!!on+'">'+label+'</button>'; }
 function mtMachHtml(m){
   var c=mtCount(m), set=!m.model||!m.drive||MT.edit;
-  var h='<div><button class="btn ghost sm" type="button" data-mt="back">&larr; '+mtL('All machines','Todas las máquinas')+'</button></div><div class="card"><div class="sec-head"><h2 class="mth">'+esc(m.name)+'</h2>'+(m.model&&m.drive?'<button class="btn ghost sm" type="button" data-mt="edit">'+(MT.edit?mtL('Done','Listo'):mtL('Edit','Editar'))+'</button>':'')+'</div>'+
+  var h='<div><button class="btn ghost sm" type="button" data-mt="back">&larr; '+mtL('All machines','Todas las máquinas')+'</button></div><div class="card"><div class="sec-head"><h2 class="mth">'+esc(m.name)+'</h2>'+(m.model&&m.drive&&!mtCrew()?'<button class="btn ghost sm" type="button" data-mt="edit">'+(MT.edit?mtL('Done','Listo'):mtL('Edit','Editar'))+'</button>':'')+'</div>'+
     '<p class="small">'+esc(mtModel(m))+' · '+c.done+' '+mtL('of','de')+' '+c.n+' '+mtL('checked','revisados')+' · '+mtSea()+'</p>';
   if(set){ h+='<div class="lbl">'+mtL('Model','Modelo')+'</div><div class="fchips">'+mtChip('model','3520',m.model==='3520','3520')+mtChip('model','570',m.model==='570','570')+mtChip('model','other',m.model==='other',mtL('Other','Otro'))+'</div><div class="lbl">'+mtL('Runs on','Anda en')+'</div><div class="fchips">'+mtChip('drive','track',m.drive==='track',mtL('Tracks','Orugas'))+mtChip('drive','wheel',m.drive==='wheel',mtL('Wheels','Ruedas'))+'</div>';
     if(MT.edit) h+='<label class="f">'+mtL('Name','Nombre')+'<input type="text" id="mtName" maxlength="40" value="'+esc(m.name)+'"></label><div><button class="btn warn sm" type="button" data-mt="gone">'+(MT.sure==='gone'?mtL('Sure? Tap again','¿Seguro? Toque otra vez'):mtL('Take off this list','Quitar de esta lista'))+'</button></div>'; }

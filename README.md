@@ -5,7 +5,18 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2026-12-30.13 (live): Maintenance, filter list and quick add for parts
+## Build 2026-12-31.1 (live): Maintenance for managers and crew
+
+- **Managers** have Maintenance under Tools, for the farm they are on. **Crew** (the owner's group) have a Tools tab that opens Maintenance and nothing else.
+  Crew mark checks, notes, parts and filter numbers; adding, renaming and removing machines stays with managers and administrators (on the page, not in the database).
+- **Database (run 31 Dec 2026, `maintenance.sql`, also at the end of `schema.sql`):** new `maint_get`, `maint_save` and `_maint_ok`. Administrators: every farm in the
+  group. Managers and crew: only the farm they are on. Other growers and mill accounts: none. No existing function was changed.
+- A phone on the page asks only whether the list changed, not for all the Tools data again.
+
+Checked in the database as each role with every change rolled back, and at phone size on made-up data in English and Spanish. To go back: copy
+`index-2026-12-30.13.html` over `index.html`; the new functions can stay.
+
+## Build 2026-12-30.13: Maintenance, filter list and quick add for parts
 
 Takes the place of previews 2026-12-30.11 and .12 below (their links open this one).
 
