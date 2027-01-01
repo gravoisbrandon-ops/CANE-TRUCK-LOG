@@ -5,7 +5,54 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2027-01-01.1 (preview, not live): Records on the map: the track picked, acres done and left, and the chemical order
+## Build 2027-01-01.2 (preview, not live): show a number on the map, field numbers and averages, a burn with no day, Print map on every layer
+
+Takes the place of preview 2027-01-01.1 below (its link opens this one). Everything in 2027-01-01.1 is in here.
+
+**Owner's word, 1 Jan:** select a number in the breakdown and "it will show you on the map, or any layer you have"; "select the fields that we burned but
+I don't know the day it was"; Print map "can be of any section", of the page where it is zoomed in, with a breakdown of what it is showing; and "put the
+field id on it with the block avg of that selected data set".
+
+- **Show on the map.** Tap a number in **Variety breakdown** (885 in plant cane, a variety's total, a stubble's total), a line in **Numbers**, or a
+  **color under the map**. The map shows only those fields: a yellow edge, the rest of the farm faded, zoomed to them, the page brought up to the map.
+  A line under the map says what is showing, with its fields and acres: "Showing 885 · Plant cane · 10 fields · 146.3 ac".
+  - **Show all** puts the map back where it was. Tapping the same number or color again does the same.
+  - **Pick these fields** picks them, ready for Records, Burn, Compare or Variability.
+  - Fields picked from a table stay while the layer changes (885 plant cane, then look at its TRS, then its fertilizer). One of them with nothing on
+    the layer showing is white with the yellow edge. A color goes with its own layer and days, and clears when either changes.
+  - Colors that can be tapped: Cut, Tons/ac, TRS, Sugar/ac, Brix, Juice pol, Fiber, Mill vs machine, Variety, Stubble, Burnt / green. Day cut,
+    Harvesters and Records already had their own buttons. A field planted in strips shows only the strips of the variety picked.
+  - On All farms the numbers are not tappable (the map there is the farms, not the fields).
+- **The field's number on the map, and its average.** Every field shows its number. Under it, the field's average for the layer showing: tons per acre,
+  TRS, sugar per acre, brix, pol, fiber, mill vs machine, the Yield map's average; its variety on Variety; PC, 1st, 2nd... on Stubble; the last day cut
+  on Day cut. A field gets its label once it has room for it on the screen (measured across the middle of the field, so a field at a slant counts its
+  real width): the number alone first, the average when that fits too. Zoom in and the small fields fill in. The Yield map's averages follow the same
+  rule now (they were always written, one on top of the other when zoomed out).
+- **Burn, day not known.** Pick the fields, **Burn**, then **Day not known**, **Save burn**. No date, time, weather or smoke is saved with it. The fields
+  show as Burnt on Burnt / green and under Records > Burn ("No date"), and the Numbers by burnt / green count them. In the saved burns, the report and
+  the CSV it reads "Day not known" and sorts by the day it was logged.
+  - Fields already cut open on Trash mat (a burn today would be the trash). With Day not known it goes to **Standing cane**, since a burn some time
+    back on a cut field was most likely the cane. Tap Trash mat if it was the trash: a trash burn does not mark the field burnt.
+  - It keeps the harvest year it belongs to (January to June: last fall's), so it stays under that year once next year has burns of its own.
+  - Edit it later to put the day in: turn Day not known off.
+- **Print map, on every layer.** **More > Print map** (the Yield map keeps its own button). It prints what the map is zoomed to, the field numbers and
+  averages as they show, the colors, the Showing line, and then Variety breakdown and Numbers for what is showing (the farm, the track, or the fields
+  picked). The title line has the farm, the layer, the days, the track and the date. A wide map (a computer) prints sideways at the size on the screen;
+  a tall one (a phone) prints upright and larger. Buttons and menus are left off. Dark theme prints light.
+- **Fixed, found while testing: Sections with no signal.** When the sections could not be read, the layer asked again at once, without end, and the page
+  stopped answering. It waits 15 seconds between tries now.
+- No database changes. A burn with no day is one more entry in the same burn log document, with `noDay` and `season` on it.
+- **Not built:** sprayers on the Live page (the owner's thought: Live is for active machines, sprayers may run through it later).
+
+Checked in a test browser at computer size (1280 wide) and phone size, on Edgard's real field map and records with made-up harvest numbers and sign-in:
+a color tapped (27 fields, 420.2 ac, the same as counted by hand from the numbers), a Variety breakdown number (885 plant cane: 146.3 ac in the table,
+146.3 ac on the map), a Numbers line, Show all, Pick these fields, then Burn with Day not known through save, the Burnt / green map, Records, the saved
+list, the report, the CSV, edit and save again; a dated burn still saves as before; every layer draws; Print map at both sizes, looked at as a PDF, and
+the page as it was afterward; Spanish with the dark theme. No script errors. Not yet seen signed in on a phone or on paper, and the test had no
+satellite picture under the fields.
+Preview: `index-2027-01-01.2.html`. To go live: copy it over `index.html`. To go back: nothing to undo until then.
+
+## Build 2027-01-01.1 (preview): Records on the map: the track picked, acres done and left, and the chemical order
 
 **Owner's word, 1 Jan:** where nothing was put out, no buttons; in each section the acres applied and what is left, how much chemical was applied and how
 much it takes to finish, for Harvest and Planting too; and when making a record, the tank mix makes the chemical order.
@@ -41,7 +88,7 @@ Checked: the map's record functions run on the real records of all four farms, e
 chemical order on the three saved tank mixes (Ripner on 79.01 ac: 5.3 oz is 3 gal 34.8 oz); and the page itself at phone size, light and dark, English and
 Spanish, on Edgard's real map and records with made-up sign-in: the job under the map, Show what is left, Pick the fields left, a record with a tank mix,
 the order following typed acres and rates, Send, and a tap on a field. No script errors. Not yet seen signed in on a phone.
-Preview: `index-2027-01-01.1.html`. To go live: copy it over `index.html`. To go back: nothing to undo until then.
+Preview: part of `index-2027-01-01.2.html` now.
 
 ## Build 2026-12-31.4 (live 31 Dec 2026): Nucor in Left to harvest and ship
 
