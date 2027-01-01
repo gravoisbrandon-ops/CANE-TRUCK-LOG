@@ -5,6 +5,44 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2027-01-01.1 (preview, not live): Records on the map: the track picked, acres done and left, and the chemical order
+
+**Owner's word, 1 Jan:** where nothing was put out, no buttons; in each section the acres applied and what is left, how much chemical was applied and how
+much it takes to finish, for Harvest and Planting too; and when making a record, the tank mix makes the chemical order.
+
+- **The track picked.** With a track picked, the product buttons under the map (Dry, 28-0-0-8, Lime...) and the kinds of work under Records show only what
+  was done on that track. A track with none shows "Columbia · None: Fertilizer" and no buttons. Whole farm and Near me are as before. The acres under the
+  map are the track's. The colors on the map do not change with the track.
+- **The job, under the map in Records.** For the kind of work shown (and the product picked, for Fertilizer): acres done, acres left, a bar, and a line for
+  each product with the amount put out and the amount to finish. Harvest, Planting, Burn and Tillage show acres done and left.
+  - *Left* is ground of the same kind (cane, soybeans, or other: the kinds that work went on, 15% of its acres or more) with no record of it that year.
+    For Harvest, the uncut part of a field counts too.
+  - *To finish* is the same amount per acre as what is done so far. Amounts are the rate times the acres, in gallons, pounds or tons. A rate in % or
+    oz per gallon has no amount (it needs the carrier volume).
+  - Lime and gypsum go by soil test: they show acres and tons put out, and nothing as left.
+  - **Show what is left** turns the fields left orange and the ones that have it gray. **Pick the fields left** picks them, ready for Records.
+  - Once a kind of work has records in two years, each year has a button. It opens on the newest year.
+- **Chemical order, in the record form.** With products and rates in (typed, or from **Use a tank mix**), the form shows each product's rate times the acres
+  of the fields picked, and how many tanks when it came from a tank mix. It follows the acres and rates as they are typed. **Send** gives the list to copy
+  (farm, acres, fields by track, tanks, each product). **Round up to nearest lb / gallon** is the same switch as on the Tank mix page. A tank mix product
+  set by % now comes in as "1 %" (it came in as "0 oz").
+- **Lime** (one product at many rates) colors in rate bands (0-1000, 1000-2000... lb per acre), not a color for every field's own average. Before, 10 fields
+  had a color and the rest were gray "Other". A tap on a field still shows its own rate and tons.
+- Acres under the map are the acres the record says when it is on one block (lime went on part of a field), else the field's acres.
+- **Copy to clipboard** and **Save tank mix** had white words on a white button; they have the button color now.
+- **Data (done 1 Jan 2027, no tables or functions changed):** 127 records added to `field_records` from the spreader's GPS logs: 124 lime and 3 gypsum for 2026
+  (Edgard 52, Armant 54, Sweethome 21), `data.gpssrc` = `spreader-gps-2026`, signed "Spreader GPS". To take them out: delete the rows with that `gpssrc`.
+  The 61 Edgard 28-0-0-8 records said 39.3 oz/acre; the unit is now gallons/acre (the sprayer was set to 39 gal/ac). The rows before are in `fix_backup`,
+  note `liquid-28-0-0-8-oz-to-gallons-2027-01-01`.
+- **Known, in the data:** Armant's gypsum records say 2,000 oz/acre (most likely pounds), so its amount reads in gallons. Edgard's Harvest shows 411 acres of
+  cane with no harvest record. Product names spelled two ways ("Prowl h20", "Prowl h2o") are two lines; spaces and capitals do not matter.
+
+Checked: the map's record functions run on the real records of all four farms, every track, kind of work and product (696 views, no bad numbers); the
+chemical order on the three saved tank mixes (Ripner on 79.01 ac: 5.3 oz is 3 gal 34.8 oz); and the page itself at phone size, light and dark, English and
+Spanish, on Edgard's real map and records with made-up sign-in: the job under the map, Show what is left, Pick the fields left, a record with a tank mix,
+the order following typed acres and rates, Send, and a tap on a field. No script errors. Not yet seen signed in on a phone.
+Preview: `index-2027-01-01.1.html`. To go live: copy it over `index.html`. To go back: nothing to undo until then.
+
 ## Build 2026-12-31.4 (live 31 Dec 2026): Nucor in Left to harvest and ship
 
 - Belmont - Nucor was missing from Left to harvest and ship (page and PDF) and from its All farms combined line, because its total acres to harvest was never typed in.
