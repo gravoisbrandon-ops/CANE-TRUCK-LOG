@@ -5,7 +5,7 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2027-01-01.2 (preview, not live): show a number on the map, field numbers and averages, a burn with no day, Print map on every layer
+## Build 2027-01-01.2 (live 1 Jan 2027): show a number on the map, field numbers and averages, a burn with no day, Print map on every layer
 
 Takes the place of preview 2027-01-01.1 below (its link opens this one). Everything in 2027-01-01.1 is in here.
 
@@ -50,7 +50,7 @@ a color tapped (27 fields, 420.2 ac, the same as counted by hand from the number
 list, the report, the CSV, edit and save again; a dated burn still saves as before; every layer draws; Print map at both sizes, looked at as a PDF, and
 the page as it was afterward; Spanish with the dark theme. No script errors. Not yet seen signed in on a phone or on paper, and the test had no
 satellite picture under the fields.
-Preview: `index-2027-01-01.2.html`. To go live: copy it over `index.html`. To go back: nothing to undo until then.
+To go back: copy `index-2026-12-31.4.html` over `index.html`. A burn saved with Day not known would read as a 1969 date on that older build until this one is back.
 
 ## Build 2027-01-01.1 (preview): Records on the map: the track picked, acres done and left, and the chemical order
 
@@ -90,7 +90,7 @@ Spanish, on Edgard's real map and records with made-up sign-in: the job under th
 the order following typed acres and rates, Send, and a tap on a field. No script errors. Not yet seen signed in on a phone.
 Preview: part of `index-2027-01-01.2.html` now.
 
-## Build 2026-12-31.4 (live 31 Dec 2026): Nucor in Left to harvest and ship
+## Build 2026-12-31.4 (was live 31 Dec 2026): Nucor in Left to harvest and ship
 
 - Belmont - Nucor was missing from Left to harvest and ship (page and PDF) and from its All farms combined line, because its total acres to harvest was never typed in.
 - A farm kept under another farm now shows there with its acres cut standing in for the total until a total is typed. Until then it shows 0 acres left.
