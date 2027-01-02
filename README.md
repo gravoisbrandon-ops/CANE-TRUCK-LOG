@@ -5,7 +5,7 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2027-01-02.1 (preview, not live): when each field was opened and when it was harvested
+## Build 2027-01-02.1 (live 2 Jan 2027): when each field was opened and when it was harvested
 
 **Owner's word, 2 Jan:** "Any way I know I started harvest with opening up fields and when harvested, any way to put that in as well?" "When I marked
 it, it is when we were cutting in that field." "Then when moved to next field I open a new field."
@@ -19,8 +19,9 @@ it, it is when we were cutting in that field." "Then when moved to next field I 
 
 No database changes. Checked in a test browser at phone and laptop size, English and Spanish, with Edgard's real map and its 262 harvest records
 (141 fields, all matched). Saving was checked up to what is sent, not against the database. Not seen signed in.
+To go back: copy `index-2027-01-01.5.html` over `index.html`.
 
-## Build 2027-01-01.5 (live 1 Jan 2027): Back, View report and Share PDF on what was added
+## Build 2027-01-01.5 (was live 1 Jan 2027): Back, View report and Share PDF on what was added
 
 **Owner's word, 1 Jan:** "Also need a back button on all additions and comparisons and prints papers and have view and share reports."
 

@@ -8840,7 +8840,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2027-01-01.5', NEWB={ at:0, found:'' };
+var APP_BUILD='2027-01-02.1', NEWB={ at:0, found:'' };
 function buildNum(b){ var m=/^(\d+)-(\d+)-(\d+)\.(\d+)/.exec(String(b||'')); return m?((+m[1]*10000+ +m[2]*100+ +m[3])*1000+ +m[4]):0; }
 /* 2026-12-30.6: a preview page (index-2026-12-30.6) checked only its own file, so a phone left on an old preview kept the old rules for good.
    A preview now looks at the live page: once the live build is the same or newer, it goes there (by itself once, else a bar to tap). */
@@ -9795,7 +9795,7 @@ function ftSection(farm, o, a){
     if(S.canWrite) h+='<div class="addrow"><button class="btn sm" type="button" data-ft="cutNow" data-k="'+esc(o.key)+'">Cutting this field now: set on the Board</button></div>';
     if(!(farm in FT.sess)) ftLoadSess(farm);
     var ss=(FT.sess[farm]||[]).filter(function(r){ return ftKey(r.track, r.field)===o.key; }).sort(function(x,y){ return (y.openedAt||0)-(x.openedAt||0); });
-    h+='<p class="small"><b>This harvest:</b> '+esc(sum)+'</p>';
+    h+=fdHtml(farm,[o])+'<p class="small"><b>This harvest:</b> '+esc(sum)+'</p>';
     var a8=ftAgg(farm, ftGroups(farm))[o.key];
     if(a8 && a8.noMap) h+='<p class="small" style="color:var(--warn,#b45309)"><b>'+tr('Loads logged here, but the harvest map shows it not cut. Check its loads.')+'</b></p>';   /* 2026-12-16.2 */
     if(a8 && a8.st==='map') h+='<p class="small"><b>'+tr('Cut by the harvest map')+'</b>: '+Math.round((a8.covShare||0)*100)+'% '+tr('of the field covered')+' · '+f1(a8.cutAc)+' ac '+tr('count')+(a8.covShare>=0.8?' ('+tr('done: the whole field')+')':'')+'</p>';
@@ -9914,7 +9914,7 @@ document.addEventListener('input',function(e){ if(e.target && e.target.id==='ftQ
 
 /* ---------- 2026-11-24: weather on its own for each field, field records (sprays and other jobs), smoke map in Burn ---------- */
 var FW={ now:{}, at:{} };
-var FT_TYPES=['Spray','Fertilizer','Planting','Scouting','Note'];
+var FT_TYPES=['Spray','Fertilizer','Planting','Harvest','Scouting','Note'];
 function ftCompass(d){ return d==null?'':['N','NE','E','SE','S','SW','W','NW'][Math.round(((+d%360)+360)%360/45)%8]; }
 function ftWxText(w){ if(!w) return ''; return [w.t!=null?Math.round(w.t)+'°F':'', w.ws!=null?'wind '+ftCompass(w.wd)+' '+Math.round(w.ws)+' mph'+(w.wg!=null&&w.wg>w.ws+3?' (gusts '+Math.round(w.wg)+')':''):'', w.rh!=null?'humidity '+Math.round(w.rh)+'%':'', w.r24!=null?'rain 24 h '+Number(w.r24).toFixed(2)+' in':''].filter(Boolean).join(' · '); }
 /* the weather at a field for one hour (date YYYY-MM-DD, hour 0-23): recent days from the forecast service, older from its archive */
@@ -9958,7 +9958,8 @@ function ftRecForm(farm, o){
   h+='<div class="fchips">'+FT_TYPES.map(function(t){ return '<button type="button" class="fchip" data-fr="type" data-v="'+t+'" aria-pressed="'+(F.type===t)+'">'+t+'</button>'; }).join('')+'</div>';
   h+='<div class="addrow"><label class="f">Date<input type="date" id="frDate" value="'+esc(F.date)+'"></label><label class="f">Time<input type="time" id="frTime" value="'+esc(F.time)+'"></label></div>';
   h+='<p class="small" id="frWx">'+esc(F.wx?'Weather then: '+ftWxText(F.wx):'Getting the weather…')+'</p>';
-  if(F.type!=='Note' && F.type!=='Scouting'){
+  if(F.type==='Harvest') h+='<p class="small">'+tr('One record for each day you cut in the field. The first day is when it was opened, the last is when it was harvested. For an opening cut, put only the acres cut that day.')+'</p>';
+  if(F.type!=='Note' && F.type!=='Scouting' && F.type!=='Harvest'){
     F.products.forEach(function(p,i){ h+='<div class="addrow"><input type="text" data-frp="name" data-i="'+i+'" placeholder="Product" value="'+esc(p.name)+'" style="flex:2"><input type="text" data-frp="rate" data-i="'+i+'" placeholder="Rate, like 32 oz/ac" value="'+esc(p.rate)+'" style="flex:1.4"></div>'; });
     h+='<div class="addrow"><button class="btn ghost sm" type="button" data-fr="addProd">+ Product</button>'+((TM.mixes||[]).length?'<select id="frMix"><option value="">Use a tank mix</option>'+TM.mixes.map(function(m){ return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>'; }).join('')+'</select>':'')+'</div>';
   }
@@ -9977,7 +9978,7 @@ function ftRecForm(farm, o){
 }
 /* ---------- 2027-01-01.1: the chemical order, in the record form: each product's rate times the acres of the fields picked (a tank mix brings its
    rates, its carrier volume for % products, and its acres per tank). Send gives the list to copy. ---------- */
-function frOrder(farm, F){ if(!F || F.type==='Note' || F.type==='Scouting') return null; var ac=F.acres!=null&&String(F.acres).trim()!==''?Number(F.acres):ftRecAcres(farm,F); if(!(ac>0)) return null;
+function frOrder(farm, F){ if(!F || F.type==='Note' || F.type==='Scouting' || F.type==='Harvest') return null; var ac=F.acres!=null&&String(F.acres).trim()!==''?Number(F.acres):ftRecAcres(farm,F); if(!(ac>0)) return null;
   var L=[]; (F.products||[]).forEach(function(p){ var n=String(p.name||'').trim(); if(!n) return; var m=String(p.rate||'').trim().match(/^([\d.]+)\s*(.*)$/), r=m?Number(m[1]):0, u=m?frUnit(m[2]):null, t=null;
     if(u && r>0){ if(u.k==='pct') t=F.gpa>0?{ k:'oz', v:F.gpa*ac*r/100*128 }:null; else if(u.k==='ozgal') t=F.gpa>0?{ k:'oz', v:r*F.gpa*ac }:null; else t={ k:u.k, v:r*u.f*ac }; }
     L.push({ n:n, t:t, rate:String(p.rate||'').trim() }); });
@@ -10010,7 +10011,7 @@ async function ftRecSave(){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(F.date)){ toast('Pick the date.'); return; }
   var G=ftGroups(farm), keys=[F.key].concat(Object.keys(F.also)), fl=G.filter(function(x){ return keys.indexOf(x.key)>=0; }).map(function(x){ return { track:x.track, field:x.id }; });
   var prods=F.products.filter(function(p){ return String(p.name||'').trim(); }).map(function(p){ var m=String(p.rate||'').trim().match(/^([\d.]+)\s*(.*)$/); return { name:p.name.trim(), rate:m?Number(m[1]):'', unit:m?m[2]:String(p.rate||'').trim() }; });
-  var data={ type:F.type, date:F.date, time:F.time||'', products:(F.type==='Note'||F.type==='Scouting')?[]:prods, who:String(F.who||'').trim(), notes:String(F.notes||'').trim() };
+  var data={ type:F.type, date:F.date, time:F.time||'', products:(F.type==='Note'||F.type==='Scouting'||F.type==='Harvest')?[]:prods, who:String(F.who||'').trim(), notes:String(F.notes||'').trim() };
   if(F.mix) data.mix=F.mix; if(F.wx) data.wx=F.wx;
   var ac=F.acres!=null&&String(F.acres).trim()!==''?Number(F.acres):ftRecAcres(farm,F); if(ac>0){ data.acres=ac; data.nf=fl.length; }
   F.busy=true; FT.sig=''; ftRender();
@@ -10164,10 +10165,10 @@ document.addEventListener('toggle',function(e){ if(e.target && e.target.id==='ft
 
 /* ---------- 2026-11-24: the field map on the Farm tab (satellite, outlines colored by Cut, Tons/ac, TRS, Sugar/ac, Brix or Fiber) ---------- */
 var FM={ map:null, layer:null, me:null, farm:'', mode:'cut', sig:'', loading:false, fit:'' };
-var FM_MODES=[['cut','Cut'],['who','Harvesters'],['tpa','Tons/ac'],['day','Day cut'],['trs','TRS'],['sug','Sugar/ac'],['brix','Brix'],['pol','Juice pol'],['fiber','Fiber'],['mvm','Mill vs machine'],['wag','Wagons'],['wyld','Wagon t/ac'],['ymap','Yield map'],
+var FM_MODES=[['cut','Cut'],['who','Harvesters'],['tpa','Tons/ac'],['opn','Opened'],['day','Day cut'],['trs','TRS'],['sug','Sugar/ac'],['brix','Brix'],['pol','Juice pol'],['fiber','Fiber'],['mvm','Mill vs machine'],['wag','Wagons'],['wyld','Wagon t/ac'],['ymap','Yield map'],
   ['mx:tph','Throughput t/hr'],['mx:gpt','Fuel gal/ton'],['mx:fan','Fan rpm'],['mx:mph','Speed mph'],['var','Variety'],['stub','Stubble'],['burn','Burnt / green'],['rec','Records'],['secs','Sections']];
 /* 2026-12-15.3: four kinds of map. Machine: the harvester's own numbers point by point (CM5 box, the 570), the site owner's operation only */
-var FM_GROUPS=[['Harvest',['cut','who','tpa','day','wag','wyld','ymap']],['Machine',['mx:tph','mx:gpt','mx:fan','mx:mph']],['Quality',['trs','sug','brix','pol','fiber','mvm']],['Field',['var','stub','burn','secs']],['Records',['rec']]];   /* 2026-12-31.3: Records is its own button: what was done, by kind */
+var FM_GROUPS=[['Harvest',['cut','who','tpa','opn','day','wag','wyld','ymap']],['Machine',['mx:tph','mx:gpt','mx:fan','mx:mph']],['Quality',['trs','sug','brix','pol','fiber','mvm']],['Field',['var','stub','burn','secs']],['Records',['rec']]];   /* 2026-12-31.3: Records is its own button: what was done, by kind */
 /* 2026-12-20: Day cut: each field by the last day it was cut (the 7 newest harvest days each have a color); pick a day to see
    only its fields, and (the site owner's farms) where each machine cut that day from the wagons' paths */
 var FM_DAYCOL=['#d7263d','#f46036','#f9c80e','#1b998b','#2e86ab','#7b3fb0','#c2185b'];
@@ -10192,9 +10193,56 @@ document.addEventListener('click',function(e){ if(!e.target.closest) return; var
 function fmSize(){ var bx=$('#ftMapBox'); if(!bx || !bx.offsetParent) return; var r=bx.getBoundingClientRect(), tb=document.querySelector('.tabs'), bt=tb&&getComputedStyle(tb).position==='fixed'?tb.offsetHeight:0, w=window.innerWidth, h=Math.max(380,Math.round(window.innerHeight-(r.top+window.scrollY)-bt-40));
   if(FM.szW===w && Math.abs((FM.szH||0)-h)<70) return; FM.szW=w; FM.szH=h; document.documentElement.style.setProperty('--fmh',h+'px'); try{ if(FM.map) FM.map.invalidateSize(); }catch(e){} }
 window.addEventListener('resize',function(){ if(S.tab==='farm') fmSize(); });
+/* ---------- 2027-01-02.1: when each field was opened and when it was harvested. Each harvest record is a day the machines were cutting in that
+   field (owner, 2 Jan): the first is the day it was opened, the last the day it was harvested, and moving to the next field opens that one.
+   Where the records cover less than 90% of a field, the days the machines opened it on the recorder count too; with neither, the days of the
+   trucks logged on it. Nothing is saved: it is worked out from what is there. ---------- */
+function fdCut(farm, G, A){ var y=bnSeason(), lo=y+'-07-01', hi=(y+1)+'-07-01', ok=function(d){ return d>=lo && d<hi; }, R={}, out={};
+  if(!FR.recs[farm]) ftLoadRecs(farm); if(S.home && !(farm in FT.sess)) ftLoadSess(farm);
+  (FR.recs[farm]||[]).forEach(function(r){ var d=r.data||{}; if(!r.fkey || fmRkOf(d)!=='harv' || !ok(String(d.date||''))) return; (R[r.fkey]=R[r.fkey]||[]).push({ d:d.date, ac:!(d.nf>1)&&Number(d.acres)>0?Number(d.acres):null }); });
+  var SX={}; ((S.home&&FT.sess[farm])||[]).forEach(function(r){ var d=r.openedAt?ymd(new Date(r.openedAt)):String(r.day||''); if(!ok(d) || (r.cutAcres!=null && Number(r.cutAcres)<0.2)) return; var k=ftKey(r.track,r.field); (SX[k]=SX[k]||[]).push({ d:d, ac:Number(r.cutAcres)>0?Number(r.cutAcres):null }); });
+  G.forEach(function(o){ var D={}, full=o.acres||0, tot=0, whole=false, put=function(x){ var q=D[x.d]||(D[x.d]={ ac:0, un:false }); if(x.ac==null) q.un=true; else q.ac+=x.ac; }, src='rec';
+    (R[o.key]||[]).forEach(function(x){ put(x); if(x.ac==null) whole=true; else tot+=x.ac; });
+    if(!whole && tot<0.9*full && SX[o.key]){ if(!R[o.key]) src='mach'; var lastR=Object.keys(D).sort().pop()||''; SX[o.key].forEach(function(x){ if(x.d>lastR) put(x); }); }   /* only what came after the records: the same cutting is not counted twice */
+    if(!Object.keys(D).length && A && A[o.key] && !A[o.key].noMap){ src='load'; (A[o.key].rows||[]).forEach(function(w){ if(w.blend || !(w.x.field||w.x.split)) return; var d=w.x.cutDay||w.x.day; if(ok(d)) put({ d:d, ac:null }); }); }
+    var ds=Object.keys(D).sort(); if(!ds.length) return; out[o.key]={ open:ds[0], done:ds[ds.length-1], n:Math.round((new Date(ds[ds.length-1]+'T12:00')-new Date(ds[0]+'T12:00'))/864e5), D:ds.map(function(d){ return { d:d, ac:D[d].un?null:D[d].ac }; }), src:src, now:!!(A&&A[o.key]&&A[o.key].st==='open') }; });
+  return out; }
+function fdDay(c){ return FM.opF==='done'?c.done:c.open; }
+function fdMD(d){ var p=d.split('-'); return (+p[1])+'/'+(+p[2]); }
+function fdBin(d){ return d.slice(0,7)+(+d.slice(8)>15?'b':'a'); }
+function fdBins(C){ var b={}; Object.keys(C).forEach(function(k){ b[fdBin(fdDay(C[k]))]=1; }); return Object.keys(b).sort(); }
+var FD_COL=['#7b3fb0','#2e86ab','#1bc5b4','#2e9e57','#a6d75b','#f9c80e','#f46036','#d7263d','#8c1c13','#ff9ecb'];
+function fdCol(C,d){ var B=C.__b||(Object.defineProperty(C,'__b',{ value:fdBins(C) }),C.__b); return FD_COL[B.indexOf(fdBin(d))%FD_COL.length]; }
+function fdBinName(b){ var y=+b.slice(0,4), m=+b.slice(5,7), L=b.slice(7)==='b', mn=new Date(y,m-1,1).toLocaleDateString([], { month:'short' }); return mn+' '+(L?'16–'+new Date(y,m,0).getDate():'1–15'); }
+function fdText(c){ var ac=function(x){ return x.ac!=null?' ('+f1(x.ac)+' ac)':''; }; if(c.D.length===1) return tr(c.now?'Opened':'Opened and harvested')+' '+mrDay(c.open)+ac(c.D[0]);
+  return tr('Opened')+' '+mrDay(c.open)+ac(c.D[0])+' · '+tr(c.now?'Last cut':'Harvested')+' '+mrDay(c.done)+ac(c.D[c.D.length-1])+' · '+c.n+' '+tr(c.n===1?'day':'days'); }
+function fdLegend(farm, G, C, lgb){ var dn=FM.opF==='done', ks=Object.keys(C);
+  if(!ks.length) return tr(FR.recs[farm]?'No cutting days on the records yet this harvest.':'Loading the records…');
+  var tk=(FM.zoom||'').indexOf('track:')===0?FM.zoom.slice(6):'', AC={}, by={}; G.forEach(function(o){ var c=C[o.key]; if(!c) return; var d=fdDay(c); AC[fdBin(d)]=(AC[fdBin(d)]||0)+(o.acres||0); if(tk && o.track!==tk) return; (by[d]=by[d]||[]).push(o); });
+  var h='<div style="margin:0 0 6px"><button type="button" class="fchip" data-fdf="open" aria-pressed="'+!dn+'">'+tr('Opened')+'</button> <button type="button" class="fchip" data-fdf="done" aria-pressed="'+dn+'">'+tr('Harvested')+'</button></div>';
+  h+=fdBins(C).filter(function(b){ return AC[b]; }).map(function(b){ return lgb('o'+b, fdCol(C,b.slice(0,7)+(b.slice(7)==='b'?'-20':'-10')), fdBinName(b)+' ('+Math.round(AC[b])+' ac)'); }).join(' ')+' <span class="fmk" style="background:#fff;border:1px solid #999"></span>'+tr('No cutting day known');
+  h+='<div class="small" style="margin-top:4px">'+tr(dn?'The date on each field is the last day you cut in it.':'The date on each field is the first day you cut in it.')+'</div>';
+  var ds=Object.keys(by).sort(), lb=tr(dn?'Fields harvested, day by day':'Fields opened, day by day');
+  h+='<details id="fdDet"'+(FM.opL?' open':'')+' style="margin-top:6px"><summary style="cursor:pointer"><b>'+lb+'</b></summary><div class="lbl" style="margin-top:6px">'+lb+(tk?' · '+esc(tk):'')+'</div><table class="ymt"><thead><tr><th>'+tr('Day')+'</th><th>'+tr('Fields')+'</th><th>'+tr('Acres')+'</th></tr></thead><tbody>'+ds.map(function(d){ var L=by[d].slice().sort(function(a,b){ return a.track===b.track?a.id.localeCompare(b.id,undefined,{ numeric:true }):String(a.track).localeCompare(String(b.track)); }), g={}; L.forEach(function(o){ (g[o.track||'']=g[o.track||'']||[]).push(o.id); });
+      return '<tr><td>'+esc(mrDay(d))+'</td><td style="text-align:left;white-space:normal">'+esc(Object.keys(g).map(function(t){ return (t?t+' ':'')+g[t].join(', '); }).join(' · '))+'</td><td>'+f1(L.reduce(function(t,o){ return t+(o.acres||0); },0))+'</td></tr>'; }).join('')+'</tbody></table></details>';
+  return h; }
+/* on the field's Harvest page (one field or several) */
+function fdHtml(farm, L){ var G=ftGroups(farm), C=fdCut(farm, G, ftAgg(farm,G)), h='', one=L.length===1, c=one&&C[L[0].key];
+  if(one){ if(c){ h+='<p style="margin:4px 0"><b>'+esc(fdText(c))+'</b></p>';
+      if(c.D.length>2) h+='<p class="small">'+tr('Days cut')+': '+esc(c.D.map(function(x){ return mrDay(x.d)+(x.ac!=null?' '+f1(x.ac)+' ac':''); }).join(' · '))+'</p>';
+      if(c.src!=='rec') h+='<p class="small">'+tr(c.src==='mach'?'From the harvesters: no harvest record on this field.':'From the trucks logged: no harvest record on this field.')+'</p>'; }
+    else h+='<p class="small">'+tr('No cutting day known for this field yet.')+'</p>'; }
+  else h+=mrTable([tr('Field'),tr('Opened'),tr('Harvested'),tr('Days')], L.slice().sort(function(a,b){ var p=C[a.key], q=C[b.key]; return (p?p.open:'9')<(q?q.open:'9')?-1:1; }).map(function(o){ var x=C[o.key]; return [o.id+(o.track?' '+o.track:''), x?fdMD(x.open):'–', x?(x.now?tr('open'):fdMD(x.done)):'–', x?String(x.n):'–']; }));
+  if(S.canWrite) h+='<div class="addrow"><button class="btn ghost sm" type="button" data-fdnew="'+esc(one?L[0].key:'')+'">'+tr('Add a day cut')+'</button></div>';
+  return h; }
+document.addEventListener('toggle',function(e){ if(e.target && e.target.id==='fdDet') FM.opL=e.target.open; }, true);
+document.addEventListener('click',function(e){ if(!e.target.closest) return; var f=e.target.closest('[data-fdf]'); if(f){ FM.opF=f.getAttribute('data-fdf'); FM.hl=null; FM.hlBack=null; FM.sig=''; fmDraw(); return; }
+  var n=e.target.closest('[data-fdnew]'); if(!n || !S.canWrite) return; var k=n.getAttribute('data-fdnew'), L=ftSelList(S.farmId), single=!L.length && !!FT.open, also={}; if(!single) L.slice(1).forEach(function(o){ also[o.key]=1; }); if(!single && !L.length) return;
+  FR.form={ key:single?(k||FT.open):L[0].key, type:'Harvest', date:today(), time:'', products:[], who:(S.profile&&S.profile.name)||'', notes:'', also:also }; if(!single) FR.form.multi=true;
+  if(single) FT.sect='records'; else FT.msect='records'; FT.sig=''; ftRender(); var sh=$('#ftSheet'); if(sh) sh.scrollTop=0; });
 /* 2026-12-22.2: the days shown, for every kind of map and the numbers under it */
 var FM_RNG=[[1,'Today'],[3,'3 days'],[7,'7 days'],[400,'Season']];
-function fmRngOk(){ return ['day','rec','mvm'].indexOf(FM.mode)<0; }   /* Day cut has its own days; records and Mill vs machine are the whole harvest */
+function fmRngOk(){ return ['day','opn','rec','mvm'].indexOf(FM.mode)<0; }   /* Day cut has its own days; records and Mill vs machine are the whole harvest */
 function fmFrom(){ return !fmRngOk() || FMY.days>=400 ? '' : addDays(today(), -(FMY.days-1)); }
 function fmRngName(){ return tr((FM_RNG.filter(function(o){ return o[0]===(fmRngOk()?FMY.days:400); })[0]||FM_RNG[3])[1]); }
 /* each field with only the days shown: its loads, tons and TRS of those days, and its acres by the share of its tons cut then.
@@ -11435,7 +11483,7 @@ function fmDrawAll(){ var hb9=$('#fmHlBar'); if(hb9) hb9.innerHTML='';
     fmArrows();
   }).catch(function(){ var lgEl=$('#ftLegend'); if(lgEl) lgEl.textContent='The map could not load. Check your signal and try again.'; });
 }
-function fmDraw(){ var BG9=null, BR9=null;
+function fmDraw(){ var FD9=null, BG9=null, BR9=null;
   var box=$('#ftMapBox'), farm=S.farmId, mp=FT.map[farm];
   if(!box) return;
   if(FT.all && S.tab==='farm'){ fmDrawAll(); return; }   /* 2026-12-15.3: every farm on one map */
@@ -11451,7 +11499,7 @@ function fmDraw(){ var BG9=null, BR9=null;
   var YK=farm+'|'+FMY.days, ywho=mode==='who' && S.home, YD=(mode==='ymap'||ywho)?FMY.data[YK]:null; if((mode==='ymap'||ywho) && (!YD || Date.now()-YD.at>10*60000)) fmLoadYield(farm);   /* 2026-12-15.7: Which machine reads the recorders' paths too */
   if(mode==='ymap') ymFilesLoad(farm);
   if(mode==='ymap' && !FT.loads[farm]) ftLoadLoads(farm);
-  var sig=JSON.stringify([farm, mode, YK, YD&&YD.at, mode==='ymap'?[FMY.ver, FMY.live]:0, G.length, (FT.loads[farm]||[]).length, MM&&Object.keys(MM.t).length, !!mp.nextSeason, FT.open, FT.selMode, Object.keys(FT.sel).join(','), HVPICK&&Object.keys(HVPICK.sel||{}).join(','), FMY.days, FM.hpick||'', FROM, FT.pos&&[FT.pos.lat.toFixed(4),FT.pos.lon.toFixed(4)], FM.pop||'', mode==='day'?[FM.dpick||'',FDAYS[0]||'']:0, mode==='rec'?[FM.rk||'',FM.rp||'',FM.ry||'',!!FM.rleft,FR.recs[farm]?FR.recs[farm].length:-1,FR.at||0,(BN.log||[]).length]:0, FT.msect, FM.zoom||'', FM.fit||'', FM.hl?[FM.hl.src, FM.hl.id||FM.hl.lg||'', FM.hlN||0]:0]);
+  var sig=JSON.stringify([farm, mode, YK, YD&&YD.at, mode==='ymap'?[FMY.ver, FMY.live]:0, G.length, (FT.loads[farm]||[]).length, MM&&Object.keys(MM.t).length, !!mp.nextSeason, FT.open, FT.selMode, Object.keys(FT.sel).join(','), HVPICK&&Object.keys(HVPICK.sel||{}).join(','), FMY.days, FM.hpick||'', FROM, FT.pos&&[FT.pos.lat.toFixed(4),FT.pos.lon.toFixed(4)], FM.pop||'', mode==='day'?[FM.dpick||'',FDAYS[0]||'']:0, mode==='opn'?[FM.opF||'',FR.recs[farm]?FR.recs[farm].length:-1,FR.at||0]:0, mode==='rec'?[FM.rk||'',FM.rp||'',FM.ry||'',!!FM.rleft,FR.recs[farm]?FR.recs[farm].length:-1,FR.at||0,(BN.log||[]).length]:0, FT.msect, FM.zoom||'', FM.fit||'', FM.hl?[FM.hl.src, FM.hl.id||FM.hl.lg||'', FM.hlN||0]:0]);
   if(sig===FM.sig && FM.map) return; FM.sig=sig;
   fmLeaflet().then(function(){
     if(!$('#ftMapBox')) return;
@@ -11488,6 +11536,7 @@ function fmDraw(){ var BG9=null, BR9=null;
       if(mode==='var') return notCane&&!a.cutVar?'':'v:'+String(a.cutVar||o.variety||'');
       if(mode==='stub') return notCane?'':'s'+Math.min(5,Math.max(0,o.stub.n||0));
       if(mode==='burn'){ var g9=BG9||(BG9=fmBurnGreen(farm)); return g9[o.key]||(cut?'x':''); }
+      if(mode==='opn'){ var c0=(FD9||(FD9=fdCut(farm,G,A)))[o.key]; return c0?'o'+fdBin(fdDay(c0)):''; }
       if(mode==='mvm') return v==null?'':'m'+fmMvmCls(v);
       if(LGM.indexOf(mode)>=0) return v==null?'':'r'+cls(v);
       return ''; };
@@ -11499,6 +11548,7 @@ function fmDraw(){ var BG9=null, BR9=null;
       var a=A[o.key], cut=Object.keys(a.days).length>0 && !a.noMap, v=fmVal(mode,o,a,MM), notCane=o.stub.n==null;   /* 2026-12-16.2: not cut by the harvest map */
       var fill, op;
       if(mode==='cut'){ fill=cut?'#2ecc71':a.before?'#dfe6e9':(notCane?'#bdc3c7':'#f1c40f'); op=cut?0.6:a.before?0.45:0.35; }
+      else if(mode==='opn'){ var c1=(FD9||(FD9=fdCut(farm,G,A)))[o.key]; fill=c1?fdCol(FD9,fdDay(c1)):'#ffffff'; op=c1?0.7:0.08; }
       else if(mode==='day'){ var dsx=Object.keys(a.days).sort();
         if(!cut){ fill='#ffffff'; op=0.08; }
         else if(FM.dpick){ var dhit=!!a.days[FM.dpick], dpi=fmDayIdx(FDAYS,FM.dpick); fill=dhit?(dpi>=0?FM_DAYCOL[dpi]:'#2ecc71'):'#d9d9d9'; op=dhit?0.65:0.3; }
@@ -11522,6 +11572,7 @@ function fmDraw(){ var BG9=null, BR9=null;
       else if(FROM && !cut && (mode==='var'||mode==='stub')) l2='';
       else if(mode==='var') l2=notCane||o.vr?'':String(a.cutVar||o.variety||'');
       else if(mode==='stub') l2=notCane?'':STS[Math.min(5,Math.max(0,o.stub.n||0))];
+      else if(mode==='opn'){ var c2=(FD9||(FD9=fdCut(farm,G,A)))[o.key]; l2=c2?fdMD(fdDay(c2)):''; }
       else if(mode==='day' && cut){ var dz9=Object.keys(a.days).sort(), dl9=dz9[dz9.length-1].split('-'); l2=(+dl9[1])+'/'+(+dl9[2]); }
       if(mode!=='secs' && (!HLv || hit)) LB.push({ o:o, b:l2 });
       var sel=(HVPICK&&HVPICK.sel)?!!HVPICK.sel[o.key]:HVPICK?false:(!!FT.sel[o.key] || FT.open===o.key);   /* 2026-12-04: the fields picked on the map stay outlined */
@@ -11534,7 +11585,7 @@ function fmDraw(){ var BG9=null, BR9=null;
         ll.forEach(function(r){ r.forEach(function(x){ bounds.push(x); if(FROM && cut && !oth) cutB.push(x); }); });
         var hf=!HLv?null:hit?(op<0.3&&!(mode==='var'&&o.vr)?['#ffffff',0.38]:null):['#ffffff',0.04]; if(HLv && hit) ll.forEach(function(r){ r.forEach(function(x){ hlB.push(x); }); });   /* 2027-01-01.2 */
         var poly=L.polygon(ll,{ color:sel?'#ffffff':HLv&&hit?'#ffe600':'#1a2a1f', weight:sel?4:HLv&&hit?3:1, fillColor:hf?hf[0]:oth&&mode==='var'&&!FROM?FM_VCOL[Math.max(0,fmVarList(G).indexOf(ftVar(p.variety,farm)))%FM_VCOL.length]:oth&&mode==='cut'?(/plant|stub/i.test(p.stubble||'')?'#f1c40f':'#bdc3c7'):oth?'#ffffff':fill, fillOpacity:hf?hf[1]:oth?(mode==='var'&&!FROM?op:mode==='cut'?0.35:0.08):(sel && op>=0.3)?Math.min(0.9,op+0.25):op });
-        poly.bindTooltip('Field '+o.id+(o.track?' · '+o.track:'')+(mode==='burn'&&BR9&&BR9[o.key]&&BR9[o.key].on?' · '+tr('Burnt')+' '+f1(BR9[o.key].ab)+' ac · '+tr('Green')+' '+f1(BR9[o.key].ag)+' ac':mode==='day'?(cut?' · '+tr('cut')+' '+Object.keys(a.days).sort().map(mrDay).join(', '):''):mode==='ymap'?ymTip(o,a,FStT):mode==='rec'?(rc&&rc.lab?' · '+esc(RV.txt(rc.lab)):''):mode==='mvm'&&v!=null?' · machine '+f1(MM.t[o.key])+' t · mill '+f1(a.tw)+' t · mill '+fmFmt(mode,v):mode!=='cut'?' · '+fmFmt(mode,v):(cut?' · cut':'')),{ sticky:true });
+        poly.bindTooltip('Field '+o.id+(o.track?' · '+o.track:'')+(mode==='burn'&&BR9&&BR9[o.key]&&BR9[o.key].on?' · '+tr('Burnt')+' '+f1(BR9[o.key].ab)+' ac · '+tr('Green')+' '+f1(BR9[o.key].ag)+' ac':mode==='opn'?(FD9&&FD9[o.key]?' · '+esc(fdText(FD9[o.key])):''):mode==='day'?(cut?' · '+tr('cut')+' '+Object.keys(a.days).sort().map(mrDay).join(', '):''):mode==='ymap'?ymTip(o,a,FStT):mode==='rec'?(rc&&rc.lab?' · '+esc(RV.txt(rc.lab)):''):mode==='mvm'&&v!=null?' · machine '+f1(MM.t[o.key])+' t · mill '+f1(a.tw)+' t · mill '+fmFmt(mode,v):mode!=='cut'?' · '+fmFmt(mode,v):(cut?' · cut':'')),{ sticky:true });
         poly.on('click',function(ev){ if(SEC.ed) return; if(!HVPICK && secTap(ev)) return; if(HVPICK){ pkToggle(o.key); return; } if(mode==='rec' && !Object.keys(FT.sel).length){ fmRecPop(farm,o,o.parts.indexOf(p),ev.latlng); return; } if(fmTapZoom(poly, ev)) return; ftSelTap(o.key); });   /* 2026-12-15.3: a tap zooms in until the field is big enough to hit, then it picks */   /* 2026-12-04: a tap picks the field (a tap again takes it off); what is picked shows under the map */
         FM.layer.addLayer(poly); if(sel) try{ poly.bringToFront(); }catch(e){}
       });
@@ -11657,6 +11708,7 @@ function fmDraw(){ var BG9=null, BR9=null;
       lg.innerHTML=!nw2?tr('No wagons with GPS yet. They show once the Edge 101 (v0.4.6.0) sends where each wagon was cut.'):
         tr('Each wagon where it was cut, by its tons per acre:')+' '+(yq2.length?FM_RAMP.map(function(c,i){ var lo=i?yc2[i-1]:yq2[0], hi=i<yc2.length?yc2[i]:yq2[yq2.length-1]; return '<span class="fmk" style="background:'+c+'"></span>'+lo.toFixed(0)+(hi.toFixed(0)!==lo.toFixed(0)?'–'+hi.toFixed(0):''); }).join(' '):'')+
         ' <span class="fmk" style="background:#bbb"></span>'+tr('path too short to judge')+'<div class="small" style="margin-top:4px">'+nw2+' '+tr('wagons')+', '+nm2+' '+tr('with mill tons (the rest Edge 101 tons)')+'. '+tr('Tap a wagon for its Edge and mill t/ac.')+'</div>'; }
+    else if(mode==='opn') lg.innerHTML=fdLegend(farm, G, FD9||(FD9=fdCut(farm,G,A)), lgb);
     else if(mode==='day'){ lg.innerHTML=!FDAYS.length?tr('No trucks logged yet this harvest.'):
       '<div style="margin:0 0 6px"><button type="button" class="fchip" data-fmday="" aria-pressed="'+(!FM.dpick)+'">'+tr('Last 7 days')+'</button> '+
         FDAYS.slice(0,FM_DAYCOL.length).map(function(d,i){ return '<button type="button" class="fchip" data-fmday="'+esc(d)+'" aria-pressed="'+(FM.dpick===d)+'"><span class="fmk" style="background:'+FM_DAYCOL[i]+'"></span>'+esc(mrDay(d))+'</button>'; }).join(' ')+'</div>'+
@@ -11690,7 +11742,7 @@ function fmHarvRows(farm, keys){ var from=fmFrom(), R={};
 function fmSetMode(m){ FM.ui=m; if(m.indexOf('mx:')===0){ FM.mode='ymap'; FMY.v=m.slice(3); } else { FM.mode=m; if(m==='ymap' && YM_V[FMY.v] && YM_V[FMY.v].mx) FMY.v='tpa'; }
   if(m!=='rec') FM.rleft=false;
   if(m!=='rec' && FM.recPop){ try{ FM.map.closePopup(FM.recPop); }catch(e){} FM.recPop=null; }
-  if((m==='burn'||m==='rec') && !BN.loaded) bnLoad().then(function(){ FM.sig=''; fmDraw(); }); if(m==='rec' && !FR.recs[S.farmId]) ftLoadRecs(S.farmId);
+  if((m==='burn'||m==='rec') && !BN.loaded) bnLoad().then(function(){ FM.sig=''; fmDraw(); }); if((m==='rec'||m==='opn') && !FR.recs[S.farmId]) ftLoadRecs(S.farmId);
   if(m!=='who') FM.hpick=''; FM.sig=''; fmModesPut(); fmDraw(); ftBdRender(); fmFresh(S.farmId); }
 document.addEventListener('click',function(e){ var el=e.target.closest && e.target.closest('[data-fm]'); if(el){ fmSetMode(el.getAttribute('data-fm')); return; }
   var g=e.target.closest && e.target.closest('[data-fmg]'); if(g){ var gr=FM_GROUPS.filter(function(x){ return x[0]===g.getAttribute('data-fmg'); })[0]; if(!gr) return;
@@ -11791,7 +11843,7 @@ function ftSelPanel(farm){
   else if(FT.msect==='compare') h+=ftCmpHtml(farm, L);
   else if(FT.msect==='harvest'){
     if(S.canWrite) h+='<div class="addrow"><button class="btn sm" type="button" data-ft="cutNow">Cutting these now: set on the Board</button></div>';
-    h+='<p class="small"><b>Together this harvest:</b> '+esc(sum)+'</p>';
+    h+=fdHtml(farm,L)+'<p class="small"><b>Together this harvest:</b> '+esc(sum)+'</p>';
     h+=ftMachineHtml(farm, L);
     h+=ftWagonsMultiHtml(farm, L);
   } else if(FT.msect==='burn'){
@@ -12085,6 +12137,12 @@ Object.assign(ES, { 'Fertilizer':'Fertilizante','Ripener':'Madurador','Herbicide
 (function(a){ Object.keys(a).forEach(function(k){ if(!(k in ES)) ES[k]=a[k]; }); })({ 'Print / share map':'Imprimir / compartir mapa','Back':'Atrás','View report':'Ver reporte','Share PDF':'Compartir PDF','Print PDF':'Imprimir PDF','Map':'Mapa',
   'Each box: tons per acre, then acres cut. Tons per acre count only fields with weighed tons.':'Cada cuadro: toneladas por acre y luego acres cortados. Las toneladas por acre cuentan solo los campos con toneladas pesadas.',
   'The map could not be drawn here, so this report has the numbers only.':'El mapa no se pudo dibujar aquí, así que este reporte solo tiene los números.' });   /* 2027-01-01.5 */
+(function(a){ Object.keys(a).forEach(function(k){ if(!(k in ES)) ES[k]=a[k]; }); })({ 'Opened':'Abierto','Harvested':'Cosechado','Opened and harvested':'Abierto y cosechado','Last cut':'Último corte','day':'día','days':'días','Days':'Días','Day':'Día','Fields':'Campos','Acres':'Acres','Field':'Campo','open':'abierto','Days cut':'Días de corte',
+  'No cutting days on the records yet this harvest.':'Aún no hay días de corte en los registros de esta cosecha.','Loading the records…':'Cargando los registros…','No cutting day known':'Sin día de corte','No cutting day known for this field yet.':'Aún no se sabe qué día se cortó este campo.',
+  'The date on each field is the first day you cut in it.':'La fecha en cada campo es el primer día que se cortó.','The date on each field is the last day you cut in it.':'La fecha en cada campo es el último día que se cortó.',
+  'Fields opened, day by day':'Campos abiertos, día por día','Fields harvested, day by day':'Campos cosechados, día por día','Add a day cut':'Agregar un día de corte',
+  'From the harvesters: no harvest record on this field.':'De las cosechadoras: este campo no tiene registro de cosecha.','From the trucks logged: no harvest record on this field.':'De los camiones registrados: este campo no tiene registro de cosecha.',
+  'One record for each day you cut in the field. The first day is when it was opened, the last is when it was harvested. For an opening cut, put only the acres cut that day.':'Un registro por cada día que se cortó en el campo. El primer día es cuando se abrió, el último es cuando se cosechó. Para un corte de apertura, ponga solo los acres cortados ese día.' });   /* 2027-01-02.1 */
 Object.assign(ES, { 'Maintenance':'Mantenimiento','Harvester off-season checklist':'Lista de mantenimiento de la cosechadora' });
 /* ---------- 2026-12-30.13: Tools > Maintenance: the harvester off-season checklist. Each farm has its own machines, checks and parts, in one
    document per farm (tools/maint-<farm>), a key per check, so two people marking at once do not overwrite each other. A new list starts each
