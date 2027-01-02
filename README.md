@@ -5,6 +5,39 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2027-01-01.5 (preview, not live): Back, View report and Share PDF on what was added
+
+**Owner's word, 1 Jan:** "Also need a back button on all additions and comparisons and prints papers and have view and share reports."
+
+- **Show on the map** (a number tapped in the Variety breakdown or the Numbers, a color tapped in the key, a Show button in Compare treatments):
+  the "Showing ..." bar is now **above the map**, with **‹ Back** first. Back clears the pick, puts the map back where it was, and takes the page
+  back to the number that was tapped. "Show all" clears it and stays at the map. The bar used to sit under the map: on a phone that was behind the
+  bottom buttons.
+- **Compare treatments** has three buttons at its top: **‹ Back** (closes it), **View report** and **Share PDF**.
+  - View report opens the comparison on a page of its own with Back, Share PDF and Print PDF, the same page the Variability report uses: the table,
+    like for like, inside the field (when a part is marked), the notes, then the map as it shows with its colors. Tap a Show button first and the
+    report's map has that side picked out.
+- **Print map is now "Print / share map"** (More, on every layer, and the button on the Yield map). It opens the map's report on that same kind
+  of page: **‹ Back, Share PDF, Print PDF**.
+  - The map is drawn again as a picture: the fields, lines and labels that show, at the zoom that shows, cut to the fields in view. It is on white,
+    without the satellite picture, so it reads on paper. White and yellow outlines made for the satellite picture get a dark line under them, and
+    the colors are made a little fuller.
+  - Under it: the colors' key, what is picked out (the Showing line), on Records the acres applied and left with the products and the comparison if
+    it is open, on the Yield map the table of each field next to the mill, then the Variety breakdown and the Numbers for what is showing.
+  - This replaces the page that sent the live map to the printer. That page had no way back on a phone until the printing was over, and it could
+    not be shared. What is lost: the satellite picture behind the fields on paper.
+
+No database changes. Nothing new is saved.
+
+Checked in a test browser at phone and laptop size on Edgard's real field map and records with made-up harvest numbers. The map's report was opened on
+all 22 layers and its picture set beside the screen on six of them (TRS, Variety, Day cut, Records, picked fields, and a made-up yield map of 216,000
+points, which took a quarter of a second). Share PDF gave a PDF that was opened and read (map, key, tables; a wide map goes on a sideways page).
+Print PDF opens the PDF. Back from a tapped number returned the page to the number (619 to 619). Compare treatments: Back closes it; View report and
+Share PDF carry the same numbers as the screen, the inside-the-field table too (made-up section); a Show pick is on the report's map. Spanish and dark
+mode read right. The earlier checks still pass, except the ones for the old print page, which is gone. No script errors. Not seen signed in, on a real
+phone, or printed on paper. The satellite picture is not in the test browser at all.
+To go back: copy `index-2027-01-01.4.html` over `index.html`.
+
 ## Build 2027-01-01.4 (live 1 Jan 2027): Compare treatments at every level, inside the field too
 
 **Owner's word, 1 Jan:** "Make it intra field as well", and "Inter field and tract and farm wide".
