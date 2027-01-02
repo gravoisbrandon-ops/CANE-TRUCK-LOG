@@ -5,7 +5,7 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2027-01-01.5 (preview, not live): Back, View report and Share PDF on what was added
+## Build 2027-01-01.5 (live 1 Jan 2027): Back, View report and Share PDF on what was added
 
 **Owner's word, 1 Jan:** "Also need a back button on all additions and comparisons and prints papers and have view and share reports."
 
@@ -38,7 +38,7 @@ mode read right. The earlier checks still pass, except the ones for the old prin
 phone, or printed on paper. The satellite picture is not in the test browser at all.
 To go back: copy `index-2027-01-01.4.html` over `index.html`.
 
-## Build 2027-01-01.4 (live 1 Jan 2027): Compare treatments at every level, inside the field too
+## Build 2027-01-01.4 (was live 1 Jan 2027): Compare treatments at every level, inside the field too
 
 **Owner's word, 1 Jan:** "Make it intra field as well", and "Inter field and tract and farm wide".
 
