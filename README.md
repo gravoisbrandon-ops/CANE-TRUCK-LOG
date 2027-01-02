@@ -5,7 +5,7 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2027-01-01.3 (preview, not live): Compare treatments
+## Build 2027-01-01.3 (live 1 Jan 2027): Compare treatments
 
 **Owner's word, 1 Jan:** "Could the records show differences between treatments. Like to select a treatment vs the other?" It can be fertilizer, spray
 or planting spray treatments.
@@ -42,9 +42,9 @@ without it (whole farm and Columbia), against another fertilizer, and ripener af
 and the like-for-like line all matched a separate hand count from the raw records. Every kind of record opens; Show puts the fields on the map; fields
 picked narrow it. Spanish and dark theme, burn with no day, Print map and the other checks from 2027-01-01.2 still pass. No script errors. Not seen
 signed in on a real phone, and not with real mill numbers.
-Preview: `index-2027-01-01.3.html`. To go live: copy it over `index.html`. To go back: nothing to undo until then.
+To go back: copy `index-2027-01-01.2.html` over `index.html`.
 
-## Build 2027-01-01.2 (live 1 Jan 2027): show a number on the map, field numbers and averages, a burn with no day, Print map on every layer
+## Build 2027-01-01.2 (was live 1 Jan 2027): show a number on the map, field numbers and averages, a burn with no day, Print map on every layer
 
 Takes the place of preview 2027-01-01.1 below (its link opens this one). Everything in 2027-01-01.1 is in here.
 
