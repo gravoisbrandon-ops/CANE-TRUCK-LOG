@@ -5,6 +5,38 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2027-01-01.4 (preview, not live): Compare treatments at every level, inside the field too
+
+**Owner's word, 1 Jan:** "Make it intra field as well", and "Inter field and tract and farm wide".
+
+**Map > Records > Compare treatments** now covers four levels. The line under the title says which one it is on.
+
+- **The whole farm:** the track menu on Whole farm, no fields picked.
+- **A track:** pick the track.
+- **Between fields:** pick the fields on the map. Only those are compared. (One field picked is that field alone; it was two or more before.)
+- **Inside the field (new):** a treatment that went on part of a field is set against the rest of the same field. Its own table, under the first:
+  the treated part, the rest of the field, and the difference, in acres, tons per acre, TRS, sugar per acre, brix, pol and fiber.
+  - Where it went comes from **Sections**: pick the field, tap Sections, draw a strip or square on it, and tap the record **Only here** (a test
+    strip) or **Not here** (a piece that was skipped). CaneTrax has no other way to know which part of a field a record was on: the records
+    carry acres, not a shape.
+  - The numbers come from inside each part: tons per acre from the recorders' yield points, TRS, brix, pol and fiber from the wagons' paths.
+    The same engine as Sections > Spray, so only on the account with the yield map.
+  - With "Against" on another product, it is the ground that got the first and not the second against the ground that got the second and not
+    the first.
+  - Fields with no part marked are not in this table. It says how to mark one when there are none.
+- **Show: Treated on part of the field** puts on the map the fields the whole-field table leaves out because the record covers part of their acres.
+  Those are the ones to mark.
+
+No database changes. Nothing new is saved: sections are saved by Sections, as before.
+
+Checked in a test browser at phone size on Edgard's real field map and records with made-up harvest numbers. Inside the field: a made-up section over
+the north half of field 81 Columbia, with yield points of 50 tons per acre inside it and 40 outside: marked Only here it read 50.0 on 5.5 ac against
+40.0 on 5.9 ac (the field is 11.4), a difference of +10.0; marked Not here it read the other way round. No section: it says how to mark one. Farm,
+track, six fields picked and one field picked each gave their own numbers, and the farm and track numbers still match the hand count from
+2027-01-01.3. An account without the yield map shows no inside table. The earlier checks still pass. No script errors. Not seen with a real section,
+real yield points or real mill numbers: nobody has drawn a section yet.
+Preview: `index-2027-01-01.4.html`. To go live: copy it over `index.html`. To go back: nothing to undo until then.
+
 ## Build 2027-01-01.3 (live 1 Jan 2027): Compare treatments
 
 **Owner's word, 1 Jan:** "Could the records show differences between treatments. Like to select a treatment vs the other?" It can be fertilizer, spray
