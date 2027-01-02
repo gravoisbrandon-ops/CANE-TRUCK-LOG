@@ -5,7 +5,7 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
-## Build 2027-01-01.4 (preview, not live): Compare treatments at every level, inside the field too
+## Build 2027-01-01.4 (live 1 Jan 2027): Compare treatments at every level, inside the field too
 
 **Owner's word, 1 Jan:** "Make it intra field as well", and "Inter field and tract and farm wide".
 
@@ -35,9 +35,9 @@ the north half of field 81 Columbia, with yield points of 50 tons per acre insid
 track, six fields picked and one field picked each gave their own numbers, and the farm and track numbers still match the hand count from
 2027-01-01.3. An account without the yield map shows no inside table. The earlier checks still pass. No script errors. Not seen with a real section,
 real yield points or real mill numbers: nobody has drawn a section yet.
-Preview: `index-2027-01-01.4.html`. To go live: copy it over `index.html`. To go back: nothing to undo until then.
+To go back: copy `index-2027-01-01.3.html` over `index.html`.
 
-## Build 2027-01-01.3 (live 1 Jan 2027): Compare treatments
+## Build 2027-01-01.3 (was live 1 Jan 2027): Compare treatments
 
 **Owner's word, 1 Jan:** "Could the records show differences between treatments. Like to select a treatment vs the other?" It can be fertilizer, spray
 or planting spray treatments.

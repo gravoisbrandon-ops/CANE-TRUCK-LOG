@@ -393,7 +393,7 @@ input::placeholder{color:var(--ink2);opacity:.7}
 /* 2027-01-01.3: Compare treatments */
 .rcsel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px} .rcsel label{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink2)}
 .rcsel select{min-height:44px;max-width:100%;font-size:15px;font-weight:600;border:1px solid var(--line);border-radius:8px;background:var(--raise);color:var(--ink);padding:4px 8px}
-.rcmp table td:first-child{max-width:9.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rcmp .tablewrap{overflow-x:auto}
+.rcmp table td:first-child{max-width:9.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rcmp .tablewrap{overflow-x:auto} .rcin{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 label.btn{cursor:pointer}
 .nbadge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:10px;background:#C62828;color:#fff;font-size:13px;font-weight:800;line-height:18px;text-align:center;vertical-align:middle}
 .on-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2E9E5B;margin-right:6px}
@@ -8837,7 +8837,7 @@ document.addEventListener('click',function(e){
 var APP_VERSION='2026.11.24';
 /* 2026-12-03: a phone left open keeps the page it loaded. Every 10 minutes, and each time the page is opened again, it looks at the
    page on the server: a newer build reloads by itself when the phone comes back to the page, or shows a bar to tap. */
-var APP_BUILD='2027-01-01.3', NEWB={ at:0, found:'' };
+var APP_BUILD='2027-01-01.4', NEWB={ at:0, found:'' };
 function buildNum(b){ var m=/^(\d+)-(\d+)-(\d+)\.(\d+)/.exec(String(b||'')); return m?((+m[1]*10000+ +m[2]*100+ +m[3])*1000+ +m[4]):0; }
 /* 2026-12-30.6: a preview page (index-2026-12-30.6) checked only its own file, so a phone left on an old preview kept the old rules for good.
    A preview now looks at the live page: once the live build is the same or newer, it goes there (by itself once, else a bar to tap). */
@@ -10731,7 +10731,7 @@ function secFeet(o,s){ var t=0; if(o&&o.keys){ secSpans(o,s,0).forEach(function(
 function secList(farm){ return SEC.d[farm]||[]; }
 async function secLoad(farm){ if(!farm || SEC.d[farm] || SEC.busy[farm] || (SEC.fail && SEC.fail[farm] && Date.now()-SEC.fail[farm]<15000)) return; SEC.busy[farm]=1;   /* 2027-01-01.2: after a failed read (no signal) it waits 15 seconds, instead of asking again at once without end */
   try{ var x=docs(await col('tools').get()).filter(function(q){ return q.id==='sections-'+farm; })[0]; SEC.d[farm]=(x&&x.list)||[]; }catch(e){ (SEC.fail=SEC.fail||{})[farm]=Date.now(); setTimeout(function(){ if(!SEC.d[farm] && S.tab==='farm' && S.farmId===farm){ FT.sig=''; ftRender(); secDraw(); } },15500); }
-  SEC.busy[farm]=0; FT.sig=''; ftRender(); secDraw(); }
+  SEC.busy[farm]=0; FT.sig=''; ftRender(); secDraw(); if(FM.rcmp && FM.mode==='rec'){ FM.sig=''; fmDraw(); } }
 /* read again before saving, so two people do not wipe each other's sections */
 async function secStore(farm, fn){ var x=docs(await col('tools').get()).filter(function(q){ return q.id==='sections-'+farm; })[0], L=fn(((x&&x.list)||[]).slice());
   await dref('tools/sections-'+farm).set({ list:L }); SEC.d[farm]=L; SEC.cache={}; SEC.lc={}; }
@@ -10740,7 +10740,7 @@ function secLL(s,u,v){ var kx=111320*Math.cos(s.c[0]*Math.PI/180), a=s.a*Math.PI
 function secIn(s,la,lo){ var q=secXY(s,la,lo); return Math.abs(q[0])<=s.L/2 && Math.abs(q[1])<=s.W/2; }
 function secRing(s){ var l=s.L/2, w=s.W/2; return [secLL(s,-l,-w),secLL(s,l,-w),secLL(s,l,w),secLL(s,-l,w)]; }
 function secRings(o){ var R=[]; (o.parts||[]).forEach(function(p){ (p.g||[]).forEach(function(r){ if(r.length>2) R.push({ r:r, v:String(p.variety||'').trim() }); }); }); return R; }
-function secTracks(farm){ if(SEC.wagOnly===1) return []; var k=farm+'|400', YD=FMY.data[k]; if(SEC.wagOnly===2) return YD?YD.t||[]:[]; if(!YD || Date.now()-YD.at>10*60000){ if(!FMY.busy[k]){ var d0=FMY.days; FMY.days=400; fmLoadYield(farm).then(function(){ SEC.cache={}; SEC.lc={}; secDraw(); if(FT.msect==='secs'){ FT.sig=''; ftRender(); ftSheetSync(); } }); FMY.days=d0; } } return YD?YD.t||[]:null; }
+function secTracks(farm){ if(SEC.wagOnly===1) return []; var k=farm+'|400', YD=FMY.data[k]; if(SEC.wagOnly===2) return YD?YD.t||[]:[]; if(!YD || Date.now()-YD.at>10*60000){ if(!FMY.busy[k]){ var d0=FMY.days; FMY.days=400; fmLoadYield(farm).then(function(){ SEC.cache={}; SEC.lc={}; secDraw(); if(FT.msect==='secs'){ FT.sig=''; ftRender(); ftSheetSync(); } if(FM.rcmp && FM.mode==='rec'){ FM.sig=''; fmDraw(); } }); FMY.days=d0; } } return YD?YD.t||[]:null; }
 /* the way the rows run: from the recorders' paths, else the wagons', else the long side of the field */
 function secAngle(farm,o){ var R=secRings(o), c=0, s=0, add=function(p,q){ var kx=111320*Math.cos(p[0]*Math.PI/180), dx=(q[1]-p[1])*kx, dy=(q[0]-p[0])*111320, d=Math.sqrt(dx*dx+dy*dy); if(d<1.5||d>45) return; var t=2*Math.atan2(dx,dy); c+=d*Math.cos(t); s+=d*Math.sin(t); };
   var walk=function(P){ for(var i=1;i<P.length;i++) if(R.some(function(z){ return inRing(P[i][1],P[i][0],z.r); })) add(P[i-1],P[i]); };
@@ -10860,8 +10860,9 @@ function secHas(farm,o,la,lo,prod){ return ftRecsOf(farm,o.key).some(function(r)
 function secWho(farm,o,mode,picks){ var R=secRings(o), mine=secList(farm).filter(function(s){ return secHasK(s,o.key); });
   if(mode==='var'){ var RN=R.map(function(z){ return ftVar(z.v,farm); }), MN=mine.map(function(m){ return ftVar(m.variety,farm); }); return function(la,lo){ for(var i=mine.length-1;i>=0;i--) if(mine[i].variety && secIn(mine[i],la,lo)) return [MN[i]]; for(var j=0;j<R.length;j++) if(inRing(lo,la,R[j].r)){ var vv=o.vr?vrAt(o,la,lo):null; return [vv||RN[j]||tr('Not set')]; } return []; }; }
   if(mode==='spray') return function(la,lo){ return [secHas(farm,o,la,lo,SEC.prod)?'1':'0']; };
+  if(mode==='treat') return SEC.treat.who(farm,o);   /* 2027-01-01.4: Compare treatments, inside the field */
   var P=picks.filter(function(s){ return secHasK(s,o.key); }); return function(la,lo){ var k=P.filter(function(s){ return secIn(s,la,lo); }).map(function(s){ return s.id; }); return k.length?k:SEC.rest?['rest:'+o.key]:[]; }; }
-function secStats(farm,L,mode,picks){ var T=secTracks(farm), W=ftWagons(farm), sg=[farm,mode,SEC.rest,SEC.prod,SEC.wagOnly?1:0,L.map(function(o){ return o.key+(o.vr?JSON.stringify(o.vr):''); }).join(),picks.map(function(s){ return s.id+s.at; }).join(),T&&T.length,W&&W.length,(FR.recs[farm]||[]).length,secList(farm).length].join('|'); if(SEC.cache.sg===sg) return SEC.cache.r;
+function secStats(farm,L,mode,picks){ var T=secTracks(farm), W=ftWagons(farm), sg=[farm,mode,mode==='treat'&&SEC.treat?SEC.treat.sg:'',SEC.rest,SEC.prod,SEC.wagOnly?1:0,L.map(function(o){ return o.key+(o.vr?JSON.stringify(o.vr):''); }).join(),picks.map(function(s){ return s.id+s.at; }).join(),T&&T.length,W&&W.length,(FR.recs[farm]||[]).length,secList(farm).length].join('|'); if(SEC.cache.sg===sg) return SEC.cache.r;
   var O={}, get=function(k){ return O[k]||(O[k]={ k:k, ac:0, n:0, s:0, m:0, wt:0, wm:0, q:{ trs:[0,0], brix:[0,0], pol:[0,0], fiber:[0,0] }, tk:{}, hv:{}, mx:{ tph:[0,0], gpt:[0,0], fan:[0,0], mph:[0,0] } }); };
   var F=L.map(function(o){ var R=secRings(o), b=[1e9,1e9,-1e9,-1e9]; R.forEach(function(z){ z.r.forEach(function(p){ b[0]=Math.min(b[0],p[1]); b[1]=Math.min(b[1],p[0]); b[2]=Math.max(b[2],p[1]); b[3]=Math.max(b[3],p[0]); }); }); return { o:o, R:R, b:b, w:secWho(farm,o,mode,picks), inn:function(la,lo){ return la>=b[0]&&la<=b[2]&&lo>=b[1]&&lo<=b[3]&&R.some(function(z){ return inRing(lo,la,z.r); }); } }; });
   var at=function(la,lo){ for(var i=0;i<F.length;i++) if(F[i].inn(la,lo)) return F[i].w(la,lo); return []; };
@@ -11109,7 +11110,7 @@ function frSame(a, b){ if(a===b) return true; var z=Math.min(a.length,b.length);
 function frStat(L, A){ var s={ n:0, ac:0, tw:0, cT:0, trs:0, bT:0, brix:0, pT:0, pol:0, fT:0, fiber:0 };
   L.forEach(function(o){ var a=A[o.key]; if(!ftHasData(a)) return; s.n++; s.ac+=ftAc(o,a); s.tw+=a.tw; ['cT','trs','bT','brix','pT','pol','fT','fiber'].forEach(function(m){ s[m]+=Number(a[m])||0; }); });
   s.tpa=s.ac>0?s.tw/s.ac:null; s.TRS=s.cT>0?s.trs/s.cT:null; s.lb=s.tpa!=null&&s.TRS!=null?s.tpa*s.TRS:null; s.BRIX=s.bT>0?s.brix/s.bT:null; s.POL=s.pT>0?s.pol/s.pT:null; s.FIB=s.fT>0?s.fiber/s.fT:null; return s; }
-function frCmp(farm){ var G=ftGroups(farm), A=ftAgg(farm,G), k=FM.rk, tk=fmTk(), sel=ftSelList(farm), scope=sel.length>1?sel:G.filter(function(o){ return !tk || o.track===tk; }), by={}, inS={};
+function frCmp(farm){ var G=ftGroups(farm), A=ftAgg(farm,G), k=FM.rk, tk=fmTk(), sel=ftSelList(farm), scope=sel.length?sel:G.filter(function(o){ return !tk || o.track===tk; }), by={}, inS={};
   G.forEach(function(o){ by[o.key]=o; }); scope.forEach(function(o){ inS[o.key]=1; });
   if(FM.rcKind!==k){ FM.rcKind=k; FM.rcA=''; FM.rcB=''; } if(k==='fert' && FM.rcRp!==FM.rp){ FM.rcRp=FM.rp; FM.rcA=''; FM.rcB=''; }   /* the fertilizer button picked is the treatment, until another is chosen here */
   var T={}, N={}, R0={}, IT=[];   /* T[field][treatment][part] = acres of that part it covered; N: the treatments found; R0: each spelling and its fields */
@@ -11126,43 +11127,73 @@ function frCmp(farm){ var G=ftGroups(farm), A=ftAgg(farm,G), k=FM.rk, tk=fmTk(),
   var opts=Object.keys(N).map(function(q){ return { q:q, name:N[q].name, n:Object.keys(N[q].f).length }; }).sort(function(x,y){ return (x.q==='noproductlisted')-(y.q==='noproductlisted') || y.n-x.n || (x.name<y.name?-1:1); });
   var a=FM.rcA||''; if(a!=='*' && !N[a]) a=k==='fert' && N[frTKey(FM.rp||'')]?frTKey(FM.rp):(opts[0]?opts[0].q:'*');
   var b=FM.rcB||''; if(b && (a==='*' || b===a || !N[b])) b='';
-  var LA=[], LB=[], part=0, both=0, noNum=0;
+  var LA=[], LB=[], part=0, both=0, noNum=0, kp=[];
   scope.forEach(function(o){ var has=ftHasData(A[o.key]), fa=frac(o,a), fb=b?frac(o,b):0, g='';
     if(b){ if(fa>=0.9 && fb>=0.9) g='both'; else if(fa>=0.9 && fb===0) g='a'; else if(fb>=0.9 && fa===0) g='b'; else if(fa>0 || fb>0) g='part'; }
     else g=fa>=0.9?'a':fa===0?'b':'part';
     if(!g) return; if(!has){ if(g==='a' || (g==='b' && b)) noNum++; return; }
-    if(g==='a') LA.push(o); else if(g==='b') LB.push(o); else if(g==='both') both++; else part++; });
+    if(g==='a') LA.push(o); else if(g==='b') LB.push(o); else if(g==='both') both++; else { part++; kp.push(o.key); } });
   var st=function(o){ var x=A[o.key]||{}; return vmKey(x.cutVar||o.variety||'')+'|'+(o.stub&&o.stub.n!=null?o.stub.n:'x'); }, SA={}, SB={}, M={ n:0, ac:0, w:{}, a:{}, b:{} };
   LA.forEach(function(o){ var q=st(o); (SA[q]=SA[q]||[]).push(o); }); LB.forEach(function(o){ var q=st(o); (SB[q]=SB[q]||[]).push(o); });
   Object.keys(SA).forEach(function(q){ if(!SB[q]) return; var x=frStat(SA[q],A), y=frStat(SB[q],A), w=Math.min(x.ac,y.ac); if(!(w>0)) return; M.n++; M.ac+=w;
     ['tpa','TRS','lb'].forEach(function(m){ if(x[m]==null || y[m]==null) return; M.w[m]=(M.w[m]||0)+w; M.a[m]=(M.a[m]||0)+w*x[m]; M.b[m]=(M.b[m]||0)+w*y[m]; }); });
   return { k:k, a:a, b:b, opts:opts, an:a==='*'?tr('Any record of this kind'):tr(N[a].name), bn:b?tr(N[b].name):tr('Fields without it'), A:frStat(LA,A), B:frStat(LB,A), M:M, part:part, both:both, noNum:noNum,
-    ka:LA.map(function(o){ return o.key; }), kb:LB.map(function(o){ return o.key; }), where:sel.length>1?sel.length+' '+tr('fields picked'):(tk||farmName(farm)||tr('Whole farm')) }; }
+    kp:kp, inside:frInside(farm, k, a, b, scope, A, CN),
+    ka:LA.map(function(o){ return o.key; }), kb:LB.map(function(o){ return o.key; }), where:sel.length===1?tr('Field')+' '+sel[0].id:sel.length?sel.length+' '+tr('fields picked'):(tk||farmName(farm)||tr('Whole farm')), lvl:sel.length?'f':tk?'t':'w' }; }
+/* ---------- 2027-01-01.4: Compare treatments, inside the field. A treatment that went on part of a field (a test strip, a piece skipped) is set against
+   the rest of the same field. Where it went comes from Sections: a strip or square drawn on the field, with the record tapped Only here or
+   Not here. The numbers come from inside each part: tons per acre from the recorders' yield points, TRS, brix, pol and fiber from the wagons'
+   paths (the same engine as Sections > Spray). Fields with no part marked are not in it. Only on accounts with the yield map. ---------- */
+function frInside(farm, k, a, b, scope, A, CN){ if(!S.home || k==='burn') return null; if(!SEC.d[farm]){ secLoad(farm); return { wait:1 }; }
+  var SL=secList(farm), lab=function(r){ return frTreats({ d:r.data||{} }, k).map(function(n){ return CN[frTKey(n)||'none']; }); };
+  var ok=function(o,r){ var d=r.data||{}; if(fmRkOf(d)!==k || !fmInYr({ date:String(d.date||'') })) return false; var x=A[o.key], dz=x?Object.keys(x.days||{}).sort():[], last=dz[dz.length-1]||''; return !(last && d.date && String(d.date).slice(0,10)>last); };
+  var marked=function(o,r){ return SL.some(function(z){ return secHasK(z,o.key) && z.rec && z.rec[r.id]; }); }, IN=[], RA={}, RB={};
+  scope.forEach(function(o){ var rs=ftRecsOf(farm,o.key).filter(function(r){ return ok(o,r); }), ra=rs.filter(function(r){ return a==='*' || lab(r).indexOf(a)>=0; }), rb=b?rs.filter(function(r){ return lab(r).indexOf(b)>=0; }):[];
+    if(!ra.concat(rb).some(function(r){ return marked(o,r); })) return; IN.push(o); RA[o.key]=ra; RB[o.key]=rb; });
+  if(!IN.length) return { n:0 };
+  var T=secTracks(farm); if(!FT.loads[farm]) ftLoadLoads(farm); if(!T || !FT.loads[farm]) return { wait:1, n:IN.length };
+  var at=function(o,R,la,lo){ return R.some(function(r){ var only=0, inn=0, not=0; SL.forEach(function(z){ var v=secHasK(z,o.key)&&z.rec&&z.rec[r.id]; if(!v) return; var hit=secIn(z,la,lo); if(v==='only'){ only++; if(hit) inn++; } else if(hit) not++; }); return !not && (!only || inn>0); }); };
+  SEC.treat={ sg:[k,a,b,FM.ryN||'',IN.map(function(o){ return o.key; }).join(),SL.map(function(z){ return z.id+':'+(z.at||'')+':'+JSON.stringify(z.rec||{})+':'+[z.c,z.a,z.L,z.W].join(); }).join()].join('~'),
+    who:function(f,o){ var ra=RA[o.key]||[], rb=RB[o.key]||[]; return function(la,lo){ var ha=at(o,ra,la,lo); if(!b) return [ha?'1':'0']; var hb=at(o,rb,la,lo); return ha&&!hb?['1']:hb&&!ha?['0']:[]; }; } };
+  var O=secStats(farm, IN, 'treat', []); return { n:IN.length, keys:IN.map(function(o){ return o.key; }), W:O['1']||null, O:O['0']||null }; }
 function frCmpHtml(farm, V){ if(!V || V.k==='harv') return ''; var on=!!FM.rcmp;
   var h='<div class="fchips" style="margin-top:8px"><button type="button" class="fchip" data-frcmpt="1" aria-pressed="'+on+'">'+tr('Compare treatments')+'</button></div>'; if(!on) return h;
-  var R=frCmp(farm); FM.rcK={ a:R.ka, b:R.kb, an:R.an, bn:R.bn };
+  var R=frCmp(farm); FM.rcK={ a:R.ka, b:R.kb, an:R.an, bn:R.bn, p:R.kp, pn:tr('Treated on part of the field') };
   var fx=function(v,d){ return v==null?'–':d===0?Math.round(v).toLocaleString():v.toFixed(d); };
   var sg=function(x,y,d){ if(x==null || y==null) return '–'; var v=x-y, t=d===0?Math.round(Math.abs(v)).toLocaleString():Math.abs(v).toFixed(d); return !(parseFloat(t.replace(/,/g,''))>0)?'0':(v>0?'+':'−')+t; };
   var op=function(x,cur){ return '<option value="'+esc(x.q)+'"'+(x.q===cur?' selected':'')+'>'+esc(tr(x.name))+' ('+x.n+')</option>'; };
   var row=function(nm,z){ return '<tr><td title="'+esc(nm)+'">'+esc(nm)+'</td><td>'+z.n+'</td><td>'+fx(z.ac,1)+'</td><td>'+fx(z.tpa,1)+'</td><td>'+fx(z.TRS,1)+'</td><td>'+fx(z.lb,0)+'</td><td>'+fx(z.BRIX,1)+'</td><td>'+fx(z.POL,1)+'</td><td>'+fx(z.FIB,1)+'</td></tr>'; };
-  h+='<div class="rjob rcmp ftbd"><div><b>'+tr('Compare treatments')+'</b> · '+esc(tr(fmRkName(V.k)))+' · '+esc(R.where)+(V.Y.length>1?' · '+esc(V.yr):'')+'</div>';
+  h+='<div class="rjob rcmp ftbd"><div><b>'+tr('Compare treatments')+'</b> · '+esc(tr(fmRkName(V.k)))+' · '+esc(R.where)+(V.Y.length>1?' · '+esc(V.yr):'')+'</div>'+
+    '<div class="small pmx">'+tr(R.lvl==='f'?'Only the fields picked. Clear them to go back to the track or the farm.':R.lvl==='t'?'This track. Pick fields on the map to narrow it, or Whole farm to widen it.':'The whole farm. Pick a track, or fields on the map, to narrow it.')+'</div>';
   if(!R.opts.length) return h+'<div class="small" style="margin-top:6px">'+tr('No records of this kind here from before the fields were cut.')+'</div></div>';
   h+='<div class="rcsel"><label>'+tr('Treatment')+'<select data-frcmp="a">'+R.opts.map(function(x){ return op(x,R.a); }).join('')+'<option value="*"'+(R.a==='*'?' selected':'')+'>'+tr('Any record of this kind')+'</option></select></label>'+
     '<label>'+tr('Against')+'<select data-frcmp="b"><option value=""'+(R.b?'':' selected')+'>'+tr('Fields without it')+'</option>'+(R.a==='*'?'':R.opts.filter(function(x){ return x.q!==R.a; }).map(function(x){ return op(x,R.b); }).join(''))+'</select></label></div>';
-  if(!R.A.n && !R.B.n) return h+'<div class="small" style="margin-top:6px">'+tr('No harvest numbers yet for these fields.')+'</div></div>';
-  var A=R.A, B=R.B, two=A.n>0 && B.n>0;
-  h+='<div class="tablewrap"><table><thead><tr><th></th><th>'+tr('Fields')+'</th><th>'+tr('Acres')+'</th><th>T/ac</th><th>TRS</th><th>Lb/ac</th><th>Brix</th><th>Pol</th><th>'+tr('Fiber')+'</th></tr></thead><tbody>'+row(R.an,A)+row(R.bn,B)+
+  var A=R.A, B=R.B, two=A.n>0 && B.n>0, TH='<thead><tr><th></th><th>'+tr('Fields')+'</th><th>'+tr('Acres')+'</th><th>T/ac</th><th>TRS</th><th>Lb/ac</th><th>Brix</th><th>Pol</th><th>'+tr('Fiber')+'</th></tr></thead>';
+  if(!A.n && !B.n) h+='<div class="small" style="margin-top:6px">'+tr('No harvest numbers yet for these fields.')+'</div>';
+  else h+='<div class="tablewrap"><table>'+TH+'<tbody>'+row(R.an,A)+row(R.bn,B)+
     (two?'<tr class="best"><td>'+tr('Difference')+'</td><td></td><td></td><td class="ld">'+sg(A.tpa,B.tpa,1)+'</td><td class="ld">'+sg(A.TRS,B.TRS,1)+'</td><td class="ld">'+sg(A.lb,B.lb,0)+'</td><td class="ld">'+sg(A.BRIX,B.BRIX,1)+'</td><td class="ld">'+sg(A.POL,B.POL,1)+'</td><td class="ld">'+sg(A.FIB,B.FIB,1)+'</td></tr>':'')+'</tbody></table></div>';
   if(two){ var M=R.M, ll=function(m,l,d){ return M.w[m]>0?l+' '+fx(M.a[m]/M.w[m],d)+' '+tr('vs')+' '+fx(M.b[m]/M.w[m],d)+' (<b>'+sg(M.a[m]/M.w[m],M.b[m]/M.w[m],d)+'</b>)':''; };
     h+='<div style="margin-top:6px"><b>'+tr('Like for like')+'</b> <span class="small">'+tr('(same variety and stubble)')+'</span>: '+(M.n?[ll('tpa','T/ac',1), ll('TRS','TRS',1), ll('lb','Lb/ac',0)].filter(Boolean).join(' · ')+
       '<div class="small">'+M.n+' '+tr(M.n===1?'variety and stubble on both sides':'varieties and stubbles on both sides')+' · '+fx(M.ac,0)+' '+tr('ac matched')+'</div>':'<span class="small">'+tr('no variety and stubble has fields on both sides, so the numbers above mix varieties and stubble.')+'</span>')+'</div>'; }
+  var I=R.inside;   /* 2027-01-01.4: inside the field */
+  if(I){ var w=I.W, o=I.O, got=!I.wait && I.n>0 && ((w&&w.ac>0.02) || (o&&o.ac>0.02)), bth=got && w && o && w.ac>0.02 && o.ac>0.02;
+    var rin=function(nm,z){ z=z||{}; return '<tr><td title="'+esc(nm)+'">'+esc(nm)+'</td><td></td><td>'+fx(z.ac,1)+'</td><td>'+fx(z.tpa,1)+'</td><td>'+fx(z.trs,1)+'</td><td>'+fx(z.lb,0)+'</td><td>'+fx(z.brix,1)+'</td><td>'+fx(z.pol,1)+'</td><td>'+fx(z.fiber,1)+'</td></tr>'; };
+    h+='<div class="rcin"><b>'+tr('Inside the field')+'</b> ';
+    if(I.wait) h+='<span class="small">'+tr('Getting the yield map…')+'</span>';
+    else if(got) h+='<span class="small">'+I.n+' '+tr(I.n===1?'field with a part marked':'fields with a part marked')+'</span><div class="tablewrap"><table>'+TH+'<tbody>'+rin(R.an,w)+rin(R.b?R.bn:tr('The rest of the field'),o)+
+      (bth?'<tr class="best"><td>'+tr('Difference')+'</td><td></td><td></td><td class="ld">'+sg(w.tpa,o.tpa,1)+'</td><td class="ld">'+sg(w.trs,o.trs,1)+'</td><td class="ld">'+sg(w.lb,o.lb,0)+'</td><td class="ld">'+sg(w.brix,o.brix,1)+'</td><td class="ld">'+sg(w.pol,o.pol,1)+'</td><td class="ld">'+sg(w.fiber,o.fiber,1)+'</td></tr>':'')+
+      '</tbody></table></div><div class="small">'+tr('From the yield map and the wagons inside each part of the field.')+'</div>';
+    else if(I.n) h+='<span class="small">'+tr('No yield map inside the marked parts yet.')+'</span>';
+    else h+='<span class="small">'+tr('To set a treated part of a field against the rest of it, mark where it went: pick the field, tap Sections, draw a strip or square, and tap the record Only here or Not here.')+'</span>';
+    h+='</div>'; }
   var nt=[]; if(two && (A.n<3 || B.n<3)) nt.push(tr('Few fields on one side: a hint, not a result.'));
   if(R.part) nt.push(R.part+' '+tr(R.part===1?'field got it on part of its acres and is left out.':'fields got it on part of their acres and are left out.'));
   if(R.both) nt.push(R.both+' '+tr(R.both===1?'field got both and is left out.':'fields got both and are left out.'));
   if(R.noNum) nt.push(R.noNum+' '+tr(R.noNum===1?'more field has no harvest numbers yet.':'more fields have no harvest numbers yet.'));
   nt.push(tr('Counts fields cut with weighed tons, and work done before the field was cut.'));
   h+='<div class="small" style="margin-top:6px">'+nt.join(' ')+'</div>';
-  h+='<div class="fchips" style="margin-top:6px">'+(A.n?'<button type="button" class="fchip" data-frshow="a" aria-pressed="'+!!(FM.hl&&FM.hl.src==='cmp'&&FM.hl.id==='a')+'">'+tr('Show')+': '+esc(R.an)+'</button>':'')+(B.n?'<button type="button" class="fchip" data-frshow="b" aria-pressed="'+!!(FM.hl&&FM.hl.src==='cmp'&&FM.hl.id==='b')+'">'+tr('Show')+': '+esc(R.bn)+'</button>':'')+'</div>';
+  h+='<div class="fchips" style="margin-top:6px">'+(A.n?'<button type="button" class="fchip" data-frshow="a" aria-pressed="'+!!(FM.hl&&FM.hl.src==='cmp'&&FM.hl.id==='a')+'">'+tr('Show')+': '+esc(R.an)+'</button>':'')+(B.n?'<button type="button" class="fchip" data-frshow="b" aria-pressed="'+!!(FM.hl&&FM.hl.src==='cmp'&&FM.hl.id==='b')+'">'+tr('Show')+': '+esc(R.bn)+'</button>':'')+
+    (R.kp.length?'<button type="button" class="fchip" data-frshow="p" aria-pressed="'+!!(FM.hl&&FM.hl.src==='cmp'&&FM.hl.id==='p')+'">'+tr('Show')+': '+tr('Treated on part of the field')+'</button>':'')+'</div>';
   return h+'</div>'; }
 document.addEventListener('click',function(e){ if(!e.target.closest) return; var t=e.target.closest('[data-frcmpt]'), w=e.target.closest('[data-frshow]');
   if(t){ FM.rcmp=!FM.rcmp; if(!FM.rcmp && FM.hl && FM.hl.src==='cmp'){ FM.hl=null; FM.hlBack=null; } FM.sig=''; fmDraw(); return; }
@@ -11936,6 +11967,9 @@ Object.assign(ES, { 'Fertilizer':'Fertilizante','Ripener':'Madurador','Herbicide
   'field got both and is left out.':'campo recibió ambos y queda fuera.','fields got both and are left out.':'campos recibieron ambos y quedan fuera.','more field has no harvest numbers yet.':'campo más aún no tiene números de cosecha.','more fields have no harvest numbers yet.':'campos más aún no tienen números de cosecha.',
   'Counts fields cut with weighed tons, and work done before the field was cut.':'Cuenta los campos cortados con toneladas pesadas y el trabajo hecho antes del corte.','No records of this kind here from before the fields were cut.':'No hay registros de este tipo aquí de antes del corte.','No harvest numbers yet for these fields.':'Aún no hay números de cosecha para estos campos.',
   'fields picked':'campos elegidos','Show':'Mostrar','Burned':'Quemado' });   /* 2027-01-01.3 */
+(function(a){ Object.keys(a).forEach(function(k){ if(!(k in ES)) ES[k]=a[k]; }); })({ 'Inside the field':'Dentro del campo','The rest of the field':'El resto del campo','Treated on part of the field':'Tratado en parte del campo','field with a part marked':'campo con una parte marcada','Only the fields picked. Clear them to go back to the track or the farm.':'Solo los campos elegidos. Quítelos para volver al tramo o a la finca.','This track. Pick fields on the map to narrow it, or Whole farm to widen it.':'Este tramo. Elija campos en el mapa para reducirlo, o Toda la finca para ampliarlo.','The whole farm. Pick a track, or fields on the map, to narrow it.':'Toda la finca. Elija un tramo, o campos en el mapa, para reducirlo.','fields with a part marked':'campos con una parte marcada',
+  'From the yield map and the wagons inside each part of the field.':'Del mapa de rendimiento y de los vagones dentro de cada parte del campo.','No yield map inside the marked parts yet.':'Aún no hay mapa de rendimiento dentro de las partes marcadas.',
+  'To set a treated part of a field against the rest of it, mark where it went: pick the field, tap Sections, draw a strip or square, and tap the record Only here or Not here.':'Para comparar la parte tratada de un campo con el resto, marque dónde se aplicó: elija el campo, toque Secciones, dibuje una franja o un cuadro, y toque el registro Solo aquí o No aquí.' });   /* 2027-01-01.4 */
 Object.assign(ES, { 'Maintenance':'Mantenimiento','Harvester off-season checklist':'Lista de mantenimiento de la cosechadora' });
 /* ---------- 2026-12-30.13: Tools > Maintenance: the harvester off-season checklist. Each farm has its own machines, checks and parts, in one
    document per farm (tools/maint-<farm>), a key per check, so two people marking at once do not overwrite each other. A new list starts each
