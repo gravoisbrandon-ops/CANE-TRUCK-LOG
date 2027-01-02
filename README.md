@@ -5,6 +5,45 @@ Waiting → In route, and get a daily report, a day-to-day report and an
 all-farms report. Each farm is separate. Plain static site (no build step) on
 Vercel, with Supabase for the database and sign-in.
 
+## Build 2027-01-01.3 (preview, not live): Compare treatments
+
+**Owner's word, 1 Jan:** "Could the records show differences between treatments. Like to select a treatment vs the other?" It can be fertilizer, spray
+or planting spray treatments.
+
+**Map > Records > Compare treatments** (a button under the acres applied and left; every kind of record but Harvest).
+
+- **Treatment:** pick a fertilizer, or a product from the spray, ripener, insect or planting records showing. The number after each name is its fields.
+  "Any record of this kind" is there too.
+- **Against:** "Fields without it" (the fields that did not get it at all), or another product (the fields that got that one and not the first).
+- **What it shows:** each side's fields, acres, tons per acre, TRS, sugar per acre, brix, pol and fiber, and the **Difference**.
+- **Like for like (same variety and stubble):** the same comparison made inside each variety and stubble that has fields on both sides, weighted by the
+  acres the two sides share there. 885 plant cane is only set against 885 plant cane, so a variety or a plant cane that yields more does not pass for
+  the treatment. When no variety and stubble is on both sides it says so, and the plain numbers are all there is.
+- **Show** buttons put either side on the map (the same yellow edge as tapping a number).
+- **Where:** the fields picked (two or more), else the track, else the farm, for the year of records showing.
+
+Rules it follows:
+- Only fields cut with weighed tons count (the same test the Map uses for tons per acre).
+- Only work done before the field was cut counts. A fall spray after the cut belongs to next crop. A trash burn is not a treatment of the cane.
+- A field counts as treated when the records cover 90% of its acres or more. A field that got it on part of its acres, or got both products, is left
+  out and counted in the note under the table. For a test on part of a field, Sections (Only here / Not here) is the tool.
+- One product spelled two ways counts as one, under the spelling used most: Power max 3 and Powernax3, Vantacor and Vanticour, Triclorpir and Tryclopir.
+  (Names of six letters or more, the same first letter, one or two letters apart.) Without this the misspelled fields would count as "did not get it".
+  A product typed as "Imidacloprid 4 + MSO" counts as both. The records themselves are not changed.
+- Under three fields on a side it says: a hint, not a result.
+- Planting treatments show nothing until the first harvest after planting is in: the fields planted this year have not been cut.
+
+What it cannot tell: fields differ in more than the treatment (soil, drainage, the day cut). Like for like takes out variety and stubble only.
+
+No database changes. Nothing is saved: it reads the records and the harvest numbers already there.
+
+Checked in a test browser at phone size on Edgard's real field map and records, with made-up harvest numbers: fertilizer 28-0-0-8 against the fields
+without it (whole farm and Columbia), against another fertilizer, and ripener after the spellings were joined: fields, acres, tons per acre, TRS, sugar
+and the like-for-like line all matched a separate hand count from the raw records. Every kind of record opens; Show puts the fields on the map; fields
+picked narrow it. Spanish and dark theme, burn with no day, Print map and the other checks from 2027-01-01.2 still pass. No script errors. Not seen
+signed in on a real phone, and not with real mill numbers.
+Preview: `index-2027-01-01.3.html`. To go live: copy it over `index.html`. To go back: nothing to undo until then.
+
 ## Build 2027-01-01.2 (live 1 Jan 2027): show a number on the map, field numbers and averages, a burn with no day, Print map on every layer
 
 Takes the place of preview 2027-01-01.1 below (its link opens this one). Everything in 2027-01-01.1 is in here.
